@@ -1,3 +1,4 @@
+import { recoverVesselImage } from '../../../shared/utils/vessel-image.util';
 import {
   Component,
   Input,
@@ -27,6 +28,10 @@ export class SummaryOverviewCardComponent implements OnInit, OnChanges {
   ngOnChanges(_changes: SimpleChanges): void {}
 
   ngOnInit(): void {}
+
+  onImageError(event: Event, vessel: unknown): void {
+    recoverVesselImage(event, vessel);
+  }
 
   getLastSeen(timestamp: any): string {
     if (!timestamp) {

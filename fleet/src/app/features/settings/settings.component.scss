@@ -1,0 +1,125 @@
+@use './settings-shared' as shared;
+@include shared.styles("shell");
+@include shared.premium;
+
+/*
+ * Fleet Visual / Settings — restrained corporate shell (Nov 2026).
+ * Only the Settings workspace is affected; other application routes retain
+ * their existing navigation, theme and layout.
+ */
+.settings-page:not(.settings-section-scope) {
+  --set-border: #dbe4f0;
+  --set-shadow-soft: 0 4px 17px rgba(25, 57, 104, .055);
+  padding: clamp(15px, 1.7vw, 24px);
+  background: linear-gradient(145deg, #f7faff, #f1f5fb);
+}
+.settings-page .settings-header { margin: 0 0 15px; min-height: 52px; }
+.settings-page .settings-heading-content { min-width: 0; }
+.settings-page .settings-title-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.settings-page .settings-title-icon { color: #334e73; font-size: 23px; }
+.settings-page .settings-header h1 {
+  font-size: clamp(24px, 2vw, 29px);
+  line-height: 1.23;
+  letter-spacing: -.035em;
+  font-weight: 800;
+}
+.settings-page .settings-header p {
+  margin: 3px 0 0 36px;
+  color: var(--set-muted);
+  font-size: 12px;
+}
+.settings-page .settings-tabs {
+  margin-bottom: 17px;
+  padding: 5px 13px;
+  gap: 8px;
+  min-height: 55px;
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+  box-shadow: var(--set-shadow-soft);
+}
+.settings-page .settings-tabs button {
+  min-width: 126px;
+  min-height: 43px;
+  border-radius: var(--fleet-radius-standard);
+  font-size: 12px;
+  color: #476182;
+}
+.settings-page .settings-tabs button i { font-size: 13px; }
+.settings-page .settings-tabs button.active {
+  color: #0c59d5;
+  background: #e7f0ff;
+  box-shadow: none;
+}
+.settings-page .settings-tabs button.active::after { right: 19px; left: 19px; height: 3px; }
+
+:host-context([data-theme='dark']) .settings-page:not(.settings-section-scope) {
+  --set-border: #34383f;
+  --set-shadow-soft: 0 4px 17px rgba(0,0,0,.13);
+  background: #0e0f12;
+}
+:host-context([data-theme='dark']) .settings-page .settings-title-icon { color: #b9d1ec; }
+:host-context([data-theme='dark']) .settings-page .settings-tabs {
+  background: #202327;
+  border-color: #484d56;
+}
+:host-context([data-theme='dark']) .settings-page .settings-tabs button { color: #b0c2d9; }
+:host-context([data-theme='dark']) .settings-page .settings-tabs button.active {
+  background: rgba(46, 113, 228, .22);
+  color: #96c0ff;
+}
+@media (max-width: 800px) {
+  .settings-page .settings-tabs button { min-width: 106px; padding-inline: 12px; }
+}
+@media (max-width: 550px) {
+  .settings-page .settings-header p { margin-left: 0; }
+  .settings-page .settings-tabs { padding-inline: 6px; }
+}
+
+
+/* Shared Settings shell: match Vessels/Users dark navy, not a black header
+   with a separate blue editor. The global app header/sidebar are unchanged. */
+:host-context([data-theme='dark']) .settings-page:not(.settings-section-scope) {
+  --set-bg: #0e0f12;
+  --set-surface: #1a1c20;
+  --set-surface-2: #202327;
+  --set-soft: #282b31;
+  --set-border: #34383f;
+  --set-border-strong: #484d56;
+  --set-text: #f0f2f5;
+  --set-muted: #a9b2bf;
+  --set-primary: #79b2ff;
+  --set-primary-soft: rgba(92,156,245,.14);
+  color: var(--set-text);
+  background: #1a1c20;
+  color-scheme: dark;
+}
+:host-context([data-theme='dark']) .settings-page:not(.settings-section-scope) .settings-tabs {
+  background: #1a1c20;
+  border-color: #484d56;
+}
+:host-context([data-theme='dark']) .settings-page:not(.settings-section-scope) .settings-tabs button.active {
+  color: #d2e5ff;
+  background: #282b31;
+  border-color: #3b5b7c;
+}
+
+/* Compact section navigation on phones; labels remain visible without scrolling. */
+@media (max-width: 550px) {
+  .settings-page { padding: 12px; }
+  .settings-page .settings-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px;
+    overflow: visible;
+  }
+  .settings-page .settings-tabs button {
+    width: 100%; min-width: 0; min-height: 44px; padding: 8px;
+    white-space: normal; line-height: 1.25;
+  }
+}

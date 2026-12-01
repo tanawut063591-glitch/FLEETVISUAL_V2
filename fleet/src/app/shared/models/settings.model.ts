@@ -1,3 +1,20 @@
+export const TODAY_SUMMARY_SECTIONS = [
+  { id: 'navigation', label: 'Navigation performance' },
+  { id: 'distance', label: 'Distance today' },
+  { id: 'course', label: 'Course over ground' },
+  { id: 'position', label: 'Live position' },
+  { id: 'fuel', label: 'Fuel performance' },
+] as const;
+export type TodaySummarySection = typeof TODAY_SUMMARY_SECTIONS[number]['id'];
+export type TodaySummaryConfig = Record<TodaySummarySection, boolean>;
+
+/** Missing or malformed config retains the existing Realtime display. */
+export function normalizeTodaySummaryConfig(value: unknown): TodaySummaryConfig {
+  const input = value && typeof value === 'object' ? value as Partial<TodaySummaryConfig> : {};
+  return { navigation: input.navigation !== false, distance: input.distance !== false,
+    course: input.course !== false, position: input.position !== false, fuel: input.fuel !== false };
+}
+
 export type VesselSettingsStatus = 'online' | 'idle' | 'offline' | 'unknown';
 
 export interface VesselSettingsRecord {
@@ -16,6 +33,7 @@ export interface VesselSettingsRecord {
   /** Primary engine configuration for this vessel. One assignment represents one machinery position. */
   engineAssignments?: VesselEngineAssignment[];
   engineSyncMode?: 'manual' | 'realtime';
+  todaySummary?: TodaySummaryConfig;
   status: VesselSettingsStatus;
   lastSeenAt?: string;
   lastSeenLabel?: string;
@@ -113,12 +131,29 @@ export type EngineFormulaPresetId =
   | 'telemetry-only-v1'
   | 'custom-v1';
 
+/** Raw tag expressions may use {prefix} for the physical engine tag prefix.
+ * Example: {prefix}_FIN_RATE. Legacy fixed tag names continue to work. */
+/** Raw tag expressions may use {prefix} for the physical engine tag prefix.
+ * Example: {prefix}_FIN_RATE. Legacy fixed tag names continue to work. */
 export interface EngineTelemetryMapping {
   powerKwTag: string;
   rpmTag: string;
   fuelRateKgPerHourTag: string;
   runningHoursTag: string;
   statusTag: string;
+  /** L/h: never substitute the legacy kg/h field without a verified conversion. */
+  fuelRateLitresPerHourTag?: string;
+  dailyConsumptionLitresTag?: string;
+  fuelSupplyFlowTag?: string;
+  fuelSupplyTemperatureTag?: string;
+  fuelSupplyDensityTag?: string;
+  fuelReturnFlowTag?: string;
+  fuelReturnTemperatureTag?: string;
+  fuelReturnDensityTag?: string;
+  shaftRpmTag?: string;
+  engineLoadPercentTag?: string;
+  generatorLoadTag?: string;
+  generatorLoadKwTag?: string;
 }
 
 export interface EngineProfileRecord {
@@ -156,5 +191,13 @@ export interface VesselEngineAssignment {
   realtimeRow?: number;
   realtimeCol?: number;
   realtimeType?: string;
+  /** Physical API tag prefix (e.g. PME or MAIN1); independent of vessel prefix. */
+  telemetryPrefix?: string;
+  /** Only differing tags need overriding; all other fields inherit shared profile/defaults. */
+  telemetryOverrides?: Partial<EngineTelemetryMapping>;
+  /** Hide these horizontal bands (e.g. fuelReturn) for this physical engine only. */
+  hiddenRealtimeSections?: string[];
+  /** Hide unsupported readings without treating missing live data as unsupported. */
+  hiddenRealtimeParameters?: (keyof EngineTelemetryMapping)[];
   source?: 'realtime' | 'manual' | 'legacy';
 }

@@ -1,3 +1,4 @@
+import { normalizeTodaySummaryConfig } from '../models/settings.model';
 import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
@@ -23,6 +24,7 @@ import { SKIP_AUTH_REDIRECT } from '../../core/interceptors/http-context.tokens'
 import { ResolvedDatabaseEndpoint } from '../models/database-api.model';
 import {
   ENGINE_PROFILE_STORAGE_KEY,
+  EngineTelemetryMapping,
   FleetModuleKey,
   SettingsPersistenceTarget,
   USER_ACCESS_STORAGE_KEY,
@@ -45,6 +47,8 @@ import { AuthService } from './auth.service';
 import { DatabaseApiConfigService } from './database-api-config.service';
 import { HttpClientService } from './http-client.service';
 import { NewHttpClientService } from './http-client1.service';
+import { VESSEL_SETTINGS_STORAGE_KEY } from '../utils/vessel-roster.util';
+import { VesselRosterService } from './vessel-roster.service';
 import { FleetVesselDataService } from './fleet-vessel-data.service';
 
 interface LocalSettingsStore {
@@ -54,7 +58,7 @@ interface LocalSettingsStore {
 
 @Injectable({ providedIn: 'root' })
 export class SettingsDataService {
-  private readonly storageKey = 'fleet-settings-vessels-v1';
+  private readonly storageKey = VESSEL_SETTINGS_STORAGE_KEY;
   private readonly groupStorageKey = VESSEL_GROUP_STORAGE_KEY;
   private readonly userAccessStorageKey = USER_ACCESS_STORAGE_KEY;
   private backendVessels$?: Observable<VesselSettingsRecord[]>;
@@ -69,6 +73,7 @@ export class SettingsDataService {
     private directBackend: NewHttpClientService,
     private databaseConfig: DatabaseApiConfigService,
     private fleetVesselData: FleetVesselDataService,
+    private vesselRoster: VesselRosterService,
   ) {}
 
   getVessels(forceRefresh = false): Observable<VesselSettingsRecord[]> {
@@ -124,6 +129,7 @@ export class SettingsDataService {
       engines: this.engineNamesFromAssignments(engineAssignments, record.engines),
       engineAssignments,
       engineSyncMode: record.engineSyncMode === 'realtime' ? 'realtime' : 'manual',
+      todaySummary: record.todaySummary ? normalizeTodaySummaryConfig(record.todaySummary) : undefined,
     };
 
     return this.databaseConfig.config$.pipe(
@@ -145,12 +151,14 @@ export class SettingsDataService {
           }),
           map(() => 'database' as const),
           catchError((error) => {
+            if (error?.status === 401 || error?.status === 403) return throwError(() => error);
             console.warn('[SettingsDataService] save vessel fell back to browser:', error);
             this.saveVesselLocally(normalized);
             return of('browser' as const);
           }),
         );
       }),
+      tap(() => this.vesselRoster.invalidate()),
     );
   }
 
@@ -174,12 +182,14 @@ export class SettingsDataService {
           }),
           map(() => 'database' as const),
           catchError((error) => {
+            if (error?.status === 401 || error?.status === 403) return throwError(() => error);
             console.warn('[SettingsDataService] delete vessel fell back to browser:', error);
             this.deleteVesselLocally(id);
             return of('browser' as const);
           }),
         );
       }),
+      tap(() => this.vesselRoster.invalidate()),
     );
   }
 
@@ -415,6 +425,7 @@ export class SettingsDataService {
     this.backendVessels$ = undefined;
     this.vesselGroups$ = undefined;
     this.userAccess$ = undefined;
+    this.vesselRoster.invalidate();
   }
 
   private migrateLocalVessels(endpoint: ResolvedDatabaseEndpoint): Observable<void> {
@@ -601,13 +612,17 @@ export class SettingsDataService {
         prefix: metadata.prefix || live.prefix,
         image: metadata.image || live.image,
         description: metadata.description || live.description,
-        nationality: metadata.nationality || live.nationality,
+        // An explicitly saved empty value means "cleared". Do not resurrect the
+        // previous nationality from live telemetry when metadata sends "" / null.
+        nationality: this.preferMetadataNationality(metadata, live),
         customer: metadata.customer || live.customer,
         owner: metadata.owner || live.owner,
         agency: metadata.agency || live.agency,
         groups: this.uniqueStrings([...live.groups, ...metadata.groups]),
         engines: this.engineNamesFromAssignments(mergedAssignments, mergedLegacyEngines),
         engineAssignments: mergedAssignments,
+        engineSyncMode: metadata.engineSyncMode ?? live.engineSyncMode,
+        todaySummary: metadata.todaySummary ?? live.todaySummary,
         status: live.status,
         lastSeenAt: live.lastSeenAt,
         lastSeenLabel: live.lastSeenLabel,
@@ -623,6 +638,19 @@ export class SettingsDataService {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /** Respect explicit metadata clears, but keep telemetry as a fallback when
+   * the metadata endpoint does not provide a nationality field at all. */
+  private preferMetadataNationality(
+    metadata: VesselSettingsRecord,
+    live: VesselSettingsRecord,
+  ): string {
+    const raw = metadata.raw;
+    const fields = ['nationality', 'Nationality', 'country', 'Country'];
+    const explicitlyProvided = !!raw && typeof raw === 'object' &&
+      fields.some((key) => Object.prototype.hasOwnProperty.call(raw, key));
+    return explicitlyProvided ? metadata.nationality : (metadata.nationality || live.nationality);
+  }
+
   private vesselKeys(row: VesselSettingsRecord): string[] {
     return this.uniqueStrings([row.id, row.prefix, row.name]).map((value) => value.toLowerCase());
   }
@@ -633,7 +661,18 @@ export class SettingsDataService {
     backendRows
       .filter((row) => !store.deletedIds.includes(row.id))
       .forEach((row) => merged.set(row.id, row));
-    store.records.forEach((row) => merged.set(row.id, row));
+    store.records.forEach((row) => {
+      const live = merged.get(row.id);
+      const samePrefix = live && String(live.prefix ?? '').trim().toUpperCase() === String(row.prefix ?? '').trim().toUpperCase();
+      merged.set(row.id, samePrefix && live ? {
+        ...row,
+        status: live.status,
+        lastSeenAt: live.lastSeenAt,
+        lastSeenLabel: live.lastSeenLabel,
+        latitude: live.latitude,
+        longitude: live.longitude,
+      } : row);
+    });
     return Array.from(merged.values())
       .map((row) => this.applyCanonicalVesselImage(row))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -719,9 +758,14 @@ export class SettingsDataService {
       customer: String(row?.customer ?? row?.Customer ?? row?.clientName ?? ''),
       owner: String(row?.owner ?? row?.Owner ?? row?.ownerName ?? ''),
       agency: String(row?.agency ?? row?.Agency ?? row?.agentName ?? ''),
-      groups: this.toStringArray(row?.groups ?? row?.Groups ?? row?.group ?? row?.Group),
+      groups: this.toVesselGroupReferences(
+        row?.groups ?? row?.Groups ?? row?.group ?? row?.Group ??
+        row?.groupNames ?? row?.GroupNames ?? row?.groupName ?? row?.GroupName,
+      ),
       engines: this.engineNamesFromAssignments(engineAssignments, legacyEngines),
       engineAssignments,
+      todaySummary: row?.todaySummary != null || row?.TodaySummary != null
+        ? normalizeTodaySummaryConfig(row?.todaySummary ?? row?.TodaySummary) : undefined,
       engineSyncMode:
         String(row?.engineSyncMode ?? row?.EngineSyncMode ?? '').toLowerCase() === 'manual'
           ? 'manual'
@@ -770,6 +814,12 @@ export class SettingsDataService {
             realtimeCol: Number.isFinite(realtimeCol) ? realtimeCol : undefined,
             realtimeType:
               String(item?.realtimeType ?? item?.RealtimeType ?? '').trim() || undefined,
+            hiddenRealtimeSections: this.safeStringArray(item?.hiddenRealtimeSections ?? item?.HiddenRealtimeSections),
+            hiddenRealtimeParameters: this.safeStringArray(item?.hiddenRealtimeParameters ?? item?.HiddenRealtimeParameters) as (keyof EngineTelemetryMapping)[],
+            telemetryPrefix: String(item?.telemetryPrefix ?? item?.TelemetryPrefix ?? '').trim() || undefined,
+            telemetryOverrides: this.normalizeEngineTagOverrides(
+              item?.telemetryOverrides ?? item?.TelemetryOverrides,
+            ),
             source:
               sourceValue === 'realtime' || sourceValue === 'manual' || sourceValue === 'legacy'
                 ? (sourceValue as 'realtime' | 'manual' | 'legacy')
@@ -788,6 +838,23 @@ export class SettingsDataService {
       quantity: 1,
       source: 'legacy' as const,
     }));
+  }
+
+  private safeStringArray(value: unknown): string[] {
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === 'string').slice(0, 24)
+      : [];
+  }
+
+  private normalizeEngineTagOverrides(value: unknown): Partial<EngineTelemetryMapping> | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    const normalized = Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key, raw]) => /^[a-zA-Z][a-zA-Z0-9]*$/.test(key) && typeof raw === 'string')
+        .map(([key, raw]) => [key, String(raw).trim().slice(0, 160)])
+        .filter(([, raw]) => !!raw),
+    );
+    return Object.keys(normalized).length ? normalized as Partial<EngineTelemetryMapping> : undefined;
   }
 
   private engineNamesFromAssignments(
@@ -1116,6 +1183,24 @@ export class SettingsDataService {
       if (Array.isArray(candidate)) return candidate;
     }
     return [];
+  }
+
+  /** Preserve real group names embedded in vessel payloads, even when the
+   * separate group-catalog API is not configured or currently unreachable. */
+  private toVesselGroupReferences(value: unknown): string[] {
+    const values = Array.isArray(value) ? value : value == null ? [] : [value];
+    return this.uniqueStrings(
+      values.flatMap((entry: any) => {
+        if (typeof entry === 'string') return entry.split(',').map((item) => item.trim());
+        if (typeof entry === 'number') return [String(entry)];
+        if (entry && typeof entry === 'object') {
+          const label = entry.name ?? entry.Name ?? entry.groupName ?? entry.GroupName ??
+            entry.id ?? entry.Id ?? entry.groupId ?? entry.GroupId;
+          return label == null ? [] : [String(label).trim()];
+        }
+        return [];
+      }),
+    );
   }
 
   private toStringArray(value: unknown): string[] {

@@ -29,8 +29,10 @@ describe('legacy daily fuel total', () => {
     const supply = [p(0, 1000), p(1, 1099), p(2, 1199), p(3, 1198)];
     const returns = [p(0, 500), p(1, 600), p(2, 700)];
 
-    // supply accepts 1099 (+99), rejects 1199 (+100); return accepts both +100.
-    expect(calculateLegacyDailyFuelTotal(supply, returns, rule)).toBe(-101);
+    // Supply accepts 1099 (+99), rejects 1199 (+100), then accepts 1198 (+99).
+    // Return accepts both +100 transitions. The rejected point does not move the baseline.
+    expect(calculateLegacyDailyFuelTotal(supply, returns, rule)).toBe(-2);
+    expect(calculateLegacyDailyFuelTotal(supply.slice(0, 3), returns, rule)).toBe(-101);
   });
 
   it('preserves a negative official total when the legacy vessel does not clamp it', () => {
@@ -54,5 +56,15 @@ describe('legacy daily fuel total', () => {
     const supply = [p(0, 1000), p(1, 999999), p(2, 1100)];
     const returns = [p(0, 2000), p(1, 2300)];
     expect(calculateLegacyDailyFuelTotal(supply, returns, rule)).toBe(0);
+  });
+});
+
+describe('Single-sample fuel totalizer regression', () => {
+  it('does not subtract the absolute starting counter when no transition is accepted', () => {
+    const point = (value: number) => ({ timestamp: new Date(2026, 10, 1), value });
+    const side = { totalRangeLimit: 5000, stepLimit: 100 };
+    expect(calculateLegacyDailyFuelTotal([point(10000)], [point(2000)], { input: side, output: side })).toBe(0);
+    expect(calculateLegacyDailyFuelTotal([point(10000), point(9999)], [point(2000)], { input: side, output: side })).toBe(0);
+    expect(calculateLegacyDailyFuelTotal([point(10000), point(10050)], [point(2000)], { input: side, output: side })).toBe(50);
   });
 });

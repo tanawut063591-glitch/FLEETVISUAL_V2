@@ -78,6 +78,8 @@
             [src]="vessel.image"
             [alt]="vessel.name"
             loading="lazy"
+            (error)="onImageError($event, vessel.raw)"
+            (load)="$any($event.target).style.visibility='visible'"
           />
         </div>
 
@@ -92,6 +94,7 @@
               [class.online]="vessel.statusClass === 'online'"
               [class.idle]="vessel.statusClass === 'idle'"
               [class.offline]="vessel.statusClass === 'offline'"
+              [class.nodata]="vessel.statusClass === 'nodata'"
             >
               <span
                 class="status-dot-small"

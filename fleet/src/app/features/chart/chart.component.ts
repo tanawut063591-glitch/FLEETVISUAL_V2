@@ -92,6 +92,16 @@ export class ChartComponent implements OnInit, OnDestroy {
         '#f59e0b', '#14b8a6', '#ec4899', '#64748b', '#22c55e', '#3b82f6'
     ];
 
+    // Saturated counterparts on charcoal; keep the same series order as Light.
+    private readonly darkPalette: string[] = [
+        '#448CFF', '#22D65F', '#FF8A1C', '#A46AFF', '#FF4F60', '#00CDE8',
+        '#FFC020', '#00C9AE', '#F953B4', '#B0BAC9', '#A3E635', '#38BDF8'
+    ];
+
+    private seriesPalette(): string[] {
+        return this.isDarkTheme() ? this.darkPalette : this.palette;
+    }
+
     constructor(
         private datePipe: DatePipe,
         private newHttp: NewHttpClientService,
@@ -326,7 +336,7 @@ export class ChartComponent implements OnInit, OnDestroy {
         }
 
         var darkTheme = this.isDarkTheme();
-        var fillOpacity = darkTheme ? 0.24 : 0.17;
+        var fillOpacity = darkTheme ? 0.26 : 0.17;
         var changed = false;
 
         for (var i = 0; i < chart.series.length; i++) {
@@ -334,7 +344,7 @@ export class ChartComponent implements OnInit, OnDestroy {
             var configuredColor = series && series.options ? series.options.color : null;
             var color = typeof configuredColor === 'string' && configuredColor.charAt(0) === '#'
                 ? configuredColor
-                : this.palette[i % this.palette.length];
+                : this.seriesPalette()[i % this.palette.length];
 
             series.update({
                 type: 'area',
@@ -343,7 +353,7 @@ export class ChartComponent implements OnInit, OnDestroy {
                 threshold: null,
                 softThreshold: false,
                 trackByArea: true,
-                lineWidth: 1.9,
+                lineWidth: 2.1,
                 step: undefined
             }, false);
             changed = true;
@@ -937,7 +947,7 @@ export class ChartComponent implements OnInit, OnDestroy {
             var rendered = this.downsampleMinMax(rawData, this.maxRenderedPoints);
             var data = rendered.map((point: ChartPoint) => [point.x, point.y]);
             var group = this.getTagGroup(name);
-            var color = this.palette[items.length % this.palette.length];
+            var color = this.seriesPalette()[items.length % this.palette.length];
 
             items.push({
                 id: this.normalizeTagName(name) + '_' + i,
@@ -1344,6 +1354,8 @@ export class ChartComponent implements OnInit, OnDestroy {
 
 
 
+        const palette = this.seriesPalette();
+        this.selectedSeries.forEach((item, index) => { item.color = palette[index % palette.length]; });
         this.mainChartOptions = this.createChartOptions('All Selected Parameters', this.selectedSeries, 550, 'main');
         this.groupCharts = this.createGroupedCharts(this.selectedSeries);
 
@@ -1677,9 +1689,9 @@ export class ChartComponent implements OnInit, OnDestroy {
 
 
                 fillColor: isAreaChart
-                    ? this.hexToRgba(item.color, darkTheme ? 0.24 : 0.17)
+                    ? this.hexToRgba(item.color, darkTheme ? 0.26 : 0.17)
                     : undefined,
-                lineWidth: isColumnChart ? undefined : (isAreaChart ? 1.9 : 1.9),
+                lineWidth: isColumnChart ? undefined : (2.1),
                 trackByArea: isAreaChart ? true : undefined,
                 pointRange: isColumnChart && columnBucketMs ? columnBucketMs * 0.82 : undefined,
 
@@ -1815,7 +1827,7 @@ export class ChartComponent implements OnInit, OnDestroy {
                             align: 'right',
                             x: -5,
                             y: 12,
-                            style: { color: '#16a34a', fontSize: '10px', fontWeight: '800' }
+                            style: { color: darkTheme ? '#22D65F' : '#16a34a', fontSize: '10px', fontWeight: '700' }
                         }
                     }]
                     : []
@@ -1835,7 +1847,8 @@ export class ChartComponent implements OnInit, OnDestroy {
                     fontSize: '11px',
                     textOverflow: 'ellipsis'
                 },
-                itemHoverStyle: { color: '#2563eb' }
+                itemHoverStyle: { color: darkTheme ? '#93c5fd' : '#2563eb' },
+                itemHiddenStyle: { color: darkTheme ? '#8b96a5' : '#94a3b8' }
             },
             tooltip: {
                 shared: true,
@@ -1997,8 +2010,8 @@ export class ChartComponent implements OnInit, OnDestroy {
 
                     threshold: null,
                     softThreshold: false,
-                    fillOpacity: darkTheme ? 0.24 : 0.17,
-                    lineWidth: 1.9,
+                    fillOpacity: darkTheme ? 0.26 : 0.17,
+                    lineWidth: 2.1,
                     trackByArea: true,
                     states: {
                         hover: { lineWidthPlus: 0 },
@@ -2292,27 +2305,26 @@ export class ChartComponent implements OnInit, OnDestroy {
 
     getMainChartDescription(): string {
         if (!this.selectedSeries || this.selectedSeries.length === 0) {
-            return 'Combined trend view with every selected tag in one chart.';
+            return '';
         }
 
         var rangeMs = this.getSeriesCollectionRangeMs(this.selectedSeries);
         if (this.chartType === 'column') {
             var columnInterval = this.getColumnBucketInterval(rangeMs, this.selectedSeries.length);
-            return 'Auto-grouped into ' + this.formatDurationLabel(columnInterval) +
-                ' intervals with every axis anchored at zero. Rates use averages; counters use the latest value. Zoom for finer detail.';
+            return 'Interval: ' + this.formatDurationLabel(columnInterval) +
+                ' · Rates: average · Counters: latest · Zero baseline';
         }
 
         if (this.chartType === 'step') {
             var stepInterval = this.getStepBucketInterval(rangeMs);
-            return 'Step density is optimized at about ' + this.formatDurationLabel(stepInterval) +
-                ' per sample. Zoom automatically reveals finer detail.';
+            return 'Sample interval: approximately ' + this.formatDurationLabel(stepInterval);
         }
 
         if (this.chartType === 'area') {
-            return 'Translucent fills extend from every trend line to the bottom of its Y-axis, matching the original Area view.';
+            return '';
         }
 
-        return 'Combined trend view with every selected tag in one chart.';
+        return '';
     }
 
     private formatDurationLabel(milliseconds: number): string {

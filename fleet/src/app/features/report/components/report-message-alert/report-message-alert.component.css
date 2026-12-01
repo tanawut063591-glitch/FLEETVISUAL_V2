@@ -14,7 +14,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px 10px 14px;
-  border-radius: 13px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 13px;
   font-weight: 800;
 }
@@ -33,7 +33,7 @@
   display: grid;
   place-items: center;
   margin-left: 2px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   cursor: pointer;
 }
 

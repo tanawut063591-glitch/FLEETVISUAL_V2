@@ -80,9 +80,17 @@ export function completePdfGeneratorModeDetails(
   return officialPages.map((page) => {
     const metrics = page.metrics;
     const read = (label: string, at = 0): number => {
-      const values = metrics[label];
+      // Some older generator PDFs call the emergency generator DG4 instead of EG.
+      // Only an explicit metric on THIS mode page can populate a mode value.
+      // A literal PDF NaN remains unavailable rather than being replaced with
+      // the engine's whole-month summary (which would be financially wrong).
+      const aliases = label.startsWith('EG ') ? [label, label.replace(/^EG /, 'DG4 ')]
+        : label.startsWith('DG4 ') ? [label, label.replace(/^DG4 /, 'EG ')] : [label];
+      const found = aliases.find((candidate) => Object.prototype.hasOwnProperty.call(metrics, candidate));
+      const values = found ? metrics[found] : undefined;
       if (!values || at >= values.length || values[at] === null) return Number.NaN;
-      return values[at] as number;
+      const value = values[at];
+      return typeof value === 'number' && Number.isFinite(value) ? value : Number.NaN;
     };
     const auxiliary = ['DG1', 'DG2', 'DG3', 'EG'].map((label, index) => ({
       key: label.toLowerCase() === 'eg' ? 'fourth' : ['port', 'center', 'starboard'][index],

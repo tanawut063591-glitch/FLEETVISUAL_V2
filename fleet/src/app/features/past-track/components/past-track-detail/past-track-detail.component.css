@@ -1,27 +1,22 @@
 .detail-panel {
     padding: 16px;
     border: 1px solid #dbe7f5;
-    border-radius: 12px;
+    border-radius: var(--fleet-radius-standard);
     background: #ffffff;
     box-shadow: 0 10px 22px rgba(15, 23, 42, 0.05);
 }
 
 .detail-panel h3 {
-    margin: 0;
+    margin: 0 0 10px;
     color: #0f172a;
     font-size: 14px;
     font-weight: 900;
 }
 
-.detail-panel p {
-    margin: 5px 0 12px;
-    color: #64748b;
-    font-size: 12px;
-}
 
 .detail-card {
     border: 1px solid #dbe7f5;
-    border-radius: 10px;
+    border-radius: var(--fleet-radius-standard);
     overflow: hidden;
 }
 
@@ -48,7 +43,7 @@
 
 .detail-head label {
     padding: 5px 10px;
-    border-radius: 999px;
+    border-radius: var(--fleet-radius-standard);
     font-size: 10px;
     font-weight: 900;
     border: 1px solid;
@@ -107,17 +102,14 @@
 .detail-panel {
     padding: 13px;
     border-color: var(--border-color, #dbe7f5);
-    border-radius: var(--pt-radius, 6px);
+    border-radius: var(--pt-radius, var(--fleet-radius-standard));
     background: var(--card-bg, #ffffff);
     box-shadow: var(--pt-shadow, 0 2px 8px rgba(15, 23, 42, 0.07));
 }
 
-.detail-panel p {
-    margin: 4px 0 10px;
-}
 
 .detail-card {
-    border-radius: var(--pt-control-radius, 4px);
+    border-radius: var(--pt-control-radius, var(--fleet-radius-standard));
 }
 
 .detail-head {
@@ -125,7 +117,7 @@
 }
 
 .detail-head label {
-    border-radius: var(--pt-control-radius, 4px);
+    border-radius: var(--pt-control-radius, var(--fleet-radius-standard));
 }
 
 .detail-row {

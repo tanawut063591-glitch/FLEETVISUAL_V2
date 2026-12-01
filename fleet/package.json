@@ -3,10 +3,13 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "npm run home:public",
+    "home:public": "ng serve --configuration home-public --host 127.0.0.1 --port 4200",
+    "start:office": "ng serve --configuration development",
     "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:gateway": "node --test tools/gateway-proxy.test.cjs"
   },
   "prettier": {
     "printWidth": 100,

@@ -7,7 +7,7 @@ import { bindSettingsSectionViewModel } from '../settings-section-view-model.bri
   selector: 'app-settings-general',
   standalone: false,
   templateUrl: './settings-general.component.html',
-  styleUrls: ['../settings.shared.css', './settings-general.component.css'],
+  styleUrls: ['../settings-sections.scss'],
 })
 export class SettingsGeneralComponent {
   declare alarmAutoRefresh: any;

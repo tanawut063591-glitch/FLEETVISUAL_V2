@@ -18,6 +18,7 @@ import { FleetModuleKey } from '../../../shared/models/settings.model';
 import { Animaions } from './main.animation';
 
 interface VesselLike {
+  metadataOnly?: boolean;
   id?: string | number;
   _id?: string | number;
   vesselId?: string | number;
@@ -42,6 +43,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   activeOffCanvas = false;
   showSidebar = true;
+  sidebarCollapsed = false;
   isOverviewRoute = false;
 
   vessels: VesselLike[] = [];
@@ -160,6 +162,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  toggleDesktopSidebar(): void {
+    this.sidebarCollapsed = !this.sidebarCollapsed;
+    // Keep the existing component mounted: search, scroll and vessel selection survive.
+    this.scheduleLayoutSettle();
+  }
+
   toggle(): void {
     this.activeOffCanvas = !this.activeOffCanvas;
   }
@@ -238,6 +246,10 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
             this.selectedVessel = selectedMatch;
             this.persistSelectedVessel(selectedMatch);
             this.publishSelectedVesselIfNeeded(selectedMatch);
+          } else if (this.selectedVessel && (this.selectedVessel.fvInfo || this.selectedVessel.fv || this.selectedVessel).metadataOnly && this.vessels.length > 0) {
+            this.selectedVessel = this.vessels[0];
+            this.persistSelectedVessel(this.selectedVessel);
+            this.publishSelectedVesselIfNeeded(this.selectedVessel);
           } else if (this.selectedVessel) {
             // Keep the restored/previous selection instead of jumping to vessel #1.
             // Sidebar refreshes can briefly return a row shape that does not match the

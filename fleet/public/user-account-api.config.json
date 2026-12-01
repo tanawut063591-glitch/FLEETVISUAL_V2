@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "timeoutMs": 10000,
+  "createUrl": "/gateway/settings/accounts",
+  "updateUrl": "/gateway/settings/accounts/{id}",
+  "resetPasswordUrl": "/gateway/settings/accounts/{id}/reset-password",
+  "deleteUrl": "/gateway/settings/accounts/{id}",
+  "updateMethod": "PUT",
+  "resetPasswordMethod": "POST",
+  "requireHttps": true
+}

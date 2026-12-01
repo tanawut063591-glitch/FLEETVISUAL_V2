@@ -1,3 +1,4 @@
+import { getVesselImageSource, recoverVesselImage } from '../../../shared/utils/vessel-image.util';
 import {
   AfterViewInit,
   Component,
@@ -19,7 +20,8 @@ import { getVesselStatusFromTimestamp } from '../../../shared/utils/vessel-statu
 import { LiveReportService } from '../../../shared/services/live-report.service';
 import { LiveReportSnapshot } from '../../report/models/live-report.model';
 
-declare var google: any;
+import * as L from 'leaflet';
+import { createFleetMap, isMapCoordinate } from '../../../shared/map/fleet-map';
 
 type MapStatus = 'online' | 'idle' | 'offline';
 
@@ -32,12 +34,28 @@ type MapStatus = 'online' | 'idle' | 'offline';
 export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('mapElement', { static: true })
   mapElement?: ElementRef<HTMLDivElement>;
-  @ViewChild('vesselPopup')
-  vesselPopupElement?: ElementRef<HTMLElement>;
+  private vesselPopupElement?: ElementRef<HTMLElement>;
+  private popupResizeObserver?: ResizeObserver;
 
-  map: any = null;
+  @ViewChild('vesselPopup')
+  set popupView(element: ElementRef<HTMLElement> | undefined) {
+    this.popupResizeObserver?.disconnect();
+    this.popupResizeObserver = undefined;
+    this.vesselPopupElement = element;
+    if (!element || this.destroyed) return;
+    // *ngIf creates the card after selection. Measure only once the view exists.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.zone.runOutsideAngular(() => {
+        this.popupResizeObserver = new ResizeObserver(() => this.schedulePopupPositionUpdate());
+        this.popupResizeObserver.observe(element.nativeElement);
+      });
+    }
+    this.schedulePopupPositionUpdate();
+  }
+
+  map: L.Map | null = null;
   markers: any[] = [];
-  markerMap: Record<string, any> = {};
+  markerMap: Record<string, any> = Object.create(null);
 
   _data: any[] = [];
 
@@ -55,9 +73,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedStatus: MapStatus = 'online';
   selectedMarker: any = null;
 
-  private popupProjectionOverlay: any = null;
   private popupPositionRaf: number | null = null;
-  private mapViewportListeners: any[] = [];
   private readonly popupDesktopBreakpointPx = 900;
 
   private readonly selectedLabelRightOffsetPx = 146;
@@ -65,7 +81,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly popupArrowReachPx = 15;
   private readonly popupArrowHeightPx = 24;
   private readonly popupPreferredArrowCenterYpx = 58;
-  private popupAutoPanPending = false;
+  private destroyed = false;
 
   private popupSub?: Subscription;
   private popupSummarySub?: Subscription;
@@ -81,8 +97,6 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly popupSummaryRetryAfter: Record<string, number> = {};
   private readonly popupSummaryFailureBackoffMs = 60_000;
   private realtimeTimer: any = null;
-  private resizeObserver?: ResizeObserver;
-  private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private mapInitRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly realtimeRefreshMs = 60_000;
 
@@ -132,38 +146,23 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.popupResizeObserver?.disconnect();
+    this.popupResizeObserver = undefined;
     this.clearOverlays();
+    this.map?.remove();
+    this.map = null;
     this.popupSub?.unsubscribe();
     this.popupSummarySub?.unsubscribe();
-    this.resizeObserver?.disconnect();
 
     if (this.popupPositionRaf !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.popupPositionRaf);
       this.popupPositionRaf = null;
     }
 
-    this.mapViewportListeners.forEach((listener) => {
-      try {
-        listener?.remove?.();
-      } catch {}
-    });
-    this.mapViewportListeners = [];
-
-    if (this.popupProjectionOverlay) {
-      try {
-        this.popupProjectionOverlay.setMap(null);
-      } catch {}
-      this.popupProjectionOverlay = null;
-    }
-
     if (this.realtimeTimer) {
       clearInterval(this.realtimeTimer);
       this.realtimeTimer = null;
-    }
-
-    if (this.resizeTimer) {
-      clearTimeout(this.resizeTimer);
-      this.resizeTimer = null;
     }
 
     if (this.mapInitRetryTimer) {
@@ -173,9 +172,10 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   initMap(): void {
+    this.mapInitRetryTimer = null;
     const mapElement = this.mapElement?.nativeElement;
 
-    if (!mapElement) {
+    if (this.destroyed || this.map || !mapElement) {
       return;
     }
 
@@ -184,97 +184,20 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (typeof google === 'undefined' || !google.maps) {
-      console.warn('[MapsAllComponent] Google Maps is not ready.');
-      return;
-    }
-
-    this.map = new google.maps.Map(mapElement, {
-      center: this.centerPosition,
-      zoom: this.defaultZoom,
-      mapTypeId: google.maps.MapTypeId.ROADMAP,
-      mapTypeControl: true,
-      mapTypeControlOptions: {
-        style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR,
-        position: google.maps.ControlPosition.TOP_LEFT,
-        mapTypeIds: [
-          google.maps.MapTypeId.ROADMAP,
-          google.maps.MapTypeId.SATELLITE,
-          google.maps.MapTypeId.HYBRID,
-          google.maps.MapTypeId.TERRAIN,
-        ],
-      },
-      fullscreenControl: true,
-      fullscreenControlOptions: {
-        position: google.maps.ControlPosition.RIGHT_TOP,
-      },
-      zoomControl: true,
-      zoomControlOptions: {
-        position: google.maps.ControlPosition.RIGHT_TOP,
-      },
-      streetViewControl: true,
-      streetViewControlOptions: {
-        position: google.maps.ControlPosition.RIGHT_BOTTOM,
-      },
-      styles: [],
+    this.zone.runOutsideAngular(() => {
+      this.map = createFleetMap(mapElement, this.centerPosition, this.defaultZoom, {
+        fullscreenTarget: mapElement.parentElement || mapElement,
+      });
+      this.map.on('move zoom resize', () => this.schedulePopupPositionUpdate());
     });
-
-    this.setupPopupProjectionOverlay();
-    this.setupMapResizeObserver(mapElement);
-    this.refreshMapSize();
 
     if (this._data.length > 0) {
       this.renderMap(this._data);
     }
   }
 
-  private setupMapResizeObserver(mapElement: HTMLElement): void {
-    this.resizeObserver?.disconnect();
-
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
-
-    this.resizeObserver = new ResizeObserver(() => {
-      this.refreshMapSize();
-    });
-
-    this.resizeObserver.observe(mapElement);
-  }
-
-  private setupPopupProjectionOverlay(): void {
-    if (!this.map || typeof google === 'undefined' || !google.maps?.OverlayView) {
-      return;
-    }
-
-    this.mapViewportListeners.forEach((listener) => {
-      try {
-        listener?.remove?.();
-      } catch {}
-    });
-    this.mapViewportListeners = [];
-
-    if (this.popupProjectionOverlay) {
-      try {
-        this.popupProjectionOverlay.setMap(null);
-      } catch {}
-    }
-
-    const overlay = new google.maps.OverlayView();
-    overlay.onAdd = () => {};
-    overlay.onRemove = () => {};
-    overlay.draw = () => this.schedulePopupPositionUpdate();
-    overlay.setMap(this.map);
-    this.popupProjectionOverlay = overlay;
-
-    this.mapViewportListeners = [
-      this.map.addListener('bounds_changed', () => this.schedulePopupPositionUpdate()),
-      this.map.addListener('idle', () => this.schedulePopupPositionUpdate()),
-    ];
-  }
-
   private schedulePopupPositionUpdate(): void {
-    if (!this.selectedVessel || !this.selectedMarker || !this.map) {
+    if (this.destroyed || !this.selectedVessel || !this.selectedMarker || !this.map) {
       return;
     }
 
@@ -283,88 +206,73 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.popupPositionRaf !== null) {
-      cancelAnimationFrame(this.popupPositionRaf);
-    }
-
-    this.popupPositionRaf = requestAnimationFrame(() => {
-      this.popupPositionRaf = null;
-      this.updatePopupPosition();
+    // Coalesce map motion and ResizeObserver notifications into one frame.
+    if (this.popupPositionRaf !== null) return;
+    this.zone.runOutsideAngular(() => {
+      this.popupPositionRaf = requestAnimationFrame(() => {
+        this.popupPositionRaf = null;
+        this.updatePopupPosition();
+      });
     });
   }
 
   private updatePopupPosition(): void {
     const popup = this.vesselPopupElement?.nativeElement;
     const mapElement = this.mapElement?.nativeElement;
-
-    if (!popup || !mapElement || !this.selectedMarker || !this.popupProjectionOverlay) {
-      return;
-    }
-
-    if (mapElement.clientWidth <= this.popupDesktopBreakpointPx) {
-      popup.style.removeProperty('left');
-      popup.style.removeProperty('right');
-      popup.style.removeProperty('top');
-      popup.classList.remove('popup-right-of-marker', 'popup-left-of-marker');
-      return;
-    }
-
-    const projection = this.popupProjectionOverlay.getProjection?.();
-    const markerPosition = this.selectedMarker.getPosition?.();
-
-    if (!projection || !markerPosition) {
-      return;
-    }
-
-    const point = projection.fromLatLngToContainerPixel(markerPosition);
-
-    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-      return;
-    }
+    if (this.destroyed || !popup || !mapElement || !this.selectedMarker || !this.map) return;
 
     const mapWidth = mapElement.clientWidth;
     const mapHeight = mapElement.clientHeight;
-    const popupWidth = popup.offsetWidth || 430;
-    const popupHeight = popup.offsetHeight || 500;
-    const edgePadding = 18;
+    if (!mapWidth || !mapHeight) return;
+    const edgePadding = 10;
+    const bottomPadding = 26; // Keep the OSM attribution visible.
+    const filter = mapElement.parentElement?.querySelector<HTMLElement>('.map-filter-bar');
+    const topPadding = Math.max(64, (filter ? filter.offsetTop + filter.offsetHeight : 54) + 8);
+    popup.style.maxHeight = `${Math.max(0, mapHeight - topPadding - bottomPadding)}px`;
 
-    const targetX = point.x + this.selectedLabelRightOffsetPx;
-    const targetY = point.y + this.selectedLabelCenterYOffsetPx;
-    const left = targetX + this.popupArrowReachPx;
-
-    const overflowRight = left + popupWidth + edgePadding - mapWidth;
-    if (overflowRight > 0 && !this.popupAutoPanPending && this.map?.panBy) {
-      this.popupAutoPanPending = true;
-      this.map.panBy(Math.ceil(overflowRight + 12), 0);
-      setTimeout(() => {
-        this.popupAutoPanPending = false;
-        this.schedulePopupPositionUpdate();
-      }, 180);
+    if (mapWidth <= this.popupDesktopBreakpointPx) {
+      for (const property of ['left', 'right', 'top']) popup.style.removeProperty(property);
+      popup.classList.remove('popup-right-of-marker', 'popup-left-of-marker', 'popup-scrollable');
       return;
     }
 
-    let top = targetY - this.popupPreferredArrowCenterYpx;
-    top = this.clampNumber(
-      top,
-      edgePadding,
-      Math.max(edgePadding, mapHeight - popupHeight - edgePadding),
-    );
+    const markerPosition = this.selectedMarker.getLatLng?.();
+    if (!markerPosition) return;
+    const point = this.map.latLngToContainerPoint(markerPosition);
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
 
-    const arrowTop = this.clampNumber(
-      targetY - top - this.popupArrowHeightPx / 2,
-      22,
-      Math.max(22, popupHeight - this.popupArrowHeightPx - 22),
-    );
-    const arrow = popup.querySelector<HTMLElement>('.popup-arrow');
+    const popupWidth = popup.offsetWidth;
+    const popupHeight = popup.offsetHeight;
+    if (!popupWidth || !popupHeight) return;
+    const targetY = point.y + this.selectedLabelCenterYOffsetPx;
+    const rightAnchor = point.x + this.selectedLabelRightOffsetPx;
+    const leftAnchor = point.x - 24; // Left edge of the selected vessel icon.
+    const desiredRight = rightAnchor + this.popupArrowReachPx;
+    const desiredLeft = leftAnchor - this.popupArrowReachPx - popupWidth;
+    const maxLeft = Math.max(edgePadding, mapWidth - popupWidth - edgePadding);
+    const rightFits = desiredRight >= edgePadding && desiredRight <= maxLeft;
+    const leftFits = desiredLeft >= edgePadding && desiredLeft <= maxLeft;
+    const rightSpace = mapWidth - rightAnchor;
+    const leftSpace = leftAnchor;
+    const placeRight = rightFits || (!leftFits && rightSpace >= leftSpace);
+    const desired = placeRight ? desiredRight : desiredLeft;
+    const left = this.clampNumber(desired, edgePadding, maxLeft);
+    const top = this.clampNumber(targetY - this.popupPreferredArrowCenterYpx, topPadding,
+      Math.max(topPadding, mapHeight - popupHeight - bottomPadding));
+    const arrowTop = this.clampNumber(targetY - top - this.popupArrowHeightPx / 2,
+      22, Math.max(22, popupHeight - this.popupArrowHeightPx - 22));
 
     popup.style.left = `${Math.round(left)}px`;
     popup.style.right = 'auto';
     popup.style.top = `${Math.round(top)}px`;
-    popup.classList.add('popup-right-of-marker');
-    popup.classList.remove('popup-left-of-marker');
-
+    popup.classList.toggle('popup-right-of-marker', placeRight);
+    popup.classList.toggle('popup-left-of-marker', !placeRight);
+    // Small-height layouts must keep the actions accessible by scrolling.
+    popup.classList.toggle('popup-scrollable', popup.scrollHeight > popup.clientHeight + 1);
+    const arrow = popup.querySelector<HTMLElement>('.popup-arrow');
     if (arrow) {
       arrow.style.top = `${Math.round(arrowTop)}px`;
+      arrow.style.visibility = Math.abs(desired - left) > 3 || targetY < top || targetY > top + popupHeight ? 'hidden' : 'visible';
     }
   }
 
@@ -374,29 +282,6 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     return Math.min(Math.max(value, min), max);
-  }
-
-  private refreshMapSize(): void {
-    if (!this.map || typeof google === 'undefined' || !google.maps) {
-      return;
-    }
-
-    if (this.resizeTimer) {
-      clearTimeout(this.resizeTimer);
-    }
-
-    this.resizeTimer = setTimeout(() => {
-      const center = this.map.getCenter?.();
-      google.maps.event.trigger(this.map, 'resize');
-
-      if (center) {
-        this.map.setCenter(center);
-      } else {
-        this.map.setCenter(this.centerPosition);
-      }
-
-      this.schedulePopupPositionUpdate();
-    }, 80);
   }
 
   startRealtimeWatcher(): void {
@@ -437,56 +322,52 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   renderMap(data: any[]): void {
-    this.clearOverlays();
-
-    if (!this.map || !data || data.length === 0) {
-      return;
-    }
-
-    const displayData = this.getFilteredData(data);
-
-    displayData.forEach((vessel: any) => {
+    if (!this.map) return;
+    const next: Record<string, any> = Object.create(null);
+    const selectedKey = this.getVesselKey(this.selectedVessel);
+    this.getFilteredData(data || []).forEach((vessel, index) => {
       const lat = this.toNumberOrNull(this.getLatValue(vessel));
       const lng = this.toNumberOrNull(this.getLngValue(vessel));
-
-      if (lat === null || lng === null) {
-        return;
-      }
-
+      if (lat === null || lng === null || !isMapCoordinate(lat, lng)) return;
       const status = this.getVesselStatus(vessel);
       const vesselName = this.getVesselName(vessel);
-      const vesselKey = this.getVesselKey(vessel);
-      const selectedKey = this.getVesselKey(this.selectedVessel);
-      const isSelected = Boolean(vesselKey && selectedKey && vesselKey === selectedKey);
-
-      const marker = new google.maps.Marker({
-        position: { lat, lng },
-        map: this.map,
-        title: vesselName,
-        icon: this.getPremiumShipIcon(status, vesselName, isSelected),
-        zIndex: isSelected ? 1000 : this.getMarkerZIndex(status),
-      });
-
-      if (vesselKey) {
-        this.markerMap[vesselKey] = {
-          marker,
-          vessel,
-          status,
-        };
+      const vesselKey = this.getVesselKey(vessel) || `__row_${index}`;
+      if (next[vesselKey]) return;
+      const isSelected = vesselKey === selectedKey;
+      const previous = this.markerMap[vesselKey];
+      const visualKey = JSON.stringify([status, vesselName, isSelected]);
+      const zIndex = isSelected ? 1000 : this.getMarkerZIndex(status);
+      const marker: L.Marker = previous?.marker || L.marker([lat, lng], {
+        title: vesselName, alt: vesselName,
+        icon: this.getPremiumShipIcon(status, vesselName, isSelected), zIndexOffset: zIndex,
+      }).addTo(this.map!);
+      if (previous) {
+        if (!marker.getLatLng().equals([lat, lng])) marker.setLatLng([lat, lng]);
+        if (previous.visualKey !== visualKey) {
+          marker.setIcon(this.getPremiumShipIcon(status, vesselName, isSelected));
+          marker.setZIndexOffset(zIndex);
+          marker.options.title = vesselName;
+          marker.options.alt = vesselName;
+        }
       }
-
-      this.bindMarkerClick(marker, vessel, status);
-      this.markers.push(marker);
+      const icon = marker.getElement();
+      if (icon) {
+        icon.title = vesselName;
+        icon.setAttribute('aria-label', vesselName);
+      }
+      next[vesselKey] = { marker, vessel, status, visualKey };
+      if (!previous) marker.on('click', () => {
+        const item = this.markerMap[vesselKey];
+        if (item) this.openVesselPopup(item.vessel, item.status, item.marker, false);
+      });
     });
+    for (const key of Object.keys(this.markerMap)) {
+      if (!next[key]) this.markerMap[key].marker.remove();
+    }
+    this.markerMap = next;
+    this.markers = Object.values(next).map(item => item.marker);
+    if (selectedKey && !next[selectedKey]) this.closeSelectedCard();
 
-    // ไม่บังคับ reset zoom/center ทุกครั้งที่ข้อมูล realtime refresh
-    // ผู้ใช้จึงยังสามารถซูมและเลื่อนแผนที่เองได้ โดยค่าเริ่มต้นถูกกำหนดตอน initMap เท่านั้น
-  }
-
-  bindMarkerClick(marker: any, vessel: any, status: MapStatus): void {
-    marker.addListener('click', () => {
-      this.openVesselPopup(vessel, status, marker, false);
-    });
   }
 
   openVesselPopup(vessel: any, status: MapStatus, marker: any, ensureVisible = false): void {
@@ -496,7 +377,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       const normalizedVessel = this.normalizePopupVessel(vessel);
 
       if (this.selectedMarker && this.selectedMarker !== marker) {
-        this.selectedMarker.setZIndex?.(this.getMarkerZIndex(this.selectedStatus));
+        this.selectedMarker.setZIndexOffset?.(this.getMarkerZIndex(this.selectedStatus));
       }
 
       this.selectedVessel = normalizedVessel;
@@ -520,15 +401,10 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadPopupSummary(normalizedVessel);
 
       if (ensureVisible && this.map && marker) {
-        this.map.panTo(marker.getPosition());
-
-        const currentZoom = this.map.getZoom();
-        if (!currentZoom || currentZoom < 8) {
-          this.map.setZoom(8);
-        }
+        this.map.setView(marker.getLatLng(), Math.max(this.map.getZoom(), 8), { animate: false });
       }
 
-      setTimeout(() => this.schedulePopupPositionUpdate(), 0);
+      this.schedulePopupPositionUpdate();
     });
   }
 
@@ -543,8 +419,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedVessel = this.normalizePopupVessel(item.vessel);
       this.selectedStatus = item.status;
       this.selectedMarker = item.marker;
-      this.applySelectedMarkerVisual(item.marker, this.selectedVessel, item.status);
-      setTimeout(() => this.schedulePopupPositionUpdate(), 0);
+      this.schedulePopupPositionUpdate();
     }
   }
 
@@ -554,6 +429,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     setTimeout(() => {
+      if (this.destroyed) return;
       let item = this.findMarkerItem(vesselFromOverview);
 
       if (!item && this.activeFilter !== 'all') {
@@ -619,10 +495,8 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   setFilter(status: 'all' | MapStatus): void {
-    this.restoreSelectedMarkerVisual();
+    this.closeSelectedCard();
     this.activeFilter = status;
-    this.selectedVessel = null;
-    this.selectedMarker = null;
     this.renderMap(this._data);
   }
 
@@ -650,9 +524,9 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   clearOverlays(): void {
-    this.markers.forEach((marker) => marker.setMap(null));
+    this.markers.forEach((marker) => marker.remove());
     this.markers = [];
-    this.markerMap = {};
+    this.markerMap = Object.create(null);
   }
 
   closeSelectedCard(): void {
@@ -663,7 +537,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       this.popupPositionRaf = null;
     }
 
-    this.selectedMarker?.setZIndex?.(this.getMarkerZIndex(this.selectedStatus));
+    this.selectedMarker?.setZIndexOffset?.(this.getMarkerZIndex(this.selectedStatus));
 
     this.popupSummarySub?.unsubscribe();
     this.popupSummarySub = undefined;
@@ -673,6 +547,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
     this.popupSnapshot = null;
     this.selectedVessel = null;
     this.selectedMarker = null;
+
   }
 
   private applySelectedMarkerVisual(marker: any, vessel: any, status: MapStatus): void {
@@ -682,7 +557,9 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
 
     try {
       marker.setIcon?.(this.getPremiumShipIcon(status, this.getVesselName(vessel), true));
-      marker.setZIndex?.(1000);
+      marker.setZIndexOffset?.(1000);
+      const item = this.markerMap[this.getVesselKey(vessel)];
+      if (item) item.visualKey = JSON.stringify([status, this.getVesselName(vessel), true]);
     } catch {}
   }
 
@@ -696,7 +573,9 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedMarker.setIcon?.(
         this.getPremiumShipIcon(status, this.getVesselName(this.selectedVessel), false),
       );
-      this.selectedMarker.setZIndex?.(this.getMarkerZIndex(status));
+      this.selectedMarker.setZIndexOffset?.(this.getMarkerZIndex(status));
+      const item = this.markerMap[this.getVesselKey(this.selectedVessel)];
+      if (item) item.visualKey = JSON.stringify([status, this.getVesselName(this.selectedVessel), false]);
     } catch {}
   }
 
@@ -705,8 +584,7 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.map.setZoom(this.defaultZoom);
-    this.map.setCenter(this.centerPosition);
+    this.map.setView(this.centerPosition, this.defaultZoom);
   }
 
   getVesselStatus(vessel: any): MapStatus {
@@ -775,82 +653,31 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
     return '';
   }
 
-  getPremiumShipIcon(status: string, name: string, selected = false): any {
+  getPremiumShipIcon(status: string, name: string, selected = false): L.DivIcon {
     const color = this.getStatusColor(status);
-
-    if (selected) {
-      const text = this.escapeSvgText(this.truncateText(name, 18));
-      const selectedSvg =
-        '<svg width="190" height="54" viewBox="0 0 190 54" xmlns="http://www.w3.org/2000/svg">' +
-        '<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">' +
-        '<feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.22"/>' +
-        '</filter>' +
-        '<circle cx="24" cy="21" r="20" fill="#2563eb" fill-opacity="0.10" stroke="#2563eb" stroke-width="2.5" stroke-opacity="0.92"/>' +
-        '<path filter="url(#shadow)" d="M24 2C13.8 2 5.5 10.1 5.5 20C5.5 33.6 24 52 24 52C24 52 42.5 33.6 42.5 20C42.5 10.1 34.2 2 24 2Z" fill="' +
-        color +
-        '"/>' +
-        '<circle cx="24" cy="21" r="12" fill="white" fill-opacity="0.98"/>' +
-        '<path d="M15.5 24.5L19 17.5H29L32.5 24.5H15.5Z" fill="' +
-        color +
-        '"/>' +
-        '<path d="M19.5 17.5L21.5 13.5H26.5L28.5 17.5H19.5Z" fill="' +
-        color +
-        '"/>' +
-        '<path d="M17.5 26.2C21 28.3 27 28.3 30.5 26.2" stroke="' +
-        color +
-        '" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<circle cx="21" cy="21" r="1.2" fill="white"/>' +
-        '<circle cx="24" cy="21" r="1.2" fill="white"/>' +
-        '<circle cx="27" cy="21" r="1.2" fill="white"/>' +
-        '<rect x="45" y="14" width="125" height="25" rx="3" fill="white" fill-opacity="0.98" stroke="#bfdbfe" stroke-width="1.2"/>' +
-        '<text x="53" y="31" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">' +
-        text +
-        '</text>' +
-        '</svg>';
-
-      return {
-        url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(selectedSvg),
-        scaledSize: new google.maps.Size(190, 54),
-        anchor: new google.maps.Point(24, 52),
-      };
-    }
-
-    // Keep vessel names visible at all times. Operators can identify vessels
-    // immediately without hovering, while the selected vessel still receives
-    // the stronger highlighted treatment above.
     const text = this.escapeSvgText(this.truncateText(name, 18));
-    const svg =
-      '<svg width="190" height="54" viewBox="0 0 190 54" xmlns="http://www.w3.org/2000/svg">' +
-      '<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">' +
-      '<feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.22"/>' +
-      '</filter>' +
-      '<path filter="url(#shadow)" d="M24 2C13.8 2 5.5 10.1 5.5 20C5.5 33.6 24 52 24 52C24 52 42.5 33.6 42.5 20C42.5 10.1 34.2 2 24 2Z" fill="' +
-      color +
-      '"/>' +
-      '<circle cx="24" cy="21" r="12" fill="white" fill-opacity="0.97"/>' +
-      '<path d="M15.5 24.5L19 17.5H29L32.5 24.5H15.5Z" fill="' +
-      color +
-      '"/>' +
-      '<path d="M19.5 17.5L21.5 13.5H26.5L28.5 17.5H19.5Z" fill="' +
-      color +
-      '"/>' +
-      '<path d="M17.5 26.2C21 28.3 27 28.3 30.5 26.2" stroke="' +
-      color +
-      '" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<circle cx="21" cy="21" r="1.2" fill="white"/>' +
-      '<circle cx="24" cy="21" r="1.2" fill="white"/>' +
-      '<circle cx="27" cy="21" r="1.2" fill="white"/>' +
-      '<rect x="45" y="14" width="125" height="25" rx="3" fill="white" fill-opacity="0.95"/>' +
-      '<text x="53" y="31" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">' +
-      text +
-      '</text>' +
-      '</svg>';
-
-    return {
-      url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
-      scaledSize: new google.maps.Size(190, 54),
-      anchor: new google.maps.Point(24, 52),
-    };
+    const svg = `<svg width="190" height="54" viewBox="0 0 190 54" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <g class="fleet-vessel-pin-hit">
+      ${selected ? '<circle cx="24" cy="21" r="20" fill="none" stroke="#60a5fa" stroke-width="2.5"/>' : ''}
+      <path class="fleet-vessel-pin" d="M24 2C13.8 2 5.5 10.1 5.5 20C5.5 33.6 24 52 24 52C24 52 42.5 33.6 42.5 20C42.5 10.1 34.2 2 24 2Z" fill="${color}"/>
+      <circle cx="24" cy="21" r="12" fill="white"/>
+      <path d="M15.5 24.5L19 17.5H29L32.5 24.5H15.5Z M19.5 17.5L21.5 13.5H26.5L28.5 17.5H19.5Z" fill="${color}"/>
+      <path d="M17.5 26.2C21 28.3 27 28.3 30.5 26.2" stroke="${color}" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <circle cx="21" cy="21" r="1.2" fill="white"/>
+      <circle cx="24" cy="21" r="1.2" fill="white"/>
+      <circle cx="27" cy="21" r="1.2" fill="white"/>
+      </g>
+      <g class="fleet-vessel-label-hit">
+      <rect class="fleet-vessel-label-bg" x="45" y="14" width="125" height="25" rx="4" fill="white" stroke="${selected ? '#60a5fa' : '#d5e1eb'}" stroke-width="1"/>
+      <text class="fleet-vessel-label-text" x="53" y="31" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">${text}</text>
+      </g>
+    </svg>`;
+    return L.divIcon({
+      html: svg,
+      className: `fleet-map-marker fleet-overview-marker${selected ? ' is-selected' : ''}`,
+      iconSize: [190, 54],
+      iconAnchor: [24, 52],
+    });
   }
 
   getStatusColor(status: string): string {
@@ -917,31 +744,12 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getVesselImage(vessel: any): string {
-    const identity = [
-      this.getVesselName(vessel),
-      vessel?.fv?.prefix,
-      vessel?.fvInfo?.prefix,
-      vessel?.prefix,
-      vessel?.id,
-      vessel?._id,
-    ]
-      .map((value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))
-      .join(' ');
-
-    // MV GEMIA uses one canonical local asset everywhere so an old backend image
-    // cannot override the approved vessel photo in Overview/map popups.
-    if (identity.includes('mvgemia')) {
-      return 'assets/images/vessel/mv_gemia.jpg';
-    }
-
-    const image = vessel?.fv?.img || vessel?.fvInfo?.img || vessel?.img || vessel?.image;
-    return image || this.resolveFallbackImage(this.getVesselName(vessel));
+    return getVesselImageSource(vessel,
+      vessel?.fv?.img || vessel?.fvInfo?.img || vessel?.img || vessel?.image);
   }
 
-  onImageError(event: any): void {
-    if (event?.target) {
-      event.target.src = 'assets/images/vessel/notfound.png';
-    }
+  onImageError(event: Event): void {
+    recoverVesselImage(event, this.selectedVessel);
   }
 
   getCoordinateText(vessel: any): string {
@@ -1893,17 +1701,5 @@ export class MapsAllComponent implements OnInit, AfterViewInit, OnDestroy {
       .replace(/'/g, '&#039;');
   }
 
-  private resolveFallbackImage(name: string): string {
-    const normalized = String(name || '').toLowerCase();
 
-    if (normalized.includes('intan')) return 'assets/images/vessel/bb_intan.jpg';
-    if (normalized.includes('lazurit')) return 'assets/images/vessel/bb_mulia.jpg';
-    if (normalized.includes('zamrud')) return 'assets/images/vessel/bb_zamrud.jpg';
-    if (normalized.includes('liberty')) return 'assets/images/vessel/bb_liberty209.jpg';
-
-    if (normalized.includes('gemia')) return 'assets/images/vessel/mv_gemia.jpg';
-    if (normalized.includes('bongkot')) return 'assets/images/vessel/sc_bongkot.jpg';
-
-    return 'assets/images/vessel/notfound.png';
-  }
 }

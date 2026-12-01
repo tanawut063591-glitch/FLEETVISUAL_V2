@@ -1,3 +1,10 @@
+import { normalizeTodaySummaryConfig } from '../../shared/models/settings.model';
+import { getVesselImageSource, recoverVesselImage } from '../../shared/utils/vessel-image.util';
+import {
+  NATIONALITY_COUNTRIES,
+  countryDisplayName,
+  countryFlagAsset,
+} from '../../shared/utils/country-flag.util';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -18,6 +25,7 @@ import {
 import {
   EngineProfileCategory,
   EngineProfileRecord,
+  EngineTelemetryMapping,
   FleetModuleKey,
   UserAccessRecord,
   UserAccessRole,
@@ -30,6 +38,13 @@ import {
   VesselSettingsRecord,
   VesselSettingsStatus,
 } from '../../shared/models/settings.model';
+import {
+  canRenderInSlot, preferredEngineSlot, validateEngineAssignments,
+  engineSlot, REALTIME_MAX_ROWS, REALTIME_MAX_COLUMNS,
+  physicalGeneratorNumber, normalizeLegacyEngineAssignments, cloneReusableVesselEngineLayout,
+} from '../realtime/config/engine-layout.config';
+import { getHorizontalTemplate, EngineSectionId } from '../realtime/config/engine-display.config';
+import { ENGINE_MAPPING_FIELDS } from '../realtime/config/engine-telemetry.config';
 import { SettingsDataService } from '../../shared/services/settings-data.service';
 import { EngineProfileService } from '../../shared/services/engine-profile.service';
 import {
@@ -81,7 +96,7 @@ type UserAccountSetupMode = 'create' | 'link';
 @Component({
   selector: 'app-settings',
   templateUrl: './settings.component.html',
-  styleUrls: ['./settings.shared.css', './settings.component.css'],
+  styleUrls: ['./settings.component.scss'],
   standalone: false,
 })
 export class SettingsComponent implements OnInit, OnDestroy {
@@ -91,14 +106,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
     { id: 'vessels', label: 'Vessels', icon: 'fa fa-ship' },
     { id: 'groups', label: 'Groups', icon: 'fa fa-object-group' },
   ];
-  readonly nationalityOptions = [
-    'Thailand',
-    'Singapore',
-    'Indonesia',
-    'Malaysia',
-    'Vietnam',
-    'Other',
-  ];
+  // Keep API payloads as country-name strings; the flag is purely visual.
+  readonly nationalityOptions = NATIONALITY_COUNTRIES.map((country) => country.name);
   readonly engineCategoryOptions: Array<{ value: EngineProfileCategory; label: string }> = [
     { value: 'main', label: 'Main / Propulsion Engine' },
     { value: 'auxiliary', label: 'Auxiliary Engine' },
@@ -224,7 +233,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   searchTerm = '';
   vesselStatusFilter: 'all' | VesselSettingsStatus = 'all';
   page = 1;
-  pageSize = 10;
+  pageSize = 20;
 
   userAccessRecords: UserAccessRecord[] = [];
   userAccessLoading = false;
@@ -270,6 +279,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   editingId = '';
   form = this.emptyForm();
   saveNotice = '';
+  private invalidVesselImagePath: string | null = null;
   vesselGroupIds: string[] = [];
   vesselGroupSearchTerm = '';
   vesselGroupComposerOpen = false;
@@ -282,6 +292,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
   engineProfilesLoading = false;
   engineProfilesError = '';
   selectedEngineProfileId = '';
+  selectedEngineLayoutSourceId = '';
+  engineSetupNotice = '';
   manualEngineName = '';
   expandedEngineAssignmentId = '';
   engineLibraryOpen = false;
@@ -291,6 +303,17 @@ export class SettingsComponent implements OnInit, OnDestroy {
   engineProfileSaveNotice = '';
   engineProfileSaving = false;
   engineTelemetryMappingOpen = false;
+  readonly engineRealtimeMappingFields = ENGINE_MAPPING_FIELDS;
+  readonly engineMaxRows = REALTIME_MAX_ROWS;
+  readonly engineMaxColumns = REALTIME_MAX_COLUMNS;
+  readonly engineRealtimeRendererOptions = [
+    { type: 'ME1', label: 'Main Engine · full telemetry' },
+    { type: 'AE1', label: 'Auxiliary / Generator · RPM' },
+    { type: 'DG_RPM', label: 'Diesel Generator · RPM' },
+    { type: 'DG_NO_RPM', label: 'Diesel Generator · no RPM' },
+    { type: 'DG_NO_RPM_VTOTAL', label: 'Diesel Generator · flow / load' },
+    { type: 'MOTOR', label: 'Electric Motor' },
+  ] as const;
   realtimeMachinery: RealtimeMachineryPosition[] = [];
   realtimeMachineryNotice = '';
   realtimeDetectionPending = false;
@@ -563,7 +586,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   get pageNumbers(): number[] {
-    return Array.from({ length: Math.min(5, this.totalPages) }, (_, index) => index + 1);
+    const visible = Math.min(5, this.totalPages);
+    const first = Math.max(1, Math.min(this.page - Math.floor(visible / 2), this.totalPages - visible + 1));
+    return Array.from({ length: visible }, (_, index) => first + index);
   }
 
   get onlineCount(): number {
@@ -670,6 +695,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
           this.errorMessage = error?.message || 'Unable to load vessel settings.';
         },
       });
+  }
+
+  /** Refresh both the group definitions and their vessel details. */
+  refreshGroupData(): void {
+    this.loadGroups(true);
+    this.loadVessels(true);
   }
 
   loadGroups(force = false): void {
@@ -1296,12 +1327,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   openAdd(): void {
+    this.invalidVesselImagePath = null;
     this.editingId = '';
     this.form = this.emptyForm();
     this.vesselGroupIds = [];
     this.vesselGroupSearchTerm = '';
     this.resetVesselGroupComposer();
     this.selectedEngineProfileId = '';
+    this.selectedEngineLayoutSourceId = '';
+    this.engineSetupNotice = '';
     this.manualEngineName = '';
     this.expandedEngineAssignmentId = '';
     this.engineLibraryOpen = false;
@@ -1323,12 +1357,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   openEdit(vessel: VesselSettingsRecord): void {
+    this.invalidVesselImagePath = null;
     this.editingId = vessel.id;
     this.form = {
       ...vessel,
       groups: this.getVesselGroups(vessel),
       engines: [...vessel.engines],
-      engineAssignments: this.cloneEngineAssignments(vessel),
+      engineAssignments: normalizeLegacyEngineAssignments(this.cloneEngineAssignments(vessel)),
+      todaySummary: vessel.todaySummary ? normalizeTodaySummaryConfig(vessel.todaySummary) : undefined,
     };
     const vesselGroupNames = new Set(this.form.groups.map((name) => name.trim().toLowerCase()));
     this.vesselGroupIds = this.groupDefinitions
@@ -1340,6 +1376,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.vesselGroupSearchTerm = '';
     this.resetVesselGroupComposer();
     this.selectedEngineProfileId = '';
+    this.selectedEngineLayoutSourceId = '';
+    this.engineSetupNotice = '';
     this.manualEngineName = '';
     this.expandedEngineAssignmentId = '';
     this.engineLibraryOpen = false;
@@ -1370,6 +1408,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.vesselGroupSearchTerm = '';
     this.resetVesselGroupComposer();
     this.engineLibraryOpen = false;
+    this.selectedEngineLayoutSourceId = '';
+    this.engineSetupNotice = '';
     this.manualEngineName = '';
     this.expandedEngineAssignmentId = '';
     this.engineProfileSaveNotice = '';
@@ -1510,7 +1550,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
         : 'Enter the vessel Telemetry Prefix to preview its Realtime machinery.';
       if (showNotice && prefix) {
         this.saveNotice =
-          'No Realtime machinery was applied. Check the Telemetry Prefix or keep the vessel in manual engine mode.';
+          'No Realtime layout found. Check the prefix.';
       }
       return;
     }
@@ -1538,7 +1578,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
     if (showNotice) {
       this.saveNotice =
-        'Realtime detection is in preview mode. Review the result and choose “Apply Detected Engines” before saving.';
+        'Review and apply detected engines.';
     }
   }
 
@@ -1546,7 +1586,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     if (!this.realtimeMachinery.length || this.isSavingVessel) return;
     if (this.realtimeDetectionSummary.conflicts > 0) {
       this.saveNotice =
-        'Resolve duplicate/conflicting engine positions before applying the Realtime layout.';
+        'Resolve engine position conflicts first.';
       return;
     }
 
@@ -1557,12 +1597,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.form.engineSyncMode = 'realtime';
     this.realtimeDetectionPending = false;
     this.realtimeMachineryNotice = `${this.realtimeMachinery.length} Realtime engine position(s) are applied to this vessel.`;
-    this.saveNotice = `${this.realtimeMachinery.length} Realtime engine position(s) applied. Review the shared profile for each engine, then save once.`;
+    this.saveNotice = `${this.realtimeMachinery.length} engines applied. Check profiles before saving.`;
   }
 
   cancelRealtimeDetectionPreview(): void {
     this.realtimeDetectionPending = false;
-    this.saveNotice = 'Realtime detection preview dismissed. Existing engine assignments were not changed.';
+    this.saveNotice = 'Preview cancelled.';
   }
 
   clearRealtimeEngineAssignments(): void {
@@ -1582,11 +1622,24 @@ export class SettingsComponent implements OnInit, OnDestroy {
     );
     this.form.engineSyncMode = 'manual';
     this.realtimeDetectionPending = false;
-    this.saveNotice = 'Realtime assignments removed. This vessel will remain in manual engine mode after saving.';
+    this.saveNotice = 'Realtime engines removed. Manual mode.';
+  }
+
+  /** Display local vessel photos without overwriting stored Settings images. */
+  getSettingsVesselImage(vessel: VesselSettingsRecord): string {
+    return getVesselImageSource(vessel, vessel.image);
+  }
+
+  onSettingsVesselImageError(event: Event, vessel: VesselSettingsRecord): void {
+    recoverVesselImage(event, vessel);
   }
 
   saveVessel(): void {
     if (this.isSavingVessel) return;
+    if (this.invalidVesselImagePath !== null) {
+      this.saveNotice = 'Use a web URL or an assets/ image path.';
+      return;
+    }
 
     const id = this.form.id.trim();
     const name = this.form.name.trim();
@@ -1616,7 +1669,16 @@ export class SettingsComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const expectedMachinery = this.realtimeMachineryService.getForPrefix(prefix);
+    // Validate editable positions before normalizing or issuing any save request.
+    const invalidPosition = (this.form.engineAssignments || []).find((assignment) =>
+      this.isRealtimeAssignment(assignment) && !!this.enginePositionError(assignment),
+    );
+    if (invalidPosition) {
+      this.expandedEngineAssignmentId = invalidPosition.id;
+      this.saveNotice = `${invalidPosition.position || invalidPosition.displayName}: ${this.enginePositionError(invalidPosition)}`;
+      return;
+    }
+
     const engineAssignments = this.normalizedEngineAssignments();
 
     const duplicateEngine = this.duplicateEngineAssignmentLabel(engineAssignments);
@@ -1629,24 +1691,17 @@ export class SettingsComponent implements OnInit, OnDestroy {
       this.isRealtimeAssignment(assignment),
     );
     if (this.form.engineSyncMode === 'realtime') {
-      if (!expectedMachinery.length) {
-        this.saveNotice =
-          'This vessel is in Realtime engine mode, but the current Telemetry Prefix has no known machinery layout. Use “Remove Realtime / Manual Mode” or correct the prefix.';
+      if (!realtimeAssignments.length) {
+        this.saveNotice = 'Add at least one engine with a shared profile and valid Realtime position.';
         return;
       }
-      const expectedKeys = new Set(expectedMachinery.map((position) => position.key));
-      const mappedKeys = new Set(
-        realtimeAssignments.map((assignment) => assignment.realtimeKey || '').filter(Boolean),
+      const invalid = validateEngineAssignments(realtimeAssignments);
+      if (invalid) { this.saveNotice = invalid; return; }
+      const missingProfile = realtimeAssignments.find(
+        (assignment) => !this.engineProfileForAssignment(assignment),
       );
-      if (
-        realtimeAssignments.length !== expectedMachinery.length ||
-        expectedMachinery.some((position) => !mappedKeys.has(position.key)) ||
-        realtimeAssignments.some(
-          (assignment) => assignment.realtimeKey && !expectedKeys.has(assignment.realtimeKey),
-        )
-      ) {
-        this.saveNotice =
-          'Realtime machinery does not match the current Telemetry Prefix. Use Import from Realtime and Apply Detected Engines before saving.';
+      if (missingProfile) {
+        this.saveNotice = `Engine Profile not available for ${missingProfile.position}. Select an existing profile.`;
         return;
       }
     } else if (realtimeAssignments.length > 0) {
@@ -1735,8 +1790,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
           this.invalidateVesselCaches();
           this.saveNotice =
             vesselTarget === 'database'
-              ? 'Vessel, group membership and engine settings saved successfully.'
-              : 'Database unavailable. Vessel, group membership and engine settings were saved in this browser as a fallback.';
+              ? 'Vessel saved.'
+              : 'Vessel saved in this browser only.';
           this.captureVesselEditorSnapshot();
           timer(650)
             .pipe(takeUntil(this.destroy$))
@@ -1945,12 +2000,55 @@ export class SettingsComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * Resolve group IDs stored on some vessel API records to the *actual* group
+   * names. Group membership may alternatively be stored on group.vesselIds.
+   * Keep this read-only: the display must not change persistence or assignments.
+   */
   getVesselGroups(vessel: VesselSettingsRecord): string[] {
-    const names = new Set(vessel.groups);
-    this.groupDefinitions
-      .filter((group) => group.vesselIds.includes(vessel.id))
-      .forEach((group) => names.add(group.name));
-    return Array.from(names).sort((a, b) => a.localeCompare(b));
+    const groupByReference = new Map<string, VesselGroupDefinition>();
+    for (const group of this.groupDefinitions) {
+      if (!group.name.trim()) continue;
+      groupByReference.set(group.id.trim().toLowerCase(), group);
+      groupByReference.set(group.name.trim().toLowerCase(), group);
+    }
+
+    const resolved = new Map<string, string>();
+    const addName = (name: string): void => {
+      const trimmed = name.trim();
+      if (trimmed) resolved.set(trimmed.toLowerCase(), trimmed);
+    };
+    for (const reference of vessel.groups || []) {
+      const key = String(reference ?? '').trim();
+      if (!key) continue;
+      addName(groupByReference.get(key.toLowerCase())?.name || key);
+    }
+
+    // Some backends return group memberships through group.vesselIds rather
+    // than vessel.groups. Compare identifiers case-insensitively, including a
+    // prefix/name when legacy group data uses those instead of numeric IDs.
+    const vesselKeys = new Set(
+      [vessel.id, vessel.prefix, vessel.name].map((key) => key.trim().toLowerCase()).filter(Boolean),
+    );
+    for (const group of this.groupDefinitions) {
+      if (group.vesselIds.some((id) => vesselKeys.has(String(id ?? '').trim().toLowerCase()))) {
+        addName(group.name);
+      }
+    }
+    return Array.from(resolved.values()).sort((a, b) => a.localeCompare(b));
+  }
+
+  /** Never present an opaque backend group ID as if it were a group name. */
+  getVesselGroupDisplayNames(vessel: VesselSettingsRecord): string[] {
+    return this.getVesselGroups(vessel).map((name) =>
+      /^(?:\d+|[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f-]{27,})$/i.test(name.trim())
+        ? 'Group name unavailable'
+        : name,
+    );
+  }
+
+  trackByGroupName(index: number, name: string): string {
+    return `${index}:${name}`;
   }
 
   vesselGroupCount(vessel: VesselSettingsRecord): number {
@@ -1967,24 +2065,46 @@ export class SettingsComponent implements OnInit, OnDestroy {
     return vessel.engines.length;
   }
 
+  /** Flags only come from an explicitly configured nationality, never from the vessel name. */
+  nationalityFlagUrl(nationality: string | null | undefined): string | null {
+    return countryFlagAsset(nationality);
+  }
+
+  /** Labels accept existing two/three-letter ISO country codes returned by the API. */
+  nationalityLabel(nationality: string | null | undefined): string {
+    return countryDisplayName(nationality);
+  }
+
+  /** Preserve legacy API values when editing without adding non-ASEAN choices. */
+  isListedNationality(nationality: string | null | undefined): boolean {
+    const text = String(nationality ?? '').trim();
+    return !text || this.nationalityOptions.includes(text);
+  }
+
+  /** Main-table label describes the quantity, not its telemetry source. */
+  vesselEngineSource(vessel: VesselSettingsRecord): string {
+    return this.vesselEngineCount(vessel) === 1 ? 'Engine' : 'Engines';
+  }
+
   vesselEngineSummary(vessel: VesselSettingsRecord): string {
     const count = this.vesselEngineCount(vessel);
-    if (!count) return 'Not assigned';
-    const realtimeCount = (vessel.engineAssignments || []).filter((assignment) =>
-      this.isRealtimeAssignment(assignment),
-    ).length;
+    if (!count) return 'No engines configured';
+    const realtimeCount = (vessel.engineAssignments || [])
+      .filter((assignment) => this.isRealtimeAssignment(assignment))
+      .reduce((total, assignment) => total + (Number(assignment.quantity) || 1), 0);
+    const label = `${count} ${count === 1 ? 'engine' : 'engines'}`;
     if (realtimeCount) {
       const manualCount = Math.max(0, count - realtimeCount);
       return manualCount
-        ? `${realtimeCount} Realtime +${manualCount}`
-        : `${realtimeCount} Realtime engines`;
+        ? `${label} · ${realtimeCount} from Realtime, ${manualCount} manual`
+        : `${label} · Imported from Realtime`;
     }
     const profileCount = new Set(
       (vessel.engineAssignments || []).map((assignment) => assignment.profileId).filter(Boolean),
     ).size;
     return profileCount
-      ? `${count} · ${profileCount} profile${profileCount === 1 ? '' : 's'}`
-      : `${count} legacy`;
+      ? `${label} · ${profileCount} linked profile${profileCount === 1 ? '' : 's'}`
+      : label;
   }
 
   groupVesselNames(group: VesselGroupSummary): string {
@@ -2036,11 +2156,63 @@ export class SettingsComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Sources offered only in Add Vessel. Reuse the same editor/cards used by Edit Vessel. */
+  get reusableEngineLayoutSources(): VesselSettingsRecord[] {
+    return this.vessels.filter((vessel) => {
+      if (vessel.engineAssignments?.length || vessel.engines?.length) return true;
+      return this.realtimeMachineryService.getForPrefix(vessel.prefix).length > 0;
+    });
+  }
+
+  private engineLayoutSourceAssignments(vessel: VesselSettingsRecord): VesselEngineAssignment[] {
+    const stored = this.cloneEngineAssignments(vessel);
+    // Prefer the exact assignments shown by Edit Vessel. Merging with the
+    // historical card-config layout would overwrite user-selected renderers.
+    if (stored.length) return stored;
+    // Older records can have no assignments at all; use their legacy Realtime
+    // cards only as a last-resort template, never their physical telemetry tags.
+    const originalLayout = this.realtimeMachineryService.getForPrefix(vessel.prefix);
+    return originalLayout.length && vessel.engineSyncMode !== 'manual'
+      ? this.realtimeMachineryService.mergeAssignments([], originalLayout)
+      : [];
+  }
+
+  copyEngineLayoutFromVessel(): void {
+    if (this.editingId || this.isSavingVessel || !this.drawerOpen) return;
+    const source = this.vessels.find((vessel) => vessel.id === this.selectedEngineLayoutSourceId);
+    if (!source) {
+      this.engineSetupNotice = 'Select a source vessel.';
+      return;
+    }
+    const sourceAssignments = this.engineLayoutSourceAssignments(source);
+    if (!sourceAssignments.length) {
+      this.engineSetupNotice = 'No engines to copy.';
+      return;
+    }
+    // Do not overwrite work in the Add Vessel editor without an explicit decision.
+    if ((this.form.engineAssignments || []).length && !window.confirm(
+      `Replace the ${(this.form.engineAssignments || []).length} engine(s) currently configured in this new vessel with the engine layout from ${source.name}?`,
+    )) return;
+
+    const cloned = cloneReusableVesselEngineLayout(sourceAssignments, Date.now().toString(36));
+    if (cloned.error) {
+      this.engineSetupNotice = cloned.error;
+      return;
+    }
+    this.form.engineAssignments = cloned.assignments;
+    this.form.engineSyncMode = cloned.realtimeCount ? 'realtime' : 'manual';
+    this.expandedEngineAssignmentId = cloned.assignments[0]?.id || '';
+    this.realtimeDetectionPending = false;
+    this.engineSetupNotice = `${cloned.assignments.length} engines copied. Check API tags.`;
+    this.saveNotice = '';
+  }
+
   assignEngineProfile(): void {
     const profile = this.engineProfiles.find((item) => item.id === this.selectedEngineProfileId);
     const enteredName = this.manualEngineName.trim();
     if (!enteredName && !profile) {
       this.saveNotice = 'Enter an engine name or select a shared engine profile.';
+      this.engineSetupNotice = this.saveNotice;
       return;
     }
 
@@ -2055,10 +2227,18 @@ export class SettingsComponent implements OnInit, OnDestroy {
         this.normalizeEngineIdentity(position),
     );
     if (duplicatePosition) {
-      this.saveNotice = `Engine position “${position}” already exists. Use a unique engine name/position before adding another engine.`;
+      this.saveNotice = `Engine “${position}” already exists.`;
+      this.engineSetupNotice = this.saveNotice;
       return;
     }
 
+    // For a new, unconfigured vessel, selecting a profile automatically assigns
+    // a supported Realtime slot. Do not silently replace existing legacy layouts.
+    const canAutoAssign = !!profile &&
+      (this.form.engineSyncMode === 'realtime' || !this.realtimeMachineryService.getForPrefix(this.form.prefix).length);
+    const slot = canAutoAssign
+      ? preferredEngineSlot(profile!.category, profile!.engineType, assignments, position)
+      : null;
     this.form.engineAssignments = [
       ...assignments,
       {
@@ -2067,16 +2247,115 @@ export class SettingsComponent implements OnInit, OnDestroy {
         displayName,
         position,
         quantity: 1,
-        source: 'manual',
+        ...(slot ? {
+          realtimeRow: slot.row,
+          realtimeCol: slot.col,
+          realtimeType: slot.type,
+          realtimeKey: `profile-${slot.row}-${slot.col}`,
+          telemetryPrefix: '',
+        } : {}),
+        source: slot ? 'realtime' : 'manual',
       },
     ];
+    if (slot) this.form.engineSyncMode = 'realtime';
 
     this.selectedEngineProfileId = '';
     this.manualEngineName = '';
     this.expandedEngineAssignmentId = assignmentId;
-    this.saveNotice = profile
-      ? `${position} added with ${this.engineProfileDisplayName(profile)}. Save once when the setup is complete.`
-      : `${position} added as a manual engine. A shared profile can be linked later if needed.`;
+    this.saveNotice = slot
+      ? `${position} added · Row ${slot.row}, Col ${slot.col}.`
+      : profile
+        ? `${position} added as manual · No compatible Realtime position.`
+        : `${position} added as manual.`;
+    this.engineSetupNotice = this.saveNotice;
+  }
+
+  /** A Realtime row/column is a CARD. These are the horizontal bands within it. */
+  getEngineHorizontalSections(assignment: VesselEngineAssignment) {
+    return getHorizontalTemplate(assignment.realtimeType || '')?.sections || [];
+  }
+
+  engineParameterLabel(key: keyof EngineTelemetryMapping): string {
+    return this.engineRealtimeMappingFields.find((field) => field.key === key)?.label || key;
+  }
+
+  isEngineHorizontalSectionEnabled(assignment: VesselEngineAssignment, section: EngineSectionId): boolean {
+    return !(assignment.hiddenRealtimeSections || []).includes(section);
+  }
+
+  setEngineHorizontalSectionEnabled(
+    assignment: VesselEngineAssignment, section: EngineSectionId, enabled: boolean,
+  ): void {
+    const hidden = new Set(assignment.hiddenRealtimeSections || []);
+    if (enabled) hidden.delete(section); else hidden.add(section);
+    assignment.hiddenRealtimeSections = [...hidden];
+  }
+
+  isEngineParameterEnabled(assignment: VesselEngineAssignment, parameter: keyof EngineTelemetryMapping): boolean {
+    return !(assignment.hiddenRealtimeParameters || []).includes(parameter);
+  }
+
+  setEngineParameterEnabled(
+    assignment: VesselEngineAssignment, parameter: keyof EngineTelemetryMapping, enabled: boolean,
+  ): void {
+    const hidden = new Set(assignment.hiddenRealtimeParameters || []);
+    if (enabled) hidden.delete(parameter); else hidden.add(parameter);
+    assignment.hiddenRealtimeParameters = [...hidden];
+  }
+
+  getEngineTelemetryOverride(assignment: VesselEngineAssignment, field: keyof EngineTelemetryMapping): string {
+    return assignment.telemetryOverrides?.[field] || '';
+  }
+
+  setEngineTelemetryOverride(
+    assignment: VesselEngineAssignment, field: keyof EngineTelemetryMapping, value: string,
+  ): void {
+    assignment.telemetryOverrides = { ...(assignment.telemetryOverrides || {}), [field]: value };
+  }
+
+  onEnginePositionChange(
+    assignment: VesselEngineAssignment, axis: 'row' | 'col', value: number | null,
+  ): void {
+    if (this.isSavingVessel) return;
+    // A duplicate may have been reported against either of the two engines.
+    const reportedAssignment = this.saveNotice ? (this.form.engineAssignments || []).find((item) => {
+      if (!this.isRealtimeAssignment(item)) return false;
+      const error = this.enginePositionError(item);
+      return !!error && this.saveNotice === `${item.position || item.displayName}: ${error}`;
+    }) : undefined;
+    const position = value === null ? undefined : value;
+    if (axis === 'row') assignment.realtimeRow = position;
+    else assignment.realtimeCol = position;
+    const slot = engineSlot(assignment.realtimeRow, assignment.realtimeCol);
+    // Keep the renderer, physical tag prefix and display configuration unchanged.
+    if (slot) assignment.realtimeKey = `profile-${slot.row}-${slot.col}`;
+    assignment.source = 'realtime';
+    this.form.engineSyncMode = 'realtime';
+    if (reportedAssignment) {
+      const error = this.enginePositionError(reportedAssignment);
+      this.saveNotice = error ? `${reportedAssignment.position || reportedAssignment.displayName}: ${error}` : '';
+    }
+  }
+
+  enginePositionError(assignment: VesselEngineAssignment, axis?: 'row' | 'col'): string {
+    const rowValid = !!engineSlot(assignment.realtimeRow, 1);
+    const colValid = !!engineSlot(1, assignment.realtimeCol);
+    if ((!axis || axis === 'row') && !rowValid) {
+      return `Row must be a whole number from 1 to ${this.engineMaxRows}.`;
+    }
+    if ((!axis || axis === 'col') && !colValid) {
+      return `Column must be a whole number from 1 to ${this.engineMaxColumns}.`;
+    }
+    if (!rowValid || !colValid) return '';
+    const duplicate = (this.form.engineAssignments || []).find((other) =>
+      other.id !== assignment.id && this.isRealtimeAssignment(other) &&
+      other.realtimeRow === assignment.realtimeRow && other.realtimeCol === assignment.realtimeCol);
+    return duplicate ? `Position used by ${duplicate.position || duplicate.displayName}.` : '';
+  }
+
+  isRealtimeRendererSupported(type: string, assignment: VesselEngineAssignment): boolean {
+    // All renderers share the same slots; keep the choices available during input.
+    return canRenderInSlot(type, 1, 1);
   }
 
   toggleEngineAssignmentEditor(assignment: VesselEngineAssignment): void {
@@ -2097,7 +2376,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   engineAssignmentStatusLabel(assignment: VesselEngineAssignment): string {
     if (!this.isRealtimeAssignment(assignment)) return 'Manual';
-    return this.engineProfileForAssignment(assignment) ? 'Connected' : 'Setup required';
+    return this.engineProfileForAssignment(assignment) ? 'Profile linked' : 'Setup required';
   }
 
   engineAssignmentStatusIcon(assignment: VesselEngineAssignment): string {
@@ -2118,10 +2397,17 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   removeEngineAssignment(id: string): void {
-    this.form.engineAssignments = (this.form.engineAssignments || []).filter(
-      (item) => item.id !== id,
-    );
+    const match = (this.form.engineAssignments || []).find((item) => item.id === id);
+    if (!match || this.isSavingVessel) return;
+    if (this.isRealtimeAssignment(match) && !window.confirm(
+      `Remove ${match.position} from Realtime? The card will be hidden after saving this vessel.`,
+    )) return;
+    this.form.engineAssignments = (this.form.engineAssignments || []).filter((item) => item.id !== id);
     if (this.expandedEngineAssignmentId === id) this.expandedEngineAssignmentId = '';
+    if (!(this.form.engineAssignments || []).some((item) => this.isRealtimeAssignment(item))) {
+      this.form.engineSyncMode = 'manual';
+    }
+    this.saveNotice = `${match.position} removed. Save to apply.`;
   }
 
   isRealtimeAssignment(assignment: VesselEngineAssignment): boolean {
@@ -2166,9 +2452,26 @@ export class SettingsComponent implements OnInit, OnDestroy {
     const profile = this.engineProfileForAssignment(assignment);
     assignment.displayName = assignment.position;
     assignment.quantity = 1;
+    if (profile && this.isRealtimeAssignment(assignment)) {
+      const currentRenderer = assignment.realtimeType || '';
+      const motor = /motor/i.test(profile.engineType);
+      const rendererMatchesProfile = motor ? currentRenderer === 'MOTOR'
+        : profile.category === 'main' ? currentRenderer === 'ME1'
+        : profile.category === 'generator' || profile.category === 'auxiliary'
+          ? currentRenderer === 'AE1' || currentRenderer.startsWith('DG')
+          : !!currentRenderer;
+      if (!rendererMatchesProfile || !canRenderInSlot(currentRenderer, 1, 1)) {
+        const fallback = motor ? 'MOTOR' : profile.category === 'main' ? 'ME1' : 'AE1';
+        assignment.realtimeType = fallback;
+        this.engineSetupNotice = canRenderInSlot(
+          fallback, Number(assignment.realtimeRow), Number(assignment.realtimeCol),
+        ) ? `Renderer changed to ${fallback}.`
+          : 'Check dashboard position and renderer.';
+      }
+    }
     this.saveNotice = profile
-      ? `${assignment.position} linked to ${this.engineProfileDisplayName(profile)}. Save once when finished.`
-      : `${assignment.position} is not linked to a shared profile.`;
+      ? `${assignment.position}: profile linked.`
+      : `${assignment.position}: no profile.`;
   }
 
   engineProfileForAssignment(assignment: VesselEngineAssignment): EngineProfileRecord | undefined {
@@ -2346,6 +2649,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
         fuelRateKgPerHourTag: this.engineProfileForm.telemetryMapping.fuelRateKgPerHourTag.trim(),
         runningHoursTag: this.engineProfileForm.telemetryMapping.runningHoursTag.trim(),
         statusTag: this.engineProfileForm.telemetryMapping.statusTag.trim(),
+        ...Object.fromEntries(this.engineRealtimeMappingFields.map(({ key }) => [
+          key, String(this.engineProfileForm.telemetryMapping[key] || '').trim(),
+        ])),
       },
       description: this.engineProfileForm.description.trim(),
       createdAt: this.engineProfileForm.createdAt || now,
@@ -2429,17 +2735,61 @@ export class SettingsComponent implements OnInit, OnDestroy {
     return assignment.id;
   }
 
+  get vesselImagePath(): string {
+    return this.invalidVesselImagePath ?? (/^data:/i.test(this.form.image || '') ? '' : (this.form.image || ''));
+  }
+
+  onVesselImagePathChange(value: string): void {
+    if (this.isSavingVessel) return;
+    const path = String(value ?? '').trim();
+    if (path && (/^[a-z][a-z0-9+.-]*:/i.test(path) && !/^https?:\/\//i.test(path) || path.includes('\\'))) {
+      this.invalidVesselImagePath = path;
+      this.saveNotice = 'Use a web URL or an assets/ image path.';
+      return;
+    }
+    this.invalidVesselImagePath = null;
+    // An untouched, blank path must not erase an uploaded image.
+    if (!path && /^data:/i.test(this.form.image || '')) return;
+    this.form.image = path;
+    this.saveNotice = '';
+  }
+
+  removeVesselImage(): void {
+    if (!this.isSavingVessel) {
+      this.invalidVesselImagePath = null;
+      this.form.image = '';
+      this.saveNotice = '';
+    }
+  }
+
   onImageSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file) return;
+    if (!file || this.isSavingVessel) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      this.saveNotice = 'Select a PNG or JPG image.';
+      input.value = '';
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       this.saveNotice = 'Image must be 5 MB or smaller.';
+      input.value = '';
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => (this.form.image = String(reader.result || ''));
+    const editedForm = this.form;
+    reader.onload = () => {
+      if (this.form === editedForm && !this.isSavingVessel) {
+        this.invalidVesselImagePath = null;
+        this.form.image = String(reader.result || '');
+        this.saveNotice = '';
+      }
+    };
+    reader.onerror = () => {
+      if (this.form === editedForm) this.saveNotice = 'Unable to read image.';
+    };
     reader.readAsDataURL(file);
+    input.value = '';
   }
 
   saveGeneral(): void {
@@ -2864,7 +3214,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   private cloneEngineAssignments(vessel: VesselSettingsRecord): VesselEngineAssignment[] {
     if (vessel.engineAssignments?.length) {
-      return vessel.engineAssignments.map((assignment) => ({ ...assignment }));
+      return vessel.engineAssignments.map((assignment) => ({
+        ...assignment, telemetryOverrides: { ...(assignment.telemetryOverrides || {}) },
+        hiddenRealtimeSections: [...(assignment.hiddenRealtimeSections || [])],
+        hiddenRealtimeParameters: [...(assignment.hiddenRealtimeParameters || [])],
+      }));
     }
     return vessel.engines.map((name, index) => ({
       id: `legacy-${index + 1}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
@@ -2901,16 +3255,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
     position: RealtimeMachineryPosition,
     assignment: VesselEngineAssignment,
   ): boolean {
-    if (assignment.realtimeKey && assignment.realtimeKey === position.key) return true;
-    if (
-      Number(assignment.realtimeRow) === position.row &&
-      Number(assignment.realtimeCol) === position.col
-    )
-      return true;
-    return (
-      this.normalizeEngineIdentity(assignment.position || assignment.displayName) ===
-      this.normalizeEngineIdentity(position.title)
-    );
+    // Match the physical engine, not yesterday's dashboard coordinates.
+    const physicalName = assignment.position || assignment.displayName;
+    if (this.normalizeEngineIdentity(physicalName) === this.normalizeEngineIdentity(position.title)) return true;
+    const previous = physicalGeneratorNumber(physicalName);
+    return position.type.startsWith('DG_NO_RPM') && previous !== null &&
+      previous === physicalGeneratorNumber(position.title);
   }
 
   private normalizeEngineIdentity(value: string): string {
@@ -3046,6 +3396,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
           realtimeRow: assignment.realtimeRow,
           realtimeCol: assignment.realtimeCol,
           realtimeType: assignment.realtimeType,
+          telemetryPrefix: assignment.telemetryPrefix?.trim(),
+          hiddenRealtimeSections: [...(assignment.hiddenRealtimeSections || [])],
+          hiddenRealtimeParameters: [...(assignment.hiddenRealtimeParameters || [])],
+          telemetryOverrides: Object.fromEntries(
+            Object.entries(assignment.telemetryOverrides || {})
+              .map(([key, value]) => [key, String(value || '').trim()])
+              .filter(([, value]) => !!value),
+          ),
           source: assignment.source,
         };
       });

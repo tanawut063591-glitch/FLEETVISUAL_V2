@@ -1,12 +1,15 @@
 <div class="settings-page settings-section-scope">
     <section class="groups-panel">
-      <div class="panel-heading">
-        <div>
-          <h2>Vessel Groups</h2>
-          <p>Create groups and assign vessels for faster fleet management.</p>
+      <div class="panel-heading settings-heading-uniform">
+        <div class="settings-heading-main">
+          <span class="settings-heading-icon" aria-hidden="true"><i class="fa fa-object-group"></i></span>
+          <div class="settings-heading-text">
+            <h2>Vessel Groups</h2>
+
+          </div>
         </div>
         <div class="heading-actions">
-          <button type="button" class="ghost-btn" (click)="loadVessels(true)">
+          <button type="button" class="ghost-btn" (click)="refreshGroupData()">
             <i class="fa fa-refresh" [class.fa-spin]="loading || refreshing"></i> Refresh
           </button>
           <button type="button" class="primary-btn" (click)="openAddGroup()">
@@ -29,7 +32,7 @@
                 class="fa fa-trash-o"></i></button>
           </div>
           <strong>{{ group.name }}</strong>
-          <p>{{ group.description || 'Custom vessel group' }}</p>
+          <p *ngIf="group.description">{{ group.description }}</p>
           <b>{{ group.count }}</b>
           <small>{{ group.count === 1 ? 'vessel' : 'vessels' }}</small>
           <span class="group-vessel-preview">{{ groupVesselNames(group) }}</span>
@@ -46,7 +49,7 @@
       <header>
         <div>
           <h2>{{ editingGroupId ? 'Edit Group' : 'Add Group' }}</h2>
-          <p>Create a group and choose the vessels that belong to it.</p>
+
         </div>
         <button type="button" (click)="closeGroupDrawer()"><i class="fa fa-times"></i></button>
       </header>
@@ -75,8 +78,8 @@
             <input type="checkbox" [checked]="groupVesselSelected(vessel.id)"
               (change)="toggleGroupVessel(vessel.id, $any($event.target).checked)" />
             <span class="group-vessel-thumb">
-              <img *ngIf="vessel.image" [src]="vessel.image" alt="" />
-              <i *ngIf="!vessel.image" class="fa fa-ship"></i>
+              <img [src]="getSettingsVesselImage(vessel)" [alt]="vessel.name" (error)="onSettingsVesselImageError($event, vessel)" (load)="$any($event.target).style.visibility='visible'" />
+
             </span>
             <span class="group-vessel-info">
               <strong>{{ vessel.name }}</strong>

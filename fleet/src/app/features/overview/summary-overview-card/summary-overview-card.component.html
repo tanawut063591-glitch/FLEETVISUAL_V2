@@ -7,7 +7,7 @@
             <div class="row">
               <div class="col-4 box-h-75">
                 <div class="fv-img box-h-75">
-                  <img [src]="a?.fv?.img" alt="">
+                  <img [src]="a?.fv?.img" [alt]="a?.fv?.name || 'Vessel'" (error)="onImageError($event, a?.fv)" (load)="$any($event.target).style.visibility='visible'">
                 </div>
               </div>
               <div class="col-4 dark-blue box-h-75">

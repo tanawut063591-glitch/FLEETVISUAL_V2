@@ -27,7 +27,21 @@ export function reportPeriodCacheTtlMs(
   }
   // A monthly window only qualifies if the calendar month is fully in the past.
   const nextMonthStart = new Date(start.getFullYear(), start.getMonth() + 1, 1).getTime();
-  return nextMonthStart <= nowMs && end.getTime() < nextMonthStart
+  const monthStart = new Date(start.getFullYear(), start.getMonth(), 1).getTime();
+  return start.getTime() === monthStart && nextMonthStart <= nowMs &&
+    end.getTime() >= nextMonthStart - 60_000 && end.getTime() < nextMonthStart
     ? SIX_HOURS
     : ONE_HOUR;
+}
+
+/** Only transport/server failures are recoverable as missing days. Authentication,
+ * authorization, programming errors and unknown failures must propagate. */
+export function isRecoverableReportDayFailure(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const failure = error as { status?: unknown; name?: unknown };
+  if (failure.status === 401 || failure.status === 403) return false;
+  if (failure.name === 'TimeoutError') return true;
+  const status = failure.status;
+  return typeof status === 'number' && (status === 0 || status === 404 ||
+    status === 408 || status === 429 || (status >= 500 && status <= 599));
 }

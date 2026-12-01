@@ -14,7 +14,9 @@ import {
 
 import { PastTrackPoint } from '../../models/past-track.model';
 
-declare const google: any;
+import * as L from 'leaflet';
+import { createFleetMap, endpointIcon, svgMapIcon, isMapCoordinate } from '../../../../shared/map/fleet-map';
+import { DARK_TILE_FILTER } from '../../../../shared/map/map-provider.config';
 
 interface UiMapPoint {
   point: PastTrackPoint;
@@ -36,15 +38,14 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
 
   @Output() pointSelected = new EventEmitter<PastTrackPoint>();
 
-  map: any = null;
-  polylines: any[] = [];
-  markers: any[] = [];
-  selectedMarker: any = null;
+  map: L.Map | null = null;
+  polylines: L.Polyline[] = [];
+  markers: L.Marker[] = [];
+  selectedMarker: L.Marker | null = null;
 
   mapReady = false;
   mapError = '';
   useFallbackMap = false;
-  mapType: 'roadmap' | 'satellite' = 'roadmap';
 
   uiMapPoints: UiMapPoint[] = [];
   uiRoutePoints = '';
@@ -83,37 +84,29 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
 
   ngOnDestroy(): void {
     this.clearRoute();
+    this.map?.remove();
     this.map = null;
   }
 
   private initMap(): void {
-    if (typeof google === 'undefined' || !google.maps) {
-      this.useFallbackMap = true;
-      return;
-    }
-
     if (!this.mapElement?.nativeElement) {
       this.useFallbackMap = true;
       return;
     }
 
     try {
-      this.map = new google.maps.Map(this.mapElement.nativeElement, {
-        center: this.getInitialCenter(),
-        zoom: 8,
-        mapTypeId: google.maps.MapTypeId.ROADMAP,
-        fullscreenControl: true,
-        zoomControl: true,
-        streetViewControl: false,
-        mapTypeControl: false,
-        gestureHandling: 'greedy',
-      });
+      const element = this.mapElement.nativeElement;
+      this.map = this.zone.runOutsideAngular(() => createFleetMap(element, this.getInitialCenter(), 8, {
+        fullscreenTarget: element.parentElement || element,
+      }));
 
       this.mapReady = true;
       this.useFallbackMap = false;
       this.drawRoute();
     } catch (error) {
-      console.warn('[PastTrackMap] Google Maps initialization failed:', error);
+      console.warn('[PastTrackMap] Map initialization failed:', error);
+      this.map?.remove();
+      this.map = null;
       this.mapReady = false;
       this.useFallbackMap = true;
     }
@@ -135,11 +128,7 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
       lat: Number(point.lat),
       lng: Number(point.lng),
     }));
-    const bounds = new google.maps.LatLngBounds();
-
-    for (const position of path) {
-      bounds.extend(position);
-    }
+    const bounds = L.latLngBounds(validPoints.map(point => [Number(point.lat), Number(point.lng)] as L.LatLngTuple));
 
     const routeSegments = this.buildRouteSegments(linePoints);
 
@@ -149,27 +138,12 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
         lng: Number(point.lng),
       }));
 
-      const halo = new google.maps.Polyline({
-        path: segmentPath,
-        geodesic: true,
-        strokeColor: '#ffffff',
-        strokeOpacity: 0.72,
-        strokeWeight: 8,
-        map: this.map,
-        clickable: false,
-        zIndex: 8,
-      });
-
-      const polyline = new google.maps.Polyline({
-        path: segmentPath,
-        geodesic: true,
-        strokeColor: segment.color,
-        strokeOpacity: 0.98,
-        strokeWeight: 4,
-        map: this.map,
-        clickable: false,
-        zIndex: 9,
-      });
+      const halo = L.polyline(segmentPath, {
+        color: '#ffffff', opacity: 0.72, weight: 8, interactive: false,
+      }).addTo(this.map);
+      const polyline = L.polyline(segmentPath, {
+        color: segment.color, opacity: 0.98, weight: 4, interactive: false,
+      }).addTo(this.map);
 
       this.polylines.push(halo, polyline);
     }
@@ -181,10 +155,9 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
     }
 
     if (path.length > 1) {
-      this.map.fitBounds(bounds, 52);
+      this.map.fitBounds(bounds, { padding: [52, 52], maxZoom: 16, animate: false });
     } else {
-      this.map.setCenter(path[0]);
-      this.map.setZoom(13);
+      this.map.setView(path[0], 13, { animate: false });
     }
 
     this.updateSelectedMarker(false);
@@ -304,31 +277,13 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
     color: string,
     zIndex: number,
   ): void {
-    const marker = new google.maps.Marker({
-      position: { lat: Number(point.lat), lng: Number(point.lng) },
-      map: this.map,
+    if (!this.map) return;
+    const marker = L.marker([Number(point.lat), Number(point.lng)], {
       title: `${label}: ${point.time}`,
-      label: {
-        text: label === 'START' ? 'S' : 'E',
-        color: '#ffffff',
-        fontSize: '11px',
-        fontWeight: '700',
-      },
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        fillColor: color,
-        fillOpacity: 1,
-        strokeColor: '#ffffff',
-        strokeOpacity: 1,
-        strokeWeight: 3,
-        scale: 10,
-      },
-      zIndex,
-    });
-
-    marker.addListener('click', () => {
-      this.zone.run(() => this.pointSelected.emit(point));
-    });
+      icon: endpointIcon(label === 'START' ? 'S' : 'E', color),
+      zIndexOffset: zIndex,
+    }).addTo(this.map);
+    marker.on('click', () => this.zone.run(() => this.pointSelected.emit(point)));
 
     this.markers.push(marker);
   }
@@ -336,7 +291,7 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
   private updateSelectedMarker(panToPoint: boolean): void {
     if (!this.map || !this.selectedPoint || !this.isValidPoint(this.selectedPoint)) {
       if (this.selectedMarker) {
-        this.selectedMarker.setMap(null);
+        this.selectedMarker.remove();
         this.selectedMarker = null;
       }
       return;
@@ -348,22 +303,20 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
     };
 
     if (!this.selectedMarker) {
-      this.selectedMarker = new google.maps.Marker({
-        position: target,
-        map: this.map,
+      this.selectedMarker = L.marker(target, {
         title: `Selected: ${this.selectedPoint.time}`,
         icon: this.getRoutePointIcon(this.selectedPoint, true),
-        zIndex: 100,
-        optimized: false,
-      });
+        zIndexOffset: 1000, interactive: false, keyboard: false,
+      }).addTo(this.map);
     } else {
-      this.selectedMarker.setTitle(`Selected: ${this.selectedPoint.time}`);
-      this.selectedMarker.setIcon(this.getRoutePointIcon(this.selectedPoint, true));
+      this.selectedMarker.options.title = `Selected: ${this.selectedPoint.time}`;
+      const element = this.selectedMarker.getElement();
+      if (element) element.title = this.selectedMarker.options.title;
       this.animateSelectedMarker(target);
     }
 
-    if (panToPoint) {
-      this.map.panTo(target);
+    if (panToPoint && !this.map.getBounds().pad(-0.15).contains(target)) {
+      this.map.panTo(target, { animate: false });
     }
   }
 
@@ -377,10 +330,10 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
       this.markerAnimationFrame = null;
     }
 
-    const currentPosition = this.selectedMarker.getPosition?.();
+    const currentPosition = this.selectedMarker.getLatLng();
     const start = {
-      lat: Number(currentPosition?.lat?.() ?? target.lat),
-      lng: Number(currentPosition?.lng?.() ?? target.lng),
+      lat: Number(currentPosition.lat ?? target.lat),
+      lng: Number(currentPosition.lng ?? target.lng),
     };
     const startedAt = performance.now();
     const durationMs = 620;
@@ -394,7 +347,7 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
       const progress = Math.min(1, (now - startedAt) / durationMs);
       const eased = 1 - Math.pow(1 - progress, 3);
 
-      this.selectedMarker.setPosition({
+      this.selectedMarker.setLatLng({
         lat: start.lat + (target.lat - start.lat) * eased,
         lng: start.lng + (target.lng - start.lng) * eased,
       });
@@ -416,17 +369,17 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
     }
 
     for (const polyline of this.polylines) {
-      polyline?.setMap(null);
+      polyline.remove();
     }
     this.polylines = [];
 
     for (const marker of this.markers) {
-      marker?.setMap(null);
+      marker.remove();
     }
     this.markers = [];
 
     if (this.selectedMarker) {
-      this.selectedMarker.setMap(null);
+      this.selectedMarker.remove();
       this.selectedMarker = null;
     }
   }
@@ -461,23 +414,80 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
       `<circle cx="${center}" cy="${center}" r="${radius}" fill="${color}" stroke="#ffffff" stroke-width="${selected ? 3 : 2}"/>` +
       '</svg>';
 
-    return {
-      url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-      scaledSize: new google.maps.Size(size, size),
-      anchor: new google.maps.Point(center, center),
-    };
+    return svgMapIcon(svg, [size, size], [center, center]);
   }
 
-  setMapType(type: 'roadmap' | 'satellite'): void {
-    this.mapType = type;
-
-    if (!this.map || typeof google === 'undefined' || !google.maps) {
-      return;
-    }
-
-    this.map.setMapTypeId(
-      type === 'satellite' ? google.maps.MapTypeId.SATELLITE : google.maps.MapTypeId.ROADMAP,
-    );
+  /** Export only already-loaded visible tiles; no separate map request or API key.
+   * If the full route is off-screen, tiles are incomplete or canvas is blocked,
+   * the caller exports its existing full coordinate plot instead. */
+  captureRouteCanvas(): HTMLCanvasElement | null {
+    const map = this.map;
+    if (!map || !this.mapReady || this.useFallbackMap || this.markerAnimationFrame !== null) return null;
+    if (map.getContainer().classList.contains('leaflet-zoom-anim') || map.getContainer().querySelector('.leaflet-zoom-anim')) return null;
+    const element = map.getContainer();
+    const size = map.getSize();
+    if (!size.x || !size.y) return null;
+    const valid = this.trackPoints.filter(point => this.isValidPoint(point));
+    if (!valid.length || valid.some(point => !map.getBounds().contains([point.lat, point.lng]))) return null;
+    const levels = Array.from(element.querySelectorAll<HTMLElement>('.leaflet-tile-container'));
+    const activeLevel = levels.sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex))[0];
+    const images = Array.from(activeLevel?.querySelectorAll<HTMLImageElement>('.leaflet-tile') || []);
+    const bounds = element.getBoundingClientRect();
+    const visible = images.filter(img => {
+      const r = img.getBoundingClientRect();
+      return r.right > bounds.left && r.left < bounds.right && r.bottom > bounds.top && r.top < bounds.bottom;
+    });
+    if (!visible.length || visible.some(img => !img.complete || !img.naturalWidth || !img.classList.contains('leaflet-tile-loaded'))) return null;
+    // At a settled zoom, visible tiles must cover the viewport. If a new tile is
+    // still pending (or map container dimensions changed), use the coordinate export.
+    const coveredArea = visible.reduce((area, img) => {
+      const r = img.getBoundingClientRect();
+      return area + Math.max(0, Math.min(r.right, bounds.right) - Math.max(r.left, bounds.left)) *
+        Math.max(0, Math.min(r.bottom, bounds.bottom) - Math.max(r.top, bounds.top));
+    }, 0);
+    if (coveredArea < bounds.width * bounds.height * 0.99) return null;
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(2, 2048 / Math.max(size.x, size.y));
+    canvas.width = Math.round(size.x * scale);
+    canvas.height = Math.round(size.y * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.scale(scale, scale);
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    ctx.fillStyle = dark ? '#17212b' : '#dbeafe';
+    ctx.fillRect(0, 0, size.x, size.y);
+    try {
+      ctx.filter = dark ? DARK_TILE_FILTER : 'none';
+      // Draw only tiles already present in the viewport, in DOM paint order.
+      for (const img of visible) {
+        const r = img.getBoundingClientRect();
+        ctx.drawImage(img, r.left - bounds.left, r.top - bounds.top, r.width, r.height);
+      }
+      ctx.filter = 'none';
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (const segment of this.buildRouteSegments(this.downsample(valid, this.maxPolylinePoints))) {
+        ctx.beginPath();
+        segment.points.forEach((point, index) => {
+          const pixel = map.latLngToContainerPoint([point.lat, point.lng]);
+          if (index === 0) ctx.moveTo(pixel.x, pixel.y); else ctx.lineTo(pixel.x, pixel.y);
+        });
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = segment.color; ctx.lineWidth = 4; ctx.stroke();
+      }
+      const drawMarker = (point: PastTrackPoint, color: string, label: string) => {
+        const pixel = map.latLngToContainerPoint([point.lat, point.lng]);
+        ctx.beginPath(); ctx.arc(pixel.x, pixel.y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = 'bold 11px Arial'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, pixel.x, pixel.y);
+      };
+      drawMarker(valid[0], '#10b981', 'S');
+      if (valid.length > 1) drawMarker(valid[valid.length - 1], '#ef4444', 'E');
+      if (this.selectedPoint && this.isValidPoint(this.selectedPoint)) drawMarker(this.selectedPoint, '#1769ff', 'P');
+      // Verify origin-clean before handing the canvas to the PNG exporter.
+      ctx.getImageData(0, 0, 1, 1);
+      return canvas;
+    } catch { return null; }
   }
 
   selectFallbackPoint(point: PastTrackPoint): void {
@@ -558,15 +568,7 @@ export class PastTrackMapComponent implements AfterViewInit, OnChanges, OnDestro
     const lat = Number(point?.lat);
     const lng = Number(point?.lng);
 
-    return (
-      Number.isFinite(lat) &&
-      Number.isFinite(lng) &&
-      lat >= -90 &&
-      lat <= 90 &&
-      lng >= -180 &&
-      lng <= 180 &&
-      !(lat === 0 && lng === 0)
-    );
+    return isMapCoordinate(lat, lng);
   }
 
   isSelected(point: PastTrackPoint): boolean {

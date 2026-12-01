@@ -61,7 +61,7 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--motor-border);
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   background:
     radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.075), transparent 42%),
     linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
@@ -352,7 +352,7 @@
 .motor-signal__bars i {
   display: block;
   width: 3px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--fleet-radius-square);
   background: #cbd5e1;
 }
 
@@ -415,7 +415,7 @@
   padding: 12px 14px 10px;
   overflow: hidden;
   border: 1px solid var(--motor-border);
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   background:
     radial-gradient(circle at 100% 35%, rgba(37, 99, 235, 0.07), transparent 43%),
     var(--motor-panel);
@@ -444,7 +444,7 @@
   display: grid;
   place-items: center;
   border: 1px solid rgba(96, 165, 250, 0.30);
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   color: var(--motor-blue);
   background: #eef6ff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
@@ -510,7 +510,7 @@
   width: 100%;
   height: 7px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-square);
   background: var(--motor-track);
 }
 
@@ -544,21 +544,21 @@
 .motor-rpm__scale span:nth-child(5) { text-align: right; }
 
 :host-context([data-theme='dark']) .motor-console {
-  --motor-bg: #07111f;
-  --motor-panel: rgba(9, 20, 34, 0.95);
-  --motor-panel-2: rgba(8, 17, 29, 0.96);
+  --motor-bg: #15181d;
+  --motor-panel: rgba(26, 28, 32, 0.95);
+  --motor-panel-2: rgba(21, 24, 29, 0.96);
   --motor-border: rgba(96, 165, 250, 0.20);
   --motor-grid: rgba(96, 165, 250, 0.05);
   --motor-text: #eef6ff;
   --motor-muted: #8ca4c0;
   --motor-track: rgba(100, 116, 139, 0.28);
-  background: linear-gradient(180deg, #081523 0%, #050d17 100%);
+  background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%);
 }
 
 :host-context([data-theme='dark']) .motor-stage {
   background:
     radial-gradient(circle at 50% 48%, rgba(37, 99, 235, 0.13), transparent 42%),
-    linear-gradient(180deg, rgba(11, 27, 46, 0.98), rgba(6, 16, 28, 0.98));
+    linear-gradient(180deg, rgba(26, 28, 32, 0.98), rgba(21, 24, 29, 0.98));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -569,7 +569,7 @@
 :host-context([data-theme='dark']) .motor-rpm {
   background:
     radial-gradient(circle at 100% 35%, rgba(37, 99, 235, 0.11), transparent 43%),
-    rgba(8, 18, 31, 0.96);
+    rgba(21, 24, 29, 0.96);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -682,4 +682,11 @@
   .motor-rpm__fill {
     transition: none;
   }
+}
+
+/* Keep speed and units readable even in a narrow two-column card. */
+@container realtime-electric-motor (max-width: 320px) {
+  .motor-rpm__row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .motor-rpm__value { justify-content: flex-start; }
+  .motor-rpm__value strong { font-size: clamp(20px, 8cqi, 30px); }
 }

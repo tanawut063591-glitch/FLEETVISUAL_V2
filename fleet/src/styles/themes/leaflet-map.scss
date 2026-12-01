@@ -1,0 +1,165 @@
+/* Shared map controls: map tiles only receive the dark filter; GPS data, text and markers do not. */
+.fleet-leaflet-map {
+  isolation: isolate;
+  background: #dbeafe;
+  font-family: inherit;
+  --fleet-map-control-bg: #ffffff;
+  --fleet-map-control-text: #17283b;
+  --fleet-map-control-border: #d5e1eb;
+  --fleet-map-control-hover: #eaf2ff;
+}
+html[data-theme='dark'] .fleet-leaflet-map {
+  background: #17212b;
+  --fleet-map-control-bg: #1a1c20;
+  --fleet-map-control-text: #f0f2f5;
+  --fleet-map-control-border: #34383f;
+  --fleet-map-control-hover: #282b31;
+}
+html[data-theme='dark'] .fleet-leaflet-map .leaflet-tile-pane {
+  filter: var(--fleet-map-dark-filter);
+}
+.fleet-leaflet-map .leaflet-bar {
+  border: 1px solid var(--fleet-map-control-border);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(15,23,42,.14);
+  overflow: hidden;
+}
+.fleet-leaflet-map .leaflet-bar a,
+.fleet-leaflet-map .leaflet-bar button {
+  width: 32px;
+  height: 32px;
+  line-height: 30px;
+  background: var(--fleet-map-control-bg);
+  color: var(--fleet-map-control-text);
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  padding: 0;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 600;
+}
+.fleet-leaflet-map .leaflet-bar a + a { border-top: 1px solid var(--fleet-map-control-border); }
+.fleet-leaflet-map .leaflet-bar a:hover,
+.fleet-leaflet-map .leaflet-bar button:hover { background: var(--fleet-map-control-hover); }
+.fleet-leaflet-map .leaflet-bar a.leaflet-disabled { opacity: .55; cursor: default; }
+.fleet-leaflet-map .leaflet-bar a:focus-visible,
+.fleet-leaflet-map .leaflet-bar button:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+.fleet-leaflet-map .leaflet-control-attribution {
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 100%;
+  background: var(--fleet-map-control-bg);
+  color: var(--fleet-map-control-text);
+  padding: 2px 6px;
+  border-radius: 4px 0 0 0;
+  margin: 0;
+}
+.fleet-leaflet-map .leaflet-control-attribution a { color: #1769aa; text-decoration: underline; }
+html[data-theme='dark'] .fleet-leaflet-map .leaflet-control-attribution a { color: #93c5fd; }
+.fleet-map-tile-notice {
+  position: absolute;
+  z-index: 800;
+  left: 8px;
+  top: 8px;
+  max-width: calc(100% - 60px);
+  background: var(--fleet-map-control-bg);
+  color: var(--fleet-map-control-text);
+  border: 1px solid var(--fleet-map-control-border);
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 5px 9px;
+  pointer-events: none;
+}
+.fleet-map-tile-notice[hidden] { display: none; }
+/* Overview overlays are siblings. Keep internal Leaflet z-indexes below them. */
+app-maps-all .map-overview > .map { z-index: 0; isolation: isolate; }
+app-maps-all .fleet-leaflet-map .leaflet-top.leaflet-right { display: flex; flex-direction: row; }
+app-maps-all .fleet-leaflet-map .leaflet-control-zoom { display: flex; }
+app-maps-all .fleet-leaflet-map .leaflet-control-zoom a + a { border-top: 0; border-left: 1px solid var(--fleet-map-control-border); }
+/* Keep the tile-error notice below the Overview filters, not under them. */
+app-maps-all .fleet-map-tile-notice { top: 62px; left: 10px; max-width: calc(100% - 20px); }
+@container overview-map (max-width: 620px) {
+  app-maps-all .fleet-map-tile-notice { top: 106px; }
+}
+@container overview-map (max-width: 360px) {
+  app-maps-all .fleet-map-tile-notice { top: 146px; }
+}
+app-maps-all .map-overview:fullscreen { width: 100%; height: 100%; }
+app-map .fleet-leaflet-map:fullscreen,
+app-report .fleet-leaflet-map:fullscreen { width: 100% !important; height: 100% !important; max-width: none; max-height: none; border-radius: 0 !important; }
+app-report .daily-google-map-shell > .fleet-leaflet-map { position: relative; z-index: 0; }
+app-report .daily-map-key, app-report .daily-map-message { z-index: 1; }
+app-report .daily-map-key { bottom: 22px; pointer-events: none; }
+
+/* Overview vessel labels follow the theme without tinting status pins or tiles. */
+.fleet-overview-marker { background: transparent; border: 0; }
+.fleet-overview-marker > svg { display: block; overflow: visible; }
+html:not([data-theme='dark']) .fleet-overview-marker .fleet-vessel-pin { filter: drop-shadow(0 3px 3px rgba(15, 23, 42, .22)); }
+.fleet-overview-marker:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+html[data-theme='dark'] .fleet-overview-marker .fleet-vessel-label-bg {
+  fill: var(--fv-dark-card, #1a1c20);
+  stroke: var(--fv-dark-border, #34383f);
+}
+html[data-theme='dark'] .fleet-overview-marker .fleet-vessel-label-text {
+  fill: var(--fv-dark-text, #f0f2f5);
+}
+html[data-theme='dark'] .fleet-overview-marker.is-selected .fleet-vessel-label-bg {
+  stroke: #60a5fa;
+  fill: #1c304b;
+}
+
+/* Keep pins and always-visible labels clickable without blocking the transparent SVG area. */
+.leaflet-marker-icon.fleet-overview-marker,
+.leaflet-marker-icon.fleet-overview-marker > svg { pointer-events: none; }
+.fleet-overview-marker :is(.fleet-vessel-pin-hit, .fleet-vessel-label-hit) { pointer-events: visiblePainted; }
+.fleet-overview-marker:focus-visible { outline: none; }
+.fleet-overview-marker:focus-visible .fleet-vessel-pin { stroke: #60a5fa; stroke-width: 2.5; }
+
+/* Realtime fleet pins use the same map surface tokens as the shared controls. */
+app-map .fleet-leaflet-map :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-tooltip) {
+  background: var(--fleet-map-control-bg);
+  color: var(--fleet-map-control-text);
+  border-radius: 4px;
+  box-shadow: none;
+}
+app-map .fleet-leaflet-map .leaflet-tooltip {
+  border: 1px solid var(--fleet-map-control-border);
+  font-size: 12px;
+  font-weight: 600;
+}
+app-map .fleet-leaflet-map .leaflet-tooltip-top::before { border-top-color: var(--fleet-map-control-bg); }
+app-map .fleet-leaflet-map .leaflet-popup-content-wrapper {
+  border: 1px solid var(--fleet-map-control-border);
+}
+app-map .fleet-leaflet-map .leaflet-popup-close-button { color: var(--fleet-map-control-text); }
+app-map .realtime-vessel-map-popup {
+  display: grid;
+  gap: 4px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+app-map .realtime-vessel-map-popup strong { font-size: 13px; overflow-wrap: anywhere; }
+app-map .realtime-vessel-map-popup [data-status='online'] { color: #15803d; }
+app-map .realtime-vessel-map-popup [data-status='idle'] { color: #b45309; }
+app-map .realtime-vessel-map-popup [data-status='offline'] { color: #b91c1c; }
+app-map .realtime-vessel-map-popup [data-status='nodata'] { color: #64748b; }
+html[data-theme='dark'] app-map .realtime-vessel-map-popup [data-status='online'] { color: #4ade80; }
+html[data-theme='dark'] app-map .realtime-vessel-map-popup [data-status='idle'] { color: #fbbf24; }
+html[data-theme='dark'] app-map .realtime-vessel-map-popup [data-status='offline'] { color: #f87171; }
+html[data-theme='dark'] app-map .realtime-vessel-map-popup [data-status='nodata'] { color: #cbd5e1; }
+app-map .realtime-map-position-notice {
+  position: absolute;
+  z-index: 800;
+  left: 8px;
+  bottom: 24px;
+  max-width: calc(100% - 16px);
+  padding: 5px 8px;
+  color: var(--fleet-map-control-text);
+  background: var(--fleet-map-control-bg);
+  border: 1px solid var(--fleet-map-control-border);
+  border-radius: 4px;
+  font-size: 11px;
+  pointer-events: none;
+}
+app-map .realtime-map-position-notice[hidden] { display: none; }

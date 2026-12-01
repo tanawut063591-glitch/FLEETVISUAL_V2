@@ -164,17 +164,9 @@ export class NewHttpClientService {
     return this.authService.isLoggedIn();
   }
 
-  getAddress(lat: string, long: string, apiKey: string): Observable<any> {
-    if (!lat || !long || !apiKey) {
-      return of(null);
-    }
-
-    const url =
-      `https://maps.googleapis.com/maps/api/geocode/json` +
-      `?latlng=${encodeURIComponent(lat)},${encodeURIComponent(long)}` +
-      `&key=${encodeURIComponent(apiKey)}`;
-
-    return this.http.get(url).pipe(catchError((err) => this.handleError<any>(err)));
+  /** Reverse geocoding is not configured in the no-billing map mode. */
+  getAddress(_lat: string, _long: string, _apiKey?: string): Observable<any> {
+    return of(null);
   }
 
   getPoints(prefix: string): Observable<any> {

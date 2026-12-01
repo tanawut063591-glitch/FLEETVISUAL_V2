@@ -1,3 +1,4 @@
+import { historianMinuteCoverage, parseHistorianNumber, hasHistorianPeriodSamples, observedMonthlyReports } from '../../common/historian-coverage';
 import { aggregateGeneratorModeDetails } from '../../common/aggregate-generator-mode-details';
 import { buildMonthlyDailySlots } from '../../common/monthly-day-slots';
 import { Injectable } from '@angular/core';
@@ -139,6 +140,7 @@ export interface BahteraZamrudSpeedPoint {
 }
 
 export interface BahteraZamrudDailyUiReport {
+  hasHistorianSamples?: boolean;
   periodStart: Date;
   periodEnd: Date;
   loadedAt: Date;
@@ -722,18 +724,20 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
       };
     }
 
+    const calendarReports = reports;
+    if (periodKind === 'month') reports = observedMonthlyReports(calendarReports);
     const totalElapsedHours = Math.max(
       MINUTE_MS / 3_600_000,
       (periodEnd.getTime() - periodStart.getTime() + MINUTE_MS) / 3_600_000,
     );
-    const weightedCoverageMinutes = reports.reduce((sum, report) => {
+    const weightedCoverageMinutes = calendarReports.reduce((sum, report) => {
       const minutes = Math.max(
         1,
         Math.floor((report.periodEnd.getTime() - report.periodStart.getTime()) / MINUTE_MS) + 1,
       );
       return sum + minutes * Math.max(0, Math.min(100, report.coveragePercent));
     }, 0);
-    const totalMinutes = reports.reduce(
+    const totalMinutes = calendarReports.reduce(
       (sum, report) =>
         sum +
         Math.max(
@@ -880,7 +884,7 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
     // A one-day UI report must preserve the already verified daily values exactly.
     // Re-aggregating the same row can introduce small percentage/LPH rounding drift.
     const pdfParityModeSummary =
-      reports.length === 1
+      calendarReports.length === 1
         ? reports[0].modeSummary.map((row) => ({ ...row }))
         : modeSummary;
 
@@ -1063,7 +1067,7 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
 
     const allSpeedPoints = reports.flatMap((report) => report.speedSeries || []);
     const speedSeries = this.downsampleSpeedPoints(allSpeedPoints, 420);
-    const dailyTrend: BahteraZamrudDailyTrendRow[] = reports.map((report) => ({
+    const dailyTrend: BahteraZamrudDailyTrendRow[] = calendarReports.map((report) => ({
       date: new Date(report.periodStart),
       totalFuelUsed: report.totalFuelUsed,
       mainEngineFuelTotal: report.mainEngineFuelTotal,
@@ -1089,7 +1093,8 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
 
     return {
       periodKind,
-      dayCount: reports.length,
+      dayCount: calendarReports.length,
+      hasHistorianSamples: calendarReports.some(report => report.hasHistorianSamples === true),
       dailyTrend,
       periodStart: new Date(periodStart),
       periodEnd: new Date(periodEnd),
@@ -1109,7 +1114,7 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
       passageSummary: monthlyModePassage || passageSummary,
       modeDetails,
       tracking,
-      hourly: periodKind === 'month' ? buildMonthlyDailySlots(reports, periodStart) : hourly,
+      hourly: periodKind === 'month' ? buildMonthlyDailySlots(calendarReports, periodStart) : hourly,
       speedSeries,
     };
   }
@@ -1427,7 +1432,8 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
       periodStart: new Date(minuteStart),
       periodEnd: new Date(minuteEnd),
       loadedAt: new Date(),
-      coveragePercent: Math.max(0, Math.min(100, (modeRows / minuteCount) * 100)),
+      hasHistorianSamples: hasHistorianPeriodSamples(series, periodStart, periodEnd),
+      coveragePercent: historianMinuteCoverage((series.get(this.tagKey(TAGS.mode)) || []).filter(point => this.resolveModeFromCode(point.value) !== null), periodStart, periodEnd, true),
       averageSpeed: this.average(validSpeeds),
       maximumSpeed: this.maximum(validSpeeds),
       engineSummary,
@@ -2391,9 +2397,7 @@ export class BahteraZamrudReportService implements VesselReportAdapter {
   }
 
   private parseNumber(rawValue: unknown): number | null {
-    if (rawValue === null || rawValue === undefined || rawValue === '') return null;
-    const value = Number(String(rawValue).replace(/,/g, '').trim());
-    return Number.isFinite(value) ? value : null;
+    return parseHistorianNumber(rawValue);
   }
 
   private isBahteraZamrudProfile(id: unknown, aliases: unknown, prefixes: unknown): boolean {

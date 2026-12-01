@@ -1,4 +1,4 @@
-import {
+import type {
   ChartOptions,
   LegendOptions,
   PlotOptions,

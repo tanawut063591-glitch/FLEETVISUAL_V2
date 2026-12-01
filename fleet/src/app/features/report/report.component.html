@@ -4,7 +4,7 @@
       <div class="pro-report-identity pro-report-identity--vessel">
         <div class="pro-vessel-hero-image" *ngIf="selectedVesselName" aria-hidden="true">
           <img [src]="selectedVesselImage" [alt]="selectedVesselName"
-            (error)="$any($event.target).style.visibility='hidden'" />
+            (error)="onReportVesselImageError($event)" (load)="$any($event.target).style.visibility='visible'" />
           <span class="pro-vessel-hero-glow"></span>
         </div>
 
@@ -25,14 +25,14 @@
       <div class="pro-report-actions pro-report-actions--v15"
         [class.pro-report-actions--official-view]="isOfficialPdfView">
         <button *ngIf="isHistoricalUiView" type="button" class="pro-action-button pro-action-button--file"
-          (click)="openOfficialPdfReport()" title="Open the original completed PDF report">
+          [disabled]="reportPeriodBlocked" (click)="openOfficialPdfReport()" title="Open the original completed PDF report">
           <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
           <span>Original PDF</span>
         </button>
 
         <button *ngIf="isHistoricalUiView" type="button"
           class="pro-action-button pro-action-button--primary pro-action-button--download"
-          [disabled]="historicalPdfDownloading || scGlory1DailyLoading || !selectedVesselName"
+          [disabled]="reportPeriodBlocked || historicalPdfDownloading || scGlory1DailyLoading || !selectedVesselName"
           (click)="downloadHistoricalOfficialPdf()"
           title="Download the original PDF for the selected completed report period">
           <i class="fa" [class.fa-download]="!historicalPdfDownloading"
@@ -50,12 +50,38 @@
 
         <button *ngIf="isOfficialPdfView" type="button"
           class="pro-action-button pro-action-button--primary pro-action-button--download"
-          [disabled]="!hasPdf" (click)="download()" title="Download the loaded original PDF">
+          [disabled]="reportPeriodBlocked || !hasPdf" (click)="download()" title="Download the loaded original PDF">
           <i class="fa fa-download" aria-hidden="true"></i>
           <span>Download PDF</span>
         </button>
       </div>
     </header>
+
+    <ng-template #reportUnavailable>
+      <section class="report-availability-panel" role="status" aria-live="polite"
+        [attr.aria-busy]="reportAvailability.reason === 'checking'">
+        <div class="report-availability-heading">
+          <span class="report-availability-icon" aria-hidden="true">
+            <i class="fa" [class.fa-circle-o-notch]="reportAvailability.reason === 'checking'"
+              [class.fa-spin]="reportAvailability.reason === 'checking'"
+              [class.fa-exclamation-triangle]="reportAvailability.reason !== 'checking'"></i>
+          </span>
+          <div>
+            <h2>{{ reportAvailabilityTitle }}</h2>
+            <p>{{ reportAvailabilityMessage }}</p>
+          </div>
+        </div>
+        <dl class="report-availability-facts">
+          <div><dt>Vessel</dt><dd>{{ selectedVesselName || '—' }}</dd></div>
+          <div><dt>Connection status</dt><dd><span class="report-availability-status"
+            [class.is-offline]="reportAvailability.status === 'offline'"
+            [class.is-idle]="reportAvailability.status === 'idle'"
+            [class.is-online]="reportAvailability.status === 'online'">{{ reportAvailability.status === 'nodata' ? 'Unverified' : (reportAvailability.status | titlecase) }}</span></dd></div>
+          <div><dt>Last telemetry</dt><dd>{{ reportLastTelemetryLabel }}</dd></div>
+          <div><dt>Report period</dt><dd>{{ isOfficialPdfView ? selectedPeriodLabel : historicalPeriodLabel }}</dd></div>
+        </dl>
+      </section>
+    </ng-template>
 
     <ng-container *ngIf="isHistoricalUiView">
       <section class="historical-ui-toolbar historical-ui-toolbar--compact" *ngIf="isHistoricalUiView"
@@ -95,7 +121,7 @@
             (valueChange)="onHistoricalDateChange($event, 'month')"></app-report-date-picker>
 
           <button type="button" class="historical-ui-load historical-ui-load--refresh"
-            [disabled]="scGlory1DailyLoading || !selectedVesselName"
+            [disabled]="reportPeriodBlocked || scGlory1DailyLoading || !selectedVesselName"
             (click)="refreshHistoricalUiReport()"
             title="Refresh the current web report without changing the selected vessel">
             <i class="fa" [class.fa-refresh]="!scGlory1DailyLoading"
@@ -111,12 +137,16 @@
         </div>
       </section>
 
+      <ng-container *ngIf="reportPeriodBlocked; else eligibleHistoricalReport">
+        <ng-container *ngTemplateOutlet="reportUnavailable"></ng-container>
+      </ng-container>
+      <ng-template #eligibleHistoricalReport>
       <section class="report-full-daily" *ngIf="dedicatedReportServiceActive"
           [class.report-full-daily--no-data]="!!scGlory1DailyReport && !detailedReportHasHistorianData(scGlory1DailyReport)"
-          [attr.aria-label]="(selectedVesselName || 'Dedicated vessel') + ' complete historical report UI'">
+          [attr.aria-label]="(selectedVesselName || 'Dedicated vessel') + ' historical report UI'">
           <div class="daily-ui-loading" *ngIf="scGlory1DailyLoading && !scGlory1DailyReport">
             <i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"></i>
-            <div><strong>Loading historian web report…</strong><span>Monthly reports use the same Historian and optional official PDF alignment for every month. Data is cached in this session after successful loading.</span></div>
+            <div><strong>Loading historian web report…</strong></div>
           </div>
 
           <div class="daily-ui-error" *ngIf="scGlory1DailyError">
@@ -129,13 +159,12 @@
             *ngIf="scGlory1DailyReport && !scGlory1DailyLoading && !scGlory1DailyError && !detailedReportHasHistorianData(scGlory1DailyReport)">
             <i class="fa fa-database" aria-hidden="true"></i>
             <div>
-              <strong>No historian data for this report period</strong>
-              <span>No usable fuel, mode, navigation or machinery samples were returned for {{ historicalPeriodLabel }}.
-                At a month boundary, the app also checks an alternate historian end-time before showing this message.
-                Use Refresh to retry, and check the original official PDF / data source before treating blank values as zero.</span>
+              <strong>No report data for this period</strong>
+              <span>Select an earlier period or refresh.</span>
             </div>
           </div>
 
+          <ng-container *ngIf="scGlory1DailyReport && detailedReportHasHistorianData(scGlory1DailyReport)">
           <ng-container *ngIf="scGlory1DailyReport as detailed">
             <!-- Keep one executive-dashboard design for daily AND monthly reports.
                  Only the metric source/period labels differ; PDF chart coverage
@@ -150,18 +179,18 @@
                   <em>{{ detailed.dayCount > 1 ? (detailed.dayCount + ' days') : historicalPeriodLabel }}</em>
                 </header>
                 <div class="daily-overview-fuel-layout">
-                  <div class="daily-overview-donut chart-hover-source" [style.background]="dailyFuelSplitBackground"
+                  <div class="daily-overview-donut chart-hover-source" [style.background]="dailyFuelSplitBackground" role="img" [attr.aria-label]="dailyFuelMixAccessibleLabel"
+                    [class.daily-overview-donut--aux-only]="dailyAuxFuelShare === 100 && dailyMainFuelShare === 0"
+                    [class.daily-overview-donut--main-only]="dailyMainFuelShare === 100 && dailyAuxFuelShare === 0"
                     (mouseenter)="showFuelMixOverviewTooltip($event, detailed)" (mousemove)="moveChartTooltip($event)"
                     (mouseleave)="hideChartTooltip()">
                     <div><strong>{{ formatDailyValue(detailed.totalFuelUsed, 0) }}</strong><span>litres</span></div>
                   </div>
                   <div class="daily-overview-legend">
                     <div *ngIf="!isBahteraGeneratorReport"><i class="me"></i><span>Main Engine</span><strong>{{
-                        formatDailyValue(detailed.mainEngineFuelTotal, 1) }} L</strong><b>{{ dailyMainFuelShare |
-                        number:'1.0-1' }}%</b></div>
+                        formatDailyValue(detailed.mainEngineFuelTotal, 1) }} L</strong><b>{{ dailyMainFuelShare === null ? '—' : formatDailyValue(dailyMainFuelShare, 1) + '%' }}</b></div>
                     <div><i class="ae"></i><span>{{ isBahteraGeneratorReport ? 'DG/EG Generators' : 'Auxiliary Engine' }}</span><strong>{{
-                        formatDailyValue(detailed.auxiliaryFuelTotal, 1) }} L</strong><b>{{ dailyAuxFuelShare |
-                        number:'1.0-1' }}%</b></div>
+                        formatDailyValue(detailed.auxiliaryFuelTotal, 1) }} L</strong><b>{{ dailyAuxFuelShare === null ? '—' : formatDailyValue(dailyAuxFuelShare, 1) + '%' }}</b></div>
                   </div>
                 </div>
               </article>
@@ -189,8 +218,8 @@
                   </div>
                 </div>
                 <div class="daily-util-caption" [class.daily-util-caption--single]="isBahteraGeneratorReport">
-                  <span>{{ isBahteraGeneratorReport ? 'DG/EG utilization' : 'Engine utilization' }}</span>
-                  <span *ngIf="!isBahteraGeneratorReport">Shaft utilization</span>
+                  <span>{{ isBahteraGeneratorReport ? 'Avg. DG/EG utilization' : 'Avg. engine utilization' }}</span>
+                  <span *ngIf="!isBahteraGeneratorReport">Avg. shaft utilization</span>
                 </div>
               </article>
 
@@ -200,13 +229,13 @@
                   <div><small>VOYAGE PERFORMANCE</small>
                     <h3>Navigation Summary</h3>
                   </div>
-                  <em>{{ isScGlory1OfficialPdfSnapshot ? 'Official PDF' : (monthlyPdfDaySeriesActive || monthlyAlignedFields > 0 ? 'Historian + PDF' : 'Historian') }}</em>
+
                 </header>
                 <div *ngIf="isScGlory1OfficialPdfSnapshot; else liveMonthlyVoyageMetrics" class="daily-overview-metric-grid">
                   <div><small>PDF distance</small><strong>{{ formatDailyValue(detailed.tracking.distanceNm, 2) }}</strong><span>NM</span></div>
                   <div><small>Highest plotted day speed</small><strong>{{ formatDailyValue(officialGlory1PeakDailySpeed, 1) }}</strong><span>kn · day chart</span></div>
                   <div><small>Daily chart coverage</small><strong>{{ officialGlory1AvailableFuelDays }}/{{ detailed.dayCount }}</strong><span>PDF date slots</span></div>
-                  <div><small>Peak daily fuel</small><strong>{{ formatDailyValue(dailyPeakFuelValue, 1) }}</strong><span>L · day {{ dailyPeakFuelHour }}</span></div>
+                  <div><small>Peak daily fuel</small><strong>{{ formatDailyValue(dailyPeakFuelValue, 1) }}</strong><span>L · {{ dailyPeakFuelHour >= 1 ? ('day ' + dailyPeakFuelHour) : '—' }}</span></div>
                 </div>
                 <ng-template #liveMonthlyVoyageMetrics>
                 <div class="daily-overview-metric-grid">
@@ -217,7 +246,7 @@
                   <div><small>Max speed</small><strong>{{ formatDailyValue(detailedReportMaximumSpeed, 2)
                       }}</strong><span>kn</span></div>
                   <div><small>Peak fuel</small><strong>{{ formatDailyValue(dailyPeakFuelValue, 1) }}</strong><span>L @
-                      {{ dailyPeakFuelHour >= 0 ? (dailyPeakFuelHour + ':00') : '—' }}</span></div>
+                      {{ dailyPeakFuelHour >= 0 ? (monthlyDaySeriesActive ? ('Day ' + dailyPeakFuelHour) : (dailyPeakFuelHour + ':00')) : '—' }}</span></div>
                 </div>
                 </ng-template>
               </article>
@@ -226,7 +255,7 @@
                 <header class="daily-overview-card__header">
                   <span class="daily-overview-icon"><i class="fa fa-shield" aria-hidden="true"></i></span>
                   <div><small>REPORT QUALITY</small>
-                    <h3>{{ monthlyPdfDaySeriesActive ? 'PDF Chart Coverage' : 'Historian Coverage' }}</h3>
+                    <h3>Report Coverage</h3>
                   </div>
                   <em>{{ isHistoricalUiView ? (detailed.dayCount + ' day' + (detailed.dayCount === 1 ? '' : 's')) : telemetryAgeLabel }}</em>
                 </header>
@@ -239,8 +268,8 @@
                   </div>
                   <div class="daily-quality-list">
                     <div><span>Chart date slots</span><strong>{{ officialMonthlyFuelChartDays }}/{{ detailed.dayCount }}</strong></div>
-                    <div><span>Source</span><strong>{{ isScGlory1OfficialPdfSnapshot ? 'Official PDF' : 'PDF chart' }}</strong></div>
-                    <div><span>Historian coverage</span><strong>Not in PDF</strong></div>
+                    <div><span>Source</span><strong>Official PDF chart</strong></div>
+                    <div title="Reference-channel coverage calculated independently of the PDF"><span>Historian coverage</span><strong>{{ historianCoverageLabel(detailed.coveragePercent) }}</strong></div>
                   </div>
                 </div>
                 <ng-template #liveHistorianCoverage>
@@ -249,12 +278,12 @@
                     [style.background]="'conic-gradient(var(--report-ring-quality) 0% ' + detailed.coveragePercent + '%, var(--report-ring-track) ' + detailed.coveragePercent + '% 100%)'"
                     (mouseenter)="showCoverageOverviewTooltip($event, detailed)" (mousemove)="moveChartTooltip($event)"
                     (mouseleave)="hideChartTooltip()">
-                    <div><strong>{{ detailed.coveragePercent | number:'1.0-0' }}%</strong><span>coverage</span></div>
+                    <div><strong>{{ historianCoverageLabel(detailed.coveragePercent) }}</strong><span>Historian</span></div>
                   </div>
                   <div class="daily-quality-list">
-                    <div><span>Mode hours</span><strong>{{ dailyTotalModeRunningHours | number:'1.1-1' }} h</strong>
-                    </div>
-                    <div><span>Equipment availability</span><strong>{{ dailyEquipmentWithDataCount }}/{{ detailed.engineSummary.length + detailed.auxSummary.length }}</strong></div>
+                    <div><span>Source</span><strong>Historian</strong></div>
+                    <div *ngIf="monthlyDaySeriesActive"><span>PDF alignment</span><strong>{{ monthlyOfficialSource ? 'Partial' : 'Not verified' }}</strong></div>
+                    <div *ngIf="!monthlyDaySeriesActive"><span>Equipment data</span><strong>{{ dailyEquipmentWithDataCount }}/{{ detailed.engineSummary.length + detailed.auxSummary.length }}</strong></div>
                     <div><span>Last sync</span><strong>{{ scGlory1DetailedSyncedLabel }}</strong></div>
                   </div>
                 </div>
@@ -283,7 +312,7 @@
                         <tbody>
                           <tr *ngFor="let row of detailed.auxSummary">
                             <th>{{ row.label }} Total Fuel Used (L)</th>
-                            <td class="num">{{ formatPdfValue(row.fuelUsed, 2) }}</td>
+                            <td class="num">{{ formatGeneratorValue(row.fuelUsed, 2) }}</td>
                           </tr>
                           <tr class="total-row">
                             <th>Total Fuel Used (L)</th>
@@ -303,12 +332,12 @@
                         <tbody>
                           <tr *ngFor="let row of detailed.auxSummary">
                             <th>{{ row.label }} Running Hour (Hour)</th>
-                            <td class="num">{{ formatPdfValue(row.runningHours, 2) }}</td>
+                            <td class="num">{{ formatGeneratorValue(row.runningHours, 2) }}</td>
                           </tr>
                           <tr class="separator-row"><td colspan="2"></td></tr>
                           <tr *ngFor="let row of detailed.auxSummary">
                             <th>{{ row.label }} Engine Load (kW)</th>
-                            <td class="num">{{ formatPdfValue($any(row).engineLoadKw, 2) }}</td>
+                            <td class="num">{{ formatGeneratorValue($any(row).engineLoadKw, 2) }}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -452,7 +481,7 @@
               class="report-table-panel daily-report-section daily-report-section--mode premium-daily-card">
               <header class="report-table-panel__header report-table-panel__header--compact">
                 <div><h2>Fuel Consumption & Running Hours by Mode</h2>
-                  <p>Two circular charts plus the original summary table. For PDF-style vessels, every machinery mode detail page is rendered below so no report value is hidden.</p>
+                  
                 </div>
               </header>
 
@@ -522,7 +551,7 @@
               <header class="report-table-panel__header report-table-panel__header--compact">
                 <div>
                   <h2>Operating Mode Details</h2>
-                  <p>Machinery, fuel, load, utilization, speed and distance values for every operating mode, arranged in the same field structure as the official Daily PDF. Zero-value modes remain visible.</p>
+                  <p>All operating modes, including zero values.</p>
                 </div>
               </header>
               <!-- Render every source PDF operating-mode card in its original
@@ -572,7 +601,7 @@
                         <tbody>
                           <tr *ngFor="let row of detailed.passageSummary.auxFuel">
                             <th>{{ row.label }} Engine Load (kW)</th>
-                            <td class="num">{{ formatPdfValue($any(row).engineLoadKw, 2) }}</td>
+                            <td class="num">{{ formatGeneratorValue($any(row).engineLoadKw, 2) }}</td>
                           </tr>
                           <tr class="separator-row"><td colspan="2"></td></tr>
                           <tr><th>Average Speed (Knots)</th><td class="num">{{ formatPdfValue(detailed.passageSummary.averageSpeed, 2) }}</td></tr>
@@ -668,7 +697,7 @@
                       <ng-container *ngIf="isBahteraGeneratorReport">
                         <tr *ngFor="let row of detailed.passageSummary.auxFuel">
                           <th>{{ row.label }} Engine Load (kW)</th>
-                          <td class="num" colspan="2">{{ formatPdfValue($any(row).engineLoadKw, 2) }}</td>
+                          <td class="num" colspan="2">{{ formatGeneratorValue($any(row).engineLoadKw, 2) }}</td>
                         </tr>
                       </ng-container>
                       <tr class="section-row">
@@ -737,7 +766,7 @@
             <article id="daily-page-4" class="report-table-panel daily-report-section premium-daily-card">
               <header class="report-table-panel__header report-table-panel__header--compact">
                 <div><h2>Vessel Tracking</h2>
-                  <p>Begin/end position, speed, heading and a lightweight route plot from historian coordinates.</p>
+                  
                 </div>
               </header>
               <div class="report-book-table-wrap daily-tracking-table-wrap">
@@ -770,9 +799,10 @@
                   </tbody>
                 </table>
               </div>
-              <div class="daily-tracking-visual-grid" *ngIf="!monthlyPdfDaySeriesActive">
-                <section class="daily-map-card">
-                  <div class="daily-map-card__title"><strong>Daily Route Track</strong><span>Historian GPS path</span>
+              <!-- The monthly PDF chart must not hide the independent tracking map. -->
+              <div class="daily-tracking-visual-grid" [class.daily-tracking-visual-grid--map-only]="monthlyDaySeriesActive && !routePlotPolyline">
+                <section class="daily-map-card" *ngIf="!monthlyDaySeriesActive || routePlotPolyline">
+                  <div class="daily-map-card__title"><strong>{{ monthlyDaySeriesActive ? 'Monthly Route Track' : 'Daily Route Track' }}</strong><span>Historian GPS path</span>
                   </div>
                   <div class="daily-route-plot" [class.is-empty]="!routePlotPolyline">
                     <svg viewBox="0 0 680 250" preserveAspectRatio="none" role="img" [attr.aria-label]="(selectedVesselName || 'Vessel') + ' daily route plot'">
@@ -806,17 +836,18 @@
                 </section>
 
                 <section class="daily-map-card daily-google-map-card">
-                  <div class="daily-map-card__title"><strong>Position Map</strong><span>{{ isHistoricalUiView ? 'Google Maps · period begin / period end' : 'Google Maps · begin / end / current' }}</span></div>
+                  <div class="daily-map-card__title"><strong>Position Map</strong><span>{{ monthlyDaySeriesActive ? 'OpenStreetMap · monthly tracking' : (isHistoricalUiView ? 'OpenStreetMap · period begin / period end' : 'OpenStreetMap · begin / end / current') }}</span></div>
                   <div class="daily-google-map-shell">
-                    <div #dailyGoogleMap class="daily-google-map" [attr.aria-label]="(selectedVesselName || 'Vessel') + ' vessel tracking map'"></div>
+                    <div #dailyLeafletMap class="daily-google-map" [attr.aria-label]="(selectedVesselName || 'Vessel') + ' vessel tracking map'"></div>
                     <div class="daily-map-message" *ngIf="dailyMapError && !dailyMapReady">
                       <i class="fa fa-map-o" aria-hidden="true"></i><span>{{ dailyMapError }}</span>
                     </div>
                     <div class="daily-map-key" *ngIf="dailyMapReady">
-                      <span class="start">S Begin</span><span class="end">E End</span><span class="vessel"><i
+                      <span class="start">S Begin</span><span class="end">E End</span><span class="vessel" *ngIf="!monthlyDaySeriesActive"><i
                           class="fa fa-location-arrow"></i> Vessel</span>
                     </div>
                   </div>
+                  <div class="daily-map-source-note" *ngIf="dailyMapReady && monthlyDaySeriesActive && dailyMapSourceNote">{{ dailyMapSourceNote }}</div>
                 </section>
               </div>
             </article>
@@ -825,7 +856,7 @@
               class="report-table-panel daily-report-section premium-daily-card premium-chart-section">
               <header class="report-table-panel__header report-table-panel__header--compact">
                 <div><h2>{{ monthlyPdfDaySeriesActive ? 'Vessel Navigation & Fuel · Daily PDF Chart' : (monthlyDaySeriesActive ? 'Monthly Performance · Daily Values (1–31)' : 'Hourly Performance · Independent Scales') }}</h2>
-                  <p>{{ monthlyPdfDaySeriesActive ? 'Daily values from the official C# monthly report, days 1–31.' : monthlyDaySeriesActive ? 'Day 1–31 from existing daily historian measurements. Missing or non-existent calendar days are shown as unavailable, never estimated.' : detailed.dayCount > 1 ? 'Clock-hour aggregation across the selected period. Each series uses its own scale.' : 'Hourly comparison from midnight to the latest historian sample.' }}</p>
+                  <p>{{ monthlyPdfDaySeriesActive ? 'Source: Official monthly PDF · Days 1–31.' : monthlyDaySeriesActive ? 'Source: Historian · Days 1–31 · Missing days unavailable.' : detailed.dayCount > 1 ? 'Aggregated by clock hour · Independent scales.' : 'Source: Historian · Midnight to latest sample.' }}</p>
                 </div>
                 <div class="daily-chart-header-stat"><small>{{ monthlyDaySeriesActive ? 'PEAK FUEL DAY' : 'PEAK FUEL HOUR' }}</small><strong>{{ dailyPeakFuelHour >= 0 ?
                     (monthlyDaySeriesActive ? ('Day ' + dailyPeakFuelHour) : (dailyPeakFuelHour + ':00')) : '—' }}</strong><em>{{ formatDailyValue(dailyPeakFuelValue, 1) }}
@@ -849,9 +880,11 @@
                           [class.is-future]="!row.active"
                           (mouseenter)="showHourlyPerformanceTooltip($event, row)" (mousemove)="moveChartTooltip($event)"
                           (mouseleave)="hideChartTooltip()">
-                          <div class="combo-distance-slot">
-                            <i class="combo-distance-bar"
-                              [style.height.%]="hourlyBarPercent(row.distanceNm, hourlyMaxDistance)"></i>
+                          <div class="combo-distance-slot" [class.signed-mode]="chartHasNegative(hourlyAxes['distance'])"
+                            [style.--chart-zero.%]="chartZeroPercent(hourlyAxes['distance'])">
+                            <i class="combo-distance-bar" [class.is-negative]="row.distanceNm != null && row.distanceNm < 0"
+                              [style.bottom.%]="chartHasNegative(hourlyAxes['distance']) ? chartSignedBarBottom(row.distanceNm, hourlyAxes['distance']) : 0"
+                              [style.height.%]="chartHasNegative(hourlyAxes['distance']) ? chartSignedBarHeight(row.distanceNm, hourlyAxes['distance']) : hourlyBarPercent(row.distanceNm, hourlyMaxDistance)"></i>
                           </div>
                           <small>{{ row.hour }}</small>
                         </div>
@@ -874,12 +907,12 @@
                     </div>
                   </div>
                   <div class="daily-chart-legend daily-chart-legend--combo daily-chart-legend--engineering" aria-label="Combination chart legend and independent series scales">
-                    <span class="distance"><b>V.D.</b><strong>Distance</strong><em>BAR</em><small>0–{{ formatChartAxisValue(hourlyAxes['distance'].max) }} NM</small></span>
+                    <span class="distance"><b>V.D.</b><strong>Distance</strong><em>BAR</em><small>{{ chartAxisRange(hourlyAxes['distance'], 'NM') }}</small></span>
                     <span class="speed"><b>V.S.</b><strong>Speed</strong><em>LINE</em><small>0–{{ formatChartAxisValue(hourlyAxes['speed'].max) }} kn</small></span>
-                    <span *ngIf="!usesNumberedAuxiliaryReport" class="main"><b>ME..F.</b><strong>Main Engine Fuel</strong><em>LINE</em><small>0–{{ formatChartAxisValue(hourlyAxes['mainFuel'].max) }} L</small></span>
-                    <span class="aux"><b>{{ isBahteraGeneratorReport ? 'DG..F.' : 'AE..F.' }}</b><strong>{{ isBahteraGeneratorReport ? 'DG/EG Fuel' : 'Auxiliary Engine Fuel' }}</strong><em>LINE</em><small>0–{{ formatChartAxisValue(hourlyAxes['auxFuel'].max) }} L</small></span>
+                    <span *ngIf="!usesNumberedAuxiliaryReport" class="main"><b>ME..F.</b><strong>Main Engine Fuel</strong><em>LINE</em><small>{{ chartAxisRange(hourlyAxes['mainFuel'], 'L') }}</small></span>
+                    <span class="aux"><b>{{ isBahteraGeneratorReport ? 'DG..F.' : 'AE..F.' }}</b><strong>{{ isBahteraGeneratorReport ? 'DG/EG Fuel' : 'Auxiliary Engine Fuel' }}</strong><em>LINE</em><small>{{ chartAxisRange(hourlyAxes['auxFuel'], 'L') }}</small></span>
                   </div>
-                  <p class="hourly-table-hint"><i class="fa fa-arrows-h" aria-hidden="true"></i> Swipe chart or table sideways — {{ monthlyDaySeriesActive ? 'days' : 'hours' }} stay aligned</p>
+
                   <div class="report-book-table-wrap hourly-table-wrap">
                     <table class="report-book-table hourly-matrix">
                       <colgroup>
@@ -929,56 +962,9 @@
               </div>
             </article>
 
-            <article id="daily-page-6"
-              *ngIf="!monthlyPdfDaySeriesActive"
-              class="report-table-panel daily-report-section premium-daily-card premium-chart-section">
-              <header class="report-table-panel__header report-table-panel__header--compact">
-                <div><h2>Speed Performance</h2>
-                  <p>Historian GPS speed for the selected report period.</p>
-                </div>
-                <div class="daily-chart-header-stat daily-chart-header-stat--teal"><small>MAX SPEED</small><strong>{{
-                    formatDailyValue(detailedReportMaximumSpeed, 2) }}</strong><em>kn</em></div>
-              </header>
-              <div class="daily-speed-axis-frame">
-                <div class="daily-chart-y-axis" aria-hidden="true">
-                  <b>Speed (kn)</b>
-                  <div><span *ngFor="let tick of hourlyAxes['speed'].ticks">{{ formatChartAxisValue(tick) }}</span></div>
-                </div>
-                <div class="daily-speed-axis-frame__plot">
-                  <div class="daily-line-chart">
-                    <svg viewBox="0 0 680 180" preserveAspectRatio="none" role="img" aria-label="Speed performance chart">
-                      <g class="line-grid">
-                        <line *ngFor="let tick of hourlyAxes['speed'].ticks; let tickIndex = index"
-                          x1="10" [attr.y1]="10 + (tickIndex * 160 / ((hourlyAxes['speed'].ticks.length - 1) || 1))"
-                          x2="670" [attr.y2]="10 + (tickIndex * 160 / ((hourlyAxes['speed'].ticks.length - 1) || 1))"></line>
-                        <line *ngFor="let axisLabel of speedAxisLabels" class="speed-time-grid"
-                          [attr.x1]="10 + axisLabel.position * 660" y1="10"
-                          [attr.x2]="10 + axisLabel.position * 660" y2="170"></line>
-                      </g>
-                      <polyline *ngIf="speedPerformancePolyline" [attr.points]="speedPerformancePolyline"
-                        class="speed-track"></polyline>
-                      <g *ngIf="speedHoverPoint as hoverPoint" class="speed-hover-indicator" aria-hidden="true">
-                        <line class="speed-hover-guide" [attr.x1]="hoverPoint.x" y1="10"
-                          [attr.x2]="hoverPoint.x" y2="170"></line>
-                        <circle class="speed-hover-marker" [attr.cx]="hoverPoint.x"
-                          [attr.cy]="hoverPoint.y" r="3.4"></circle>
-                      </g>
-                      <rect *ngIf="speedPerformancePolyline" class="speed-hover-overlay"
-                        x="10" y="10" width="660" height="160"
-                        (mouseenter)="showSpeedChartTooltip($event)"
-                        (mousemove)="showSpeedChartTooltip($event)"
-                        (mouseleave)="hideSpeedChartTooltip()"></rect>
-                    </svg>
-                    <div *ngIf="!speedPerformancePolyline" class="daily-chart-empty">Speed history is not available.</div>
-                  </div>
-                  <div class="daily-speed-x-axis" [class.daily-speed-x-axis--pdf]="detailedReportDayCount === 1" aria-hidden="true">
-                    <span *ngFor="let axisLabel of speedAxisLabels"
-                      [style.left.%]="axisLabel.position * 100">{{ axisLabel.label }}</span>
-                  </div>
-                  <div class="daily-chart-x-title">Time</div>
-                </div>
-              </div>
-            </article>
+            <!-- Speed Performance standalone chart removed by request.
+                 GPS speed continues to power Vessel Tracking and the combined
+                 Vessel Navigation & Fuel chart. -->
 
             <article id="daily-page-7"
               class="report-table-panel daily-report-section premium-daily-card premium-chart-section"
@@ -1000,34 +986,46 @@
                           *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow"
                           [class.is-future]="!row.active" (mouseenter)="showMainFuelTooltip($event, row)"
                           (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()">
-                          <div class="stack-bar">
+                          <div *ngIf="chartHasNegative(hourlyAxes['mainFuel']); else positiveMainFuelStack" class="signed-bar-plot signed-bar-plot--stack"
+                            [style.--chart-zero.%]="chartZeroPercent(hourlyAxes['mainFuel'])">
+                            <i class="segment port" [class.is-negative]="row.portMainFuel != null && row.portMainFuel < 0"
+                              [style.bottom.%]="chartSignedBarBottom(row.portMainFuel, hourlyAxes['mainFuel'])"
+                              [style.height.%]="chartSignedBarHeight(row.portMainFuel, hourlyAxes['mainFuel'])"></i>
+                            <i class="segment starboard" [class.is-negative]="row.starboardMainFuel != null && row.starboardMainFuel < 0"
+                              [style.bottom.%]="chartSignedStackBottom(row.starboardMainFuel, hourlyAxes['mainFuel'], row.portMainFuel)"
+                              [style.height.%]="chartSignedBarHeight(row.starboardMainFuel, hourlyAxes['mainFuel'])"></i>
+                            <i *ngIf="dailyHasCenterMainEngine" class="segment center" [class.is-negative]="row.centerMainFuel != null && row.centerMainFuel < 0"
+                              [style.bottom.%]="chartSignedStackBottom(row.centerMainFuel, hourlyAxes['mainFuel'], row.portMainFuel, row.starboardMainFuel)"
+                              [style.height.%]="chartSignedBarHeight(row.centerMainFuel, hourlyAxes['mainFuel'])"></i>
+                          </div>
+                          <ng-template #positiveMainFuelStack><div class="stack-bar">
                             <i class="segment port"
                               [style.height.%]="hourlyBarPercent(row.portMainFuel, hourlyAxes['mainFuel'].max)"></i>
                             <i class="segment starboard"
                               [style.height.%]="hourlyBarPercent(row.starboardMainFuel, hourlyAxes['mainFuel'].max)"></i>
                             <i *ngIf="dailyHasCenterMainEngine" class="segment center"
                               [style.height.%]="hourlyBarPercent(row.centerMainFuel, hourlyAxes['mainFuel'].max)"></i>
-                          </div><small>{{ row.hour }}</small>
+                          </div></ng-template><small>{{ row.hour }}</small>
                         </div>
                       </div>
                       <svg class="hourly-engineering-overlay hourly-reference-overlay"
                         [attr.viewBox]="'0 0 ' + hourlyComboViewBoxWidth + ' 100'" preserveAspectRatio="none" aria-hidden="true">
                         <line class="reference-line reference-line--max" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['mainFuel']?.max, hourlyAxes['mainFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['mainFuel']?.max, hourlyAxes['mainFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['mainFuel']?.max, hourlyAxes['mainFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['mainFuel']?.max, hourlyAxes['mainFuel'])"></line>
                         <line class="reference-line reference-line--avg" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['mainFuel']?.avg, hourlyAxes['mainFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['mainFuel']?.avg, hourlyAxes['mainFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['mainFuel']?.avg, hourlyAxes['mainFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['mainFuel']?.avg, hourlyAxes['mainFuel'])"></line>
                         <line class="reference-line reference-line--min" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['mainFuel']?.min, hourlyAxes['mainFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['mainFuel']?.min, hourlyAxes['mainFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['mainFuel']?.min, hourlyAxes['mainFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['mainFuel']?.min, hourlyAxes['mainFuel'])"></line>
                       </svg>
                       <div class="daily-chart-x-title">{{ chartTimeUnit }}</div>
                     </div>
                   </div>
                   <div class="daily-chart-legend daily-chart-legend--engineering-lines"><span class="port">PM..F.</span><span class="starboard">SM..F.</span><span *ngIf="dailyHasCenterMainEngine"
                       class="center">CM..F.</span><span class="ref-max">MAX {{ formatDailyValue(hourlyReferenceStats['mainFuel']?.max, 1) }} L</span><span class="ref-avg">AVG {{ formatDailyValue(hourlyReferenceStats['mainFuel']?.avg, 1) }} L</span><span class="ref-min">MIN {{ formatDailyValue(hourlyReferenceStats['mainFuel']?.min, 1) }} L</span></div>
-                  <p class="hourly-table-hint"><i class="fa fa-arrows-h" aria-hidden="true"></i> Swipe chart or table sideways — {{ monthlyDaySeriesActive ? 'days' : 'hours' }} stay aligned</p>
+
                   <div class="report-book-table-wrap hourly-table-wrap">
                     <table class="report-book-table hourly-matrix">
                       <colgroup>
@@ -1100,32 +1098,41 @@
                         <div class="single-column chart-hover-source"
                           *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow"
                           [class.is-future]="!row.active" (mouseenter)="showMachineryFuelTooltip($event, row, machinery)"
-                          (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()"><i
-                            [style.height.%]="hourlyBarPercent($any(row)[machinery.fuel], hourlyAxes[machinery.fuel].max)"></i><small>{{
+                          (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()"><div *ngIf="chartHasNegative(hourlyAxes[machinery.fuel]); else positiveMachineryfuelBar" class="signed-bar-plot"
+                            [style.--chart-zero.%]="chartZeroPercent(hourlyAxes[machinery.fuel])">
+                            <i [class.is-negative]="$any(row)[machinery.fuel] != null && $any(row)[machinery.fuel] < 0"
+                              [style.bottom.%]="chartSignedBarBottom($any(row)[machinery.fuel], hourlyAxes[machinery.fuel])"
+                              [style.height.%]="chartSignedBarHeight($any(row)[machinery.fuel], hourlyAxes[machinery.fuel])"></i>
+                          </div>
+                          <ng-template #positiveMachineryfuelBar><i
+                            [style.height.%]="hourlyBarPercent($any(row)[machinery.fuel], hourlyAxes[machinery.fuel].max)"></i></ng-template><small>{{
                             row.hour }}</small></div>
                       </div>
                       <svg class="hourly-engineering-overlay machinery-line-overlay"
                         [attr.viewBox]="'0 0 ' + hourlyComboViewBoxWidth + ' 100'" preserveAspectRatio="none" aria-hidden="true">
                         <line *ngIf="!usesNumberedAuxiliaryReport" class="reference-line reference-line--max" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats[machinery.fuel]?.max, hourlyAxes[machinery.fuel].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats[machinery.fuel]?.max, hourlyAxes[machinery.fuel].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats[machinery.fuel]?.max, hourlyAxes[machinery.fuel])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats[machinery.fuel]?.max, hourlyAxes[machinery.fuel])"></line>
                         <line *ngIf="!usesNumberedAuxiliaryReport" class="reference-line reference-line--avg" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats[machinery.fuel]?.avg, hourlyAxes[machinery.fuel].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats[machinery.fuel]?.avg, hourlyAxes[machinery.fuel].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats[machinery.fuel]?.avg, hourlyAxes[machinery.fuel])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats[machinery.fuel]?.avg, hourlyAxes[machinery.fuel])"></line>
                         <line *ngIf="!usesNumberedAuxiliaryReport" class="reference-line reference-line--min" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats[machinery.fuel]?.min, hourlyAxes[machinery.fuel].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats[machinery.fuel]?.min, hourlyAxes[machinery.fuel].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats[machinery.fuel]?.min, hourlyAxes[machinery.fuel])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats[machinery.fuel]?.min, hourlyAxes[machinery.fuel])"></line>
                         <polyline class="engineering-line engineering-line--me-run" [attr.points]="machineryLinePolylines[machinery.key]?.meRun"></polyline>
-                        <polyline *ngIf="!usesNumberedAuxiliaryReport" class="engineering-line engineering-line--shaft-run" [attr.points]="machineryLinePolylines[machinery.key]?.shaftRun"></polyline>
-                        <polyline *ngIf="!usesNumberedAuxiliaryReport" class="engineering-line engineering-line--shaft-rpm" [attr.points]="machineryLinePolylines[machinery.key]?.shaftRpm"></polyline>
+                        <polyline *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed" class="engineering-line engineering-line--shaft-run" [attr.points]="machineryLinePolylines[machinery.key]?.shaftRun"></polyline>
+                        <polyline *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed" class="engineering-line engineering-line--shaft-rpm" [attr.points]="machineryLinePolylines[machinery.key]?.shaftRpm"></polyline>
+                        <polyline *ngIf="showMvGemiaMonthlyEngineSpeed" class="engineering-line engineering-line--me-rpm" [attr.points]="machineryLinePolylines[machinery.key]?.meRpm"></polyline>
                         <polyline *ngIf="hasEngineLoadReport && machinery.engineLoad" class="engineering-line engineering-line--engine-load" [attr.points]="machineryLinePolylines[machinery.key]?.engineLoad"></polyline>
                         <ng-container *ngFor="let row of dailyVisibleHourlyRows; let pointIndex = index; trackBy: trackByHourlyRow">
                           <circle class="engineering-marker engineering-marker--me-run" [attr.cx]="pointIndex * 100 + 50"
                             [attr.cy]="100 - hourlyBarPercent($any(row)[machinery.meRun], machineryLineMaxima[machinery.key]?.meRun || 1)" r="1.5"></circle>
-                          <circle *ngIf="!usesNumberedAuxiliaryReport" class="engineering-marker engineering-marker--shaft-run" [attr.cx]="pointIndex * 100 + 50"
+                          <circle *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed" class="engineering-marker engineering-marker--shaft-run" [attr.cx]="pointIndex * 100 + 50"
                             [attr.cy]="100 - hourlyBarPercent($any(row)[machinery.shaftRun], machineryLineMaxima[machinery.key]?.shaftRun || 1)" r="1.5"></circle>
-                          <circle *ngIf="!usesNumberedAuxiliaryReport" class="engineering-marker engineering-marker--shaft-rpm" [attr.cx]="pointIndex * 100 + 50"
+                          <circle *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed" class="engineering-marker engineering-marker--shaft-rpm" [attr.cx]="pointIndex * 100 + 50"
                             [attr.cy]="100 - hourlyBarPercent($any(row)[machinery.shaftRpm], machineryLineMaxima[machinery.key]?.shaftRpm || 1)" r="1.5"></circle>
+                          <circle *ngIf="showMvGemiaMonthlyEngineSpeed && row.active && $any(row)[machineryMainEngineSpeedField(machinery)] != null" class="engineering-marker engineering-marker--me-rpm" [attr.cx]="pointIndex * 100 + 50"
+                            [attr.cy]="100 - hourlyBarPercent($any(row)[machineryMainEngineSpeedField(machinery)], machineryLineMaxima[machinery.key]?.meRpm || 1)" r="1.5"></circle>
                           <circle *ngIf="hasEngineLoadReport && machinery.engineLoad" class="engineering-marker engineering-marker--engine-load" [attr.cx]="pointIndex * 100 + 50"
                             [attr.cy]="100 - hourlyBarPercent($any(row)[machinery.engineLoad], machineryLineMaxima[machinery.key]?.engineLoad || 100)" r="1.5"></circle>
                         </ng-container>
@@ -1134,16 +1141,17 @@
                     </div>
                   </div>
                   <div class="daily-chart-legend daily-chart-legend--machinery">
-                    <span *ngIf="!usesNumberedAuxiliaryReport" class="fuel"><b>{{ machinery.codeFuel }}</b> Fuel · BAR · 0–{{ formatChartAxisValue(hourlyAxes[machinery.fuel].max) }} L</span>
+                    <span *ngIf="!usesNumberedAuxiliaryReport" class="fuel"><b>{{ machinery.codeFuel }}</b> Fuel · BAR · {{ chartAxisRange(hourlyAxes[machinery.fuel], 'L') }}</span>
                     <span class="me-run"><b>{{ machinery.codeMe }}</b> M/E running · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.meRun || 1) }} h</span>
-                    <span *ngIf="!usesNumberedAuxiliaryReport" class="shaft-run"><b>{{ machinery.codeShaftRun }}</b> Shaft running · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.shaftRun || 1) }} h</span>
-                    <span *ngIf="!usesNumberedAuxiliaryReport" class="shaft-rpm"><b>{{ machinery.codeShaftRpm }}</b> Shaft RPM · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.shaftRpm || 1) }} RPM</span>
+                    <span *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed" class="shaft-run"><b>{{ machinery.codeShaftRun }}</b> Shaft running · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.shaftRun || 1) }} h</span>
+                    <span *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed" class="shaft-rpm"><b>{{ machinery.codeShaftRpm }}</b> Shaft RPM · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.shaftRpm || 1) }} RPM</span>
+                    <span *ngIf="showMvGemiaMonthlyEngineSpeed" class="me-rpm"><b>{{ machineryMainEngineSpeedCode(machinery) }}</b> M/E speed · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.meRpm || 1) }} RPM</span>
                     <span *ngIf="hasEngineLoadReport && machinery.engineLoad && machinery.codeEngineLoad" class="engine-load"><b>{{ machinery.codeEngineLoad }}</b> M/E load · LINE · 0–{{ formatChartAxisValue(machineryLineMaxima[machinery.key]?.engineLoad || 100) }}%</span>
                     <span *ngIf="!usesNumberedAuxiliaryReport" class="ref-max">MAX {{ formatDailyValue(hourlyReferenceStats[machinery.fuel]?.max, 1) }} L</span>
                     <span *ngIf="!usesNumberedAuxiliaryReport" class="ref-avg">AVG {{ formatDailyValue(hourlyReferenceStats[machinery.fuel]?.avg, 1) }} L</span>
                     <span *ngIf="!usesNumberedAuxiliaryReport" class="ref-min">MIN {{ formatDailyValue(hourlyReferenceStats[machinery.fuel]?.min, 1) }} L</span>
                   </div>
-                  <p class="hourly-table-hint"><i class="fa fa-arrows-h" aria-hidden="true"></i> Swipe chart or table sideways — {{ monthlyDaySeriesActive ? 'days' : 'hours' }} stay aligned</p>
+
                   <div class="report-book-table-wrap hourly-table-wrap">
                     <table class="report-book-table hourly-matrix">
                       <colgroup>
@@ -1167,15 +1175,20 @@
                           <td *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow">{{ row.active ?
                             formatDailyValue($any(row)[machinery.meRun], 1) : '—' }}</td>
                         </tr>
-                        <tr *ngIf="!usesNumberedAuxiliaryReport">
+                        <tr *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed">
                           <th>{{ machinery.codeShaftRun }}</th>
                           <td *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow">{{ row.active ?
                             formatDailyValue($any(row)[machinery.shaftRun], 1) : '—' }}</td>
                         </tr>
-                        <tr *ngIf="!usesNumberedAuxiliaryReport">
+                        <tr *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed">
                           <th>{{ machinery.codeShaftRpm }}</th>
                           <td *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow">{{ row.active ?
                             formatDailyValue($any(row)[machinery.shaftRpm], 1) : '—' }}</td>
+                        </tr>
+                        <tr *ngIf="showMvGemiaMonthlyEngineSpeed">
+                          <th>{{ machineryMainEngineSpeedCode(machinery) }}</th>
+                          <td *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow">{{ row.active ?
+                            formatDailyValue($any(row)[machineryMainEngineSpeedField(machinery)], 1) : '—' }}</td>
                         </tr>
                         <tr *ngIf="hasEngineLoadReport && machinery.engineLoad && machinery.codeEngineLoad">
                           <th>{{ machinery.codeEngineLoad }}</th>
@@ -1190,8 +1203,9 @@
                     <div class="report-abbreviation-note__items">
                       <span *ngIf="!usesNumberedAuxiliaryReport"><b>{{ machinery.codeFuel }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} M/E Total Fuel Used (L)</em></span>
                       <span><b>{{ machinery.codeMe }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} M/E Running Hours (Hrs)</em></span>
-                      <span *ngIf="!usesNumberedAuxiliaryReport"><b>{{ machinery.codeShaftRun }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} Shaft Running Hours (Hrs)</em></span>
-                      <span *ngIf="!usesNumberedAuxiliaryReport"><b>{{ machinery.codeShaftRpm }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} Shaft Engine Speed (RPM)</em></span>
+                      <span *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed"><b>{{ machinery.codeShaftRun }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} Shaft Running Hours (Hrs)</em></span>
+                      <span *ngIf="!usesNumberedAuxiliaryReport && !showMvGemiaMonthlyEngineSpeed"><b>{{ machinery.codeShaftRpm }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} Shaft Engine Speed (RPM)</em></span>
+                      <span *ngIf="showMvGemiaMonthlyEngineSpeed"><b>{{ machineryMainEngineSpeedCode(machinery) }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} M/E Engine Speed (RPM)</em></span>
                       <span *ngIf="hasEngineLoadReport && machinery.codeEngineLoad"><b>{{ machinery.codeEngineLoad }}</b><em>{{ machinery.key === 'port' ? 'Port' : machinery.key === 'starboard' ? 'Stbd' : 'Center' }} M/E Engine Load (%)</em></span>
                     </div>
                   </div>
@@ -1221,28 +1235,43 @@
                           *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow"
                           [class.is-future]="!row.active" (mouseenter)="showAuxFuelTooltip($event, row)"
                           (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()">
-                          <div class="stack-bar"><i class="segment port"
+                          <div *ngIf="chartHasNegative(hourlyAxes['auxFuel']); else positiveAuxFuelStack" class="signed-bar-plot signed-bar-plot--stack"
+                            [style.--chart-zero.%]="chartZeroPercent(hourlyAxes['auxFuel'])">
+                            <i class="segment port" [class.is-negative]="row.portAuxFuel != null && row.portAuxFuel < 0"
+                              [style.bottom.%]="chartSignedBarBottom(row.portAuxFuel, hourlyAxes['auxFuel'])"
+                              [style.height.%]="chartSignedBarHeight(row.portAuxFuel, hourlyAxes['auxFuel'])"></i>
+                            <i *ngIf="dailyHasCenterAuxiliary" class="segment center" [class.is-negative]="$any(row).centerAuxFuel != null && $any(row).centerAuxFuel < 0"
+                              [style.bottom.%]="chartSignedStackBottom($any(row).centerAuxFuel, hourlyAxes['auxFuel'], row.portAuxFuel)"
+                              [style.height.%]="chartSignedBarHeight($any(row).centerAuxFuel, hourlyAxes['auxFuel'])"></i>
+                            <i class="segment starboard" [class.is-negative]="row.starboardAuxFuel != null && row.starboardAuxFuel < 0"
+                              [style.bottom.%]="chartSignedStackBottom(row.starboardAuxFuel, hourlyAxes['auxFuel'], row.portAuxFuel, $any(row).centerAuxFuel)"
+                              [style.height.%]="chartSignedBarHeight(row.starboardAuxFuel, hourlyAxes['auxFuel'])"></i>
+                            <i *ngIf="dailyHasFourthAuxiliary" class="segment fourth" [class.is-negative]="$any(row).fourthAuxFuel != null && $any(row).fourthAuxFuel < 0"
+                              [style.bottom.%]="chartSignedStackBottom($any(row).fourthAuxFuel, hourlyAxes['auxFuel'], row.portAuxFuel, $any(row).centerAuxFuel, row.starboardAuxFuel)"
+                              [style.height.%]="chartSignedBarHeight($any(row).fourthAuxFuel, hourlyAxes['auxFuel'])"></i>
+                          </div>
+                          <ng-template #positiveAuxFuelStack><div class="stack-bar"><i class="segment port"
                               [style.height.%]="hourlyBarPercent(row.portAuxFuel, hourlyAxes['auxFuel'].max)"></i><i
                               *ngIf="dailyHasCenterAuxiliary" class="segment center"
                               [style.height.%]="hourlyBarPercent($any(row).centerAuxFuel, hourlyAxes['auxFuel'].max)"></i><i
                               class="segment starboard"
                               [style.height.%]="hourlyBarPercent(row.starboardAuxFuel, hourlyAxes['auxFuel'].max)"></i><i
                               *ngIf="dailyHasFourthAuxiliary" class="segment fourth"
-                              [style.height.%]="hourlyBarPercent($any(row).fourthAuxFuel, hourlyAxes['auxFuel'].max)"></i></div><small>{{
+                              [style.height.%]="hourlyBarPercent($any(row).fourthAuxFuel, hourlyAxes['auxFuel'].max)"></i></div></ng-template><small>{{
                             row.hour }}</small>
                         </div>
                       </div>
                       <svg class="hourly-engineering-overlay hourly-reference-overlay"
                         [attr.viewBox]="'0 0 ' + hourlyComboViewBoxWidth + ' 100'" preserveAspectRatio="none" aria-hidden="true">
                         <line class="reference-line reference-line--max" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['auxFuel']?.max, hourlyAxes['auxFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['auxFuel']?.max, hourlyAxes['auxFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['auxFuel']?.max, hourlyAxes['auxFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['auxFuel']?.max, hourlyAxes['auxFuel'])"></line>
                         <line class="reference-line reference-line--avg" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['auxFuel']?.avg, hourlyAxes['auxFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['auxFuel']?.avg, hourlyAxes['auxFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['auxFuel']?.avg, hourlyAxes['auxFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['auxFuel']?.avg, hourlyAxes['auxFuel'])"></line>
                         <line class="reference-line reference-line--min" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['auxFuel']?.min, hourlyAxes['auxFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['auxFuel']?.min, hourlyAxes['auxFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['auxFuel']?.min, hourlyAxes['auxFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['auxFuel']?.min, hourlyAxes['auxFuel'])"></line>
                       </svg>
                       <div class="daily-chart-x-title">{{ chartTimeUnit }}</div>
                     </div>
@@ -1252,7 +1281,7 @@
                     <span class="ref-avg">AVG {{ formatDailyValue(hourlyReferenceStats['auxFuel']?.avg, 1) }} L</span>
                     <span class="ref-min">MIN {{ formatDailyValue(hourlyReferenceStats['auxFuel']?.min, 1) }} L</span>
                   </div>
-                  <p class="hourly-table-hint"><i class="fa fa-arrows-h" aria-hidden="true"></i> Swipe chart or table sideways — {{ monthlyDaySeriesActive ? 'days' : 'hours' }} stay aligned</p>
+
                   <div class="report-book-table-wrap hourly-table-wrap">
                     <table class="report-book-table hourly-matrix">
                       <colgroup>
@@ -1328,21 +1357,27 @@
                         <div class="single-column chart-hover-source"
                           *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow"
                           [class.is-future]="!row.active" (mouseenter)="showAuxiliaryFuelTooltip($event, row, auxiliary)"
-                          (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()"><i
-                            [style.height.%]="hourlyBarPercent($any(row)[auxiliary.fuel], hourlyAxes[auxiliary.fuel].max)"></i><small>{{
+                          (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()"><div *ngIf="chartHasNegative(hourlyAxes[auxiliary.fuel]); else positiveAuxiliaryfuelBar" class="signed-bar-plot"
+                            [style.--chart-zero.%]="chartZeroPercent(hourlyAxes[auxiliary.fuel])">
+                            <i [class.is-negative]="$any(row)[auxiliary.fuel] != null && $any(row)[auxiliary.fuel] < 0"
+                              [style.bottom.%]="chartSignedBarBottom($any(row)[auxiliary.fuel], hourlyAxes[auxiliary.fuel])"
+                              [style.height.%]="chartSignedBarHeight($any(row)[auxiliary.fuel], hourlyAxes[auxiliary.fuel])"></i>
+                          </div>
+                          <ng-template #positiveAuxiliaryfuelBar><i
+                            [style.height.%]="hourlyBarPercent($any(row)[auxiliary.fuel], hourlyAxes[auxiliary.fuel].max)"></i></ng-template><small>{{
                             row.hour }}</small></div>
                       </div>
                       <svg class="hourly-engineering-overlay auxiliary-line-overlay"
                         [attr.viewBox]="'0 0 ' + hourlyComboViewBoxWidth + ' 100'" preserveAspectRatio="none" aria-hidden="true">
                         <line class="reference-line reference-line--max" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats[auxiliary.fuel]?.max, hourlyAxes[auxiliary.fuel].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats[auxiliary.fuel]?.max, hourlyAxes[auxiliary.fuel].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats[auxiliary.fuel]?.max, hourlyAxes[auxiliary.fuel])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats[auxiliary.fuel]?.max, hourlyAxes[auxiliary.fuel])"></line>
                         <line class="reference-line reference-line--avg" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats[auxiliary.fuel]?.avg, hourlyAxes[auxiliary.fuel].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats[auxiliary.fuel]?.avg, hourlyAxes[auxiliary.fuel].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats[auxiliary.fuel]?.avg, hourlyAxes[auxiliary.fuel])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats[auxiliary.fuel]?.avg, hourlyAxes[auxiliary.fuel])"></line>
                         <line class="reference-line reference-line--min" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats[auxiliary.fuel]?.min, hourlyAxes[auxiliary.fuel].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats[auxiliary.fuel]?.min, hourlyAxes[auxiliary.fuel].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats[auxiliary.fuel]?.min, hourlyAxes[auxiliary.fuel])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats[auxiliary.fuel]?.min, hourlyAxes[auxiliary.fuel])"></line>
                         <polyline class="engineering-line engineering-line--aux-run" [attr.points]="auxiliaryRunPolylines[auxiliary.key]"></polyline>
                         <ng-container *ngFor="let row of dailyVisibleHourlyRows; let pointIndex = index; trackBy: trackByHourlyRow">
                           <circle class="engineering-marker engineering-marker--aux-run" [attr.cx]="pointIndex * 100 + 50"
@@ -1353,13 +1388,13 @@
                     </div>
                   </div>
                   <div class="daily-chart-legend daily-chart-legend--auxiliary">
-                    <span class="fuel"><b>{{ auxiliaryFuelCode(auxiliary) }}</b> Fuel · BAR · 0–{{ formatChartAxisValue(hourlyAxes[auxiliary.fuel].max) }} L</span>
+                    <span class="fuel"><b>{{ auxiliaryFuelCode(auxiliary) }}</b> Fuel · BAR · {{ chartAxisRange(hourlyAxes[auxiliary.fuel], 'L') }}</span>
                     <span class="aux-run"><b>{{ auxiliaryRunCode(auxiliary) }}</b> Running hours · LINE · 0–{{ formatChartAxisValue(auxiliaryRunMaxima[auxiliary.key] || 1) }} h</span>
                     <span class="ref-max">MAX {{ formatDailyValue(hourlyReferenceStats[auxiliary.fuel]?.max, 1) }} L</span>
                     <span class="ref-avg">AVG {{ formatDailyValue(hourlyReferenceStats[auxiliary.fuel]?.avg, 1) }} L</span>
                     <span class="ref-min">MIN {{ formatDailyValue(hourlyReferenceStats[auxiliary.fuel]?.min, 1) }} L</span>
                   </div>
-                  <p class="hourly-table-hint"><i class="fa fa-arrows-h" aria-hidden="true"></i> Swipe chart or table sideways — {{ monthlyDaySeriesActive ? 'days' : 'hours' }} stay aligned</p>
+
                   <div class="report-book-table-wrap hourly-table-wrap">
                     <table class="report-book-table hourly-matrix">
                       <colgroup>
@@ -1415,21 +1450,27 @@
                         <div class="single-column chart-hover-source"
                           *ngFor="let row of dailyVisibleHourlyRows; trackBy: trackByHourlyRow"
                           [class.is-future]="!row.active" (mouseenter)="showTotalFuelTooltip($event, row)"
-                          (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()"><i
-                            [style.height.%]="hourlyBarPercent(row.totalFuel, hourlyAxes['totalFuel'].max)"></i><small>{{ row.hour
+                          (mousemove)="moveChartTooltip($event)" (mouseleave)="hideChartTooltip()"><div *ngIf="chartHasNegative(hourlyAxes['totalFuel']); else positiveTotalfuelBar" class="signed-bar-plot"
+                            [style.--chart-zero.%]="chartZeroPercent(hourlyAxes['totalFuel'])">
+                            <i [class.is-negative]="row.totalFuel != null && row.totalFuel < 0"
+                              [style.bottom.%]="chartSignedBarBottom(row.totalFuel, hourlyAxes['totalFuel'])"
+                              [style.height.%]="chartSignedBarHeight(row.totalFuel, hourlyAxes['totalFuel'])"></i>
+                          </div>
+                          <ng-template #positiveTotalfuelBar><i
+                            [style.height.%]="hourlyBarPercent(row.totalFuel, hourlyAxes['totalFuel'].max)"></i></ng-template><small>{{ row.hour
                             }}</small></div>
                       </div>
                       <svg class="hourly-engineering-overlay hourly-reference-overlay"
                         [attr.viewBox]="'0 0 ' + hourlyComboViewBoxWidth + ' 100'" preserveAspectRatio="none" aria-hidden="true">
                         <line class="reference-line reference-line--max" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['totalFuel']?.max, hourlyAxes['totalFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['totalFuel']?.max, hourlyAxes['totalFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['totalFuel']?.max, hourlyAxes['totalFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['totalFuel']?.max, hourlyAxes['totalFuel'])"></line>
                         <line class="reference-line reference-line--avg" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['totalFuel']?.avg, hourlyAxes['totalFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['totalFuel']?.avg, hourlyAxes['totalFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['totalFuel']?.avg, hourlyAxes['totalFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['totalFuel']?.avg, hourlyAxes['totalFuel'])"></line>
                         <line class="reference-line reference-line--min" x1="0" [attr.x2]="hourlyComboViewBoxWidth"
-                          [attr.y1]="100 - hourlyBarPercent(hourlyReferenceStats['totalFuel']?.min, hourlyAxes['totalFuel'].max)"
-                          [attr.y2]="100 - hourlyBarPercent(hourlyReferenceStats['totalFuel']?.min, hourlyAxes['totalFuel'].max)"></line>
+                          [attr.y1]="chartReferenceY(hourlyReferenceStats['totalFuel']?.min, hourlyAxes['totalFuel'])"
+                          [attr.y2]="chartReferenceY(hourlyReferenceStats['totalFuel']?.min, hourlyAxes['totalFuel'])"></line>
                       </svg>
                       <div class="daily-chart-x-title">{{ chartTimeUnit }}</div>
                     </div>
@@ -1439,7 +1480,7 @@
                     <span class="ref-avg">AVG {{ formatDailyValue(hourlyReferenceStats['totalFuel']?.avg, 1) }} L</span>
                     <span class="ref-min">MIN {{ formatDailyValue(hourlyReferenceStats['totalFuel']?.min, 1) }} L</span>
                   </div>
-                  <p class="hourly-table-hint"><i class="fa fa-arrows-h" aria-hidden="true"></i> Swipe chart or table sideways — {{ monthlyDaySeriesActive ? 'days' : 'hours' }} stay aligned</p>
+
                   <div class="report-book-table-wrap hourly-table-wrap">
                     <table class="report-book-table hourly-matrix">
                       <colgroup>
@@ -1471,10 +1512,11 @@
               </div>
             </article>
           </ng-container>
+          </ng-container>
         </section>
+      </ng-template>
 
-
-      <div class="report-chart-tooltip" *ngIf="chartTooltipVisible"
+      <div class="report-chart-tooltip" *ngIf="!reportPeriodBlocked && chartTooltipVisible"
         [style.left.px]="chartTooltipX" [style.top.px]="chartTooltipY" role="tooltip">
         <strong>{{ chartTooltipTitle }}</strong>
         <span *ngFor="let line of chartTooltipLines">{{ line }}</span>
@@ -1487,8 +1529,8 @@
           aria-label="Official completed report period selector">
           <div class="historical-ui-toolbar__intro">
             <span>ORIGINAL PDF REPORT</span>
-            <strong>Completed official report</strong>
-            <small>Select a completed report period and load the matching PDF archive.</small>
+            <strong>Official report</strong>
+            
           </div>
 
           <div class="historical-ui-fields" [class.historical-ui-fields--monthly]="selectedReportType === 'm'">
@@ -1529,7 +1571,7 @@
           <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
           <div>
             <strong>Future report period blocked</strong>
-            <span>Select a completed date. Fleet Visual will not send an invalid request to the report server.</span>
+            <span>Select a completed date.</span>
           </div>
           <button type="button" (click)="useLatestCompletedPeriod()">Use latest completed</button>
         </section>
@@ -1539,6 +1581,10 @@
             (dismissed)="clearError()"></app-report-message-alert>
         </section>
 
+        <ng-container *ngIf="reportPeriodBlocked; else eligibleOfficialReport">
+          <ng-container *ngTemplateOutlet="reportUnavailable"></ng-container>
+        </ng-container>
+        <ng-template #eligibleOfficialReport>
         <section class="official-pdf-card" [class.has-document]="hasPdf">
           <app-report-pdf-viewer [src]="pdfUrl" [fileName]="reportFileName" [zoom]="pdfZoom" [loading]="loading"
             [canLoad]="canLoadReport" [showLoadAction]="false" emptyTitle="Official PDF preview"
@@ -1547,6 +1593,7 @@
             (zoomOut)="zoomOut()" (resetZoom)="resetZoom()" (load)="loadReport()"
             (pdfError)="onPdfError($event)"></app-report-pdf-viewer>
         </section>
+        </ng-template>
       </section>
     </ng-container>
   </div>

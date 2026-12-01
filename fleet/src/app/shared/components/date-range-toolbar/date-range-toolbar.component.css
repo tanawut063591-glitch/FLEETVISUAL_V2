@@ -1,6 +1,7 @@
 :host {
-  display: inline-flex;
+  display: block;
   min-width: 0;
+  container: monitor-date-range / inline-size;
 }
 
 * {
@@ -8,8 +9,9 @@
 }
 
 .date-range-toolbar {
-  display: inline-grid;
-  grid-template-columns: minmax(176px, 1fr) auto minmax(176px, 1fr) minmax(118px, auto) auto;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(118px, auto) auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -20,7 +22,7 @@
 .range-apply {
   height: 42px;
   border: 1px solid var(--border-color);
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--card-bg);
   color: var(--primary-txt);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
@@ -29,17 +31,15 @@
 }
 
 .range-date {
-  min-width: 176px;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 11px;
+  gap: 0;
+  padding: 0 8px;
 }
 
 .range-date i {
-  flex: 0 0 auto;
-  color: var(--muted-txt);
-  font-size: 13px;
+  display: none; /* Native datetime input already includes its calendar control. */
 }
 
 .range-date input {
@@ -115,45 +115,14 @@
   opacity: 0.62;
 }
 
-@media (max-width: 1180px) {
-  .date-range-toolbar {
-    grid-template-columns: minmax(170px, 1fr) auto minmax(170px, 1fr) auto auto;
-  }
+@container monitor-date-range (max-width: 550px) {
+  .date-range-toolbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .range-preset { grid-column: 1 / 3; }
+  .range-apply { grid-column: 3; }
 }
 
-@media (max-width: 760px) {
-
-  :host,
-  .date-range-toolbar {
-    width: 100%;
-  }
-
-  .date-range-toolbar {
-    grid-template-columns: 1fr auto 1fr;
-  }
-
-  .range-preset {
-    grid-column: 1 / 3;
-  }
-
-  .range-apply {
-    grid-column: 3;
-  }
-}
-
-@media (max-width: 520px) {
-  .date-range-toolbar {
-    grid-template-columns: 1fr;
-  }
-
-  .range-date,
-  .range-preset,
-  .range-apply {
-    width: 100%;
-    grid-column: 1;
-  }
-
-  .range-separator {
-    display: none;
-  }
+@container monitor-date-range (max-width: 390px) {
+  .date-range-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .range-date, .range-preset, .range-apply { width: 100%; grid-column: 1; }
+  .range-separator { display: none; }
 }

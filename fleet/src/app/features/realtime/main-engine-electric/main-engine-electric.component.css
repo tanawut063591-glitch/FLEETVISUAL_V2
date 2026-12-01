@@ -118,7 +118,7 @@
     left: 90px;
     position: absolute;
     border: 2px solid #999999;
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
     z-index: 1;
     background-color: floralwhite;
     text-align: center;
@@ -133,7 +133,7 @@
     left: 68%;
     position: absolute;
     border: 2px solid #999999;
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
     z-index: 1;
     background-color: floralwhite;
     text-align: center;

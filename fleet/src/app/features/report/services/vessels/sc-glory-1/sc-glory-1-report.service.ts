@@ -1,3 +1,4 @@
+import { historianMinuteCoverage, parseHistorianNumber, hasHistorianPeriodSamples, observedMonthlyReports } from '../../common/historian-coverage';
 import { buildMonthlyDailySlots } from '../../common/monthly-day-slots';
 import { Injectable } from '@angular/core';
 import { Observable, forkJoin, from, of, throwError } from 'rxjs';
@@ -126,6 +127,7 @@ export interface ScGlory1SpeedPoint {
 }
 
 export interface ScGlory1DailyUiReport {
+  hasHistorianSamples?: boolean;
   periodStart: Date;
   periodEnd: Date;
   loadedAt: Date;
@@ -588,18 +590,20 @@ export class ScGlory1ReportService implements VesselReportAdapter {
     }
 
     // สูตร: เวลารวม (hr) = (เวลาสิ้นสุด - เวลาเริ่ม + 1 นาที) / 3,600,000
+    const calendarReports = reports;
+    if (periodKind === 'month') reports = observedMonthlyReports(calendarReports);
     const totalElapsedHours = Math.max(
       MINUTE_MS / 3_600_000,
       (periodEnd.getTime() - periodStart.getTime() + MINUTE_MS) / 3_600_000,
     );
-    const weightedCoverageMinutes = reports.reduce((sum, report) => {
+    const weightedCoverageMinutes = calendarReports.reduce((sum, report) => {
       const minutes = Math.max(
         1,
         Math.floor((report.periodEnd.getTime() - report.periodStart.getTime()) / MINUTE_MS) + 1,
       );
       return sum + minutes * Math.max(0, Math.min(100, report.coveragePercent));
     }, 0);
-    const totalMinutes = reports.reduce(
+    const totalMinutes = calendarReports.reduce(
       (sum, report) =>
         sum +
         Math.max(
@@ -772,7 +776,7 @@ export class ScGlory1ReportService implements VesselReportAdapter {
     // A one-day UI report must preserve the already verified daily values exactly.
     // Re-aggregating the same row can introduce small percentage/LPH rounding drift.
     const pdfParityModeSummary =
-      reports.length === 1
+      calendarReports.length === 1
         ? reports[0].modeSummary.map((row) => ({ ...row }))
         : modeSummary;
 
@@ -959,7 +963,7 @@ export class ScGlory1ReportService implements VesselReportAdapter {
 
     const allSpeedPoints = reports.flatMap((report) => report.speedSeries || []);
     const speedSeries = this.downsampleSpeedPoints(allSpeedPoints, 420);
-    const dailyTrend: ScGlory1DailyTrendRow[] = reports.map((report) => ({
+    const dailyTrend: ScGlory1DailyTrendRow[] = calendarReports.map((report) => ({
       date: new Date(report.periodStart),
       totalFuelUsed: report.totalFuelUsed,
       mainEngineFuelTotal: report.mainEngineFuelTotal,
@@ -971,7 +975,8 @@ export class ScGlory1ReportService implements VesselReportAdapter {
 
     return {
       periodKind,
-      dayCount: reports.length,
+      dayCount: calendarReports.length,
+      hasHistorianSamples: calendarReports.some(report => report.hasHistorianSamples === true),
       dailyTrend,
       periodStart: new Date(periodStart),
       periodEnd: new Date(periodEnd),
@@ -990,7 +995,7 @@ export class ScGlory1ReportService implements VesselReportAdapter {
       modeSummary: pdfParityModeSummary,
       passageSummary,
       tracking,
-      hourly: periodKind === 'month' ? buildMonthlyDailySlots(reports, periodStart) : hourly,
+      hourly: periodKind === 'month' ? buildMonthlyDailySlots(calendarReports, periodStart) : hourly,
       speedSeries,
     };
   }
@@ -1312,7 +1317,6 @@ export class ScGlory1ReportService implements VesselReportAdapter {
     const legacySaeFuel = this.buildLegacyFuelDeltaMap(legacySaeFuelInPoints, legacySaeFuelOutPoints, 300, 300);
 
     const passageMinuteKeys: number[] = [];
-    let gpsAvailableMinutes = 0;
 
     for (let bucket = minuteStart; bucket <= minuteEnd; bucket += MINUTE_MS) {
       const date = new Date(bucket);
@@ -1323,7 +1327,6 @@ export class ScGlory1ReportService implements VesselReportAdapter {
       const speed =
         speedValue !== undefined && Number.isFinite(speedValue) ? Math.max(0, speedValue) : null;
       if (speed !== null) {
-        gpsAvailableMinutes += 1;
         hourData.speedSum += speed;
         hourData.speedCount += 1;
       }
@@ -1558,19 +1561,13 @@ export class ScGlory1ReportService implements VesselReportAdapter {
       )
       .map(([, value]) => value);
 
-    const coverageAvailableMinutes = completedDaily
-      ? legacyGpsSpeedPoints.filter((point) => Number.isFinite(point.value)).length
-      : gpsAvailableMinutes;
-    const coverageMinuteCount = completedDaily ? 1441 : minuteCount;
 
     return {
       periodStart: new Date(minuteStart),
       periodEnd: new Date(minuteEnd),
       loadedAt: new Date(),
-      coveragePercent: Math.max(
-        0,
-        Math.min(100, (coverageAvailableMinutes / Math.max(1, coverageMinuteCount)) * 100),
-      ),
+      hasHistorianSamples: hasHistorianPeriodSamples(series, periodStart, periodEnd),
+      coveragePercent: historianMinuteCoverage(series.get(this.tagKey(TAGS.gpsSpeed)) || [], periodStart, periodEnd),
       averageSpeed: this.average(validSpeedValues),
       maximumSpeed: this.maximum(validSpeedValues),
       engineSummary,
@@ -2999,9 +2996,7 @@ export class ScGlory1ReportService implements VesselReportAdapter {
 
   // แปลงข้อมูลให้เป็น number ถ้าใช้ไม่ได้ให้คืน null
   private parseNumber(rawValue: unknown): number | null {
-    if (rawValue === null || rawValue === undefined || rawValue === '') return null;
-    const value = Number(String(rawValue).replace(/,/g, '').trim());
-    return Number.isFinite(value) ? value : null;
+    return parseHistorianNumber(rawValue);
   }
 
   // ตรวจว่า Profile/Alias/Prefix เป็นของ SC GLORY 1 หรือไม่

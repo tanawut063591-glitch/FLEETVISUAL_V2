@@ -63,9 +63,15 @@ export class ReportModeDetailCardComponent {
     // In archived PDF pages null is a genuine missing source measurement,
     // not a measured zero; maintain legacy daily formatting elsewhere.
     if ((value === null || value === undefined) && Array.isArray(this.detail?.officialMetrics)) return '—';
-    if (typeof value === 'number' && Number.isNaN(value)) return 'NaN';
+    if (typeof value === 'number' && Number.isNaN(value)) return this.generatorLayout ? '—' : 'NaN';
     if (value === Number.POSITIVE_INFINITY) return '∞';
     if (value === Number.NEGATIVE_INFINITY) return '-∞';
+    // A generator with no measured load / hours is not a zero-value engine.
+    // Keep the missing-data indication if this particular report mode has
+    // no valid source measurement; legitimate numeric zero is unaffected.
+    if (this.generatorLayout && (value === null || value === undefined || !Number.isFinite(Number(value)))) {
+      return '—';
+    }
     const parsed = value === null || value === undefined ? 0 : Number(value);
     const numeric = Number.isFinite(parsed) ? parsed : 0;
     return numeric.toLocaleString('en-US', {
@@ -100,13 +106,17 @@ export class ReportModeDetailCardComponent {
     return (shaftHours / engineHours) * 100;
   }
 
-  generatorUtilization(row: any): number {
-    // A genuine PDF NaN must stay NaN; never turn missing reference data into
-    // 0% by reading the absent monthly per-mode running hour as zero.
+  generatorUtilization(row: any): number | null {
+    // Use only an explicit utilization reading or a genuinely measured run hour.
+    // Do NOT coerce null to 0 (Number(null) === 0), and do not fabricate mode
+    // utilization from the entire month's hours. Source NaN renders as "—".
     if (typeof row?.utilizationPercent === 'number') return row.utilizationPercent;
-    const explicit = Number(row?.utilizationPercent);
-    if (Number.isFinite(explicit)) return explicit;
-    const hours = Number(row?.runningHours);
-    return Number.isFinite(hours) && hours > 0 ? (hours / 24) * 100 : 0;
+    if (row?.utilizationPercent !== null && row?.utilizationPercent !== undefined) {
+      const explicit = Number(row.utilizationPercent);
+      if (Number.isFinite(explicit)) return explicit;
+    }
+    if (row?.runningHours === null || row?.runningHours === undefined) return null;
+    const hours = Number(row.runningHours);
+    return Number.isFinite(hours) && hours >= 0 ? (hours / 24) * 100 : null;
   }
 }

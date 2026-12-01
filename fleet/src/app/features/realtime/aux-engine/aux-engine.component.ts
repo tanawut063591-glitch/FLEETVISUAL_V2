@@ -1,3 +1,4 @@
+import { EngineSectionId, getHorizontalTemplate } from '../config/engine-display.config';
 import {
   Component,
   Input,
@@ -28,6 +29,24 @@ type AuxEngineInput = RealtimeValue | number | string | null | undefined;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuxEngineComponent implements OnChanges {
+  /** Null keeps all existing legacy engine-card sections visible. */
+  @Input() enabledSections: readonly string[] | null = null;
+  @Input() rendererType = 'AE1';
+  @Input() hiddenParameters: readonly string[] | null = null;
+  /** Activated only for profile-managed cards; legacy numeric rendering remains unchanged. */
+  @Input() showMissingAsDash = false;
+
+  showSection(id: EngineSectionId): boolean {
+    if (this.enabledSections && !this.enabledSections.includes(id)) return false;
+    const section = getHorizontalTemplate(this.rendererType)?.sections.find((item) => item.id === id);
+    if (!section || section.parameters.length === 0) return true;
+    return section.parameters.some((parameter) => this.showParameter(parameter));
+  }
+
+  showParameter(key: string): boolean {
+    return !this.hiddenParameters || !this.hiddenParameters.includes(key);
+  }
+
   @Input() activeAlerts: readonly AlertRecord[] = [];
 
 
@@ -148,6 +167,8 @@ export class AuxEngineComponent implements OnChanges {
     digits: number = 2,
     fallback: string = '0.00'
   ): string {
+    if (this.showMissingAsDash && this.getValue(input).trim() === '') return '—';
+
     const value = Number(this.getValue(input));
 
     if (!Number.isFinite(value)) {
@@ -165,6 +186,8 @@ export class AuxEngineComponent implements OnChanges {
     digits: number = 2,
     fallback: string = '0.00'
   ): string {
+    if (this.showMissingAsDash && this.getValue(input).trim() === '') return '—';
+
     const value = Math.abs(Number(this.getValue(input)));
 
     if (!Number.isFinite(value)) {

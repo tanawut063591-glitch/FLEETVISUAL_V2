@@ -1,3 +1,4 @@
+import { getVesselImageSource, recoverVesselImage } from '../../../shared/utils/vessel-image.util';
 import {
   Component,
   OnInit,
@@ -217,7 +218,7 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
         key,
         name: normalized.name || '-',
         type: normalized.desc || normalized.prefix || 'AHTS',
-        image: normalized.img || this.resolveFallbackImage(normalized.name),
+        image: getVesselImageSource(normalized, normalized.img),
         coordinate: this.getCoordinate(normalized),
         status,
         statusClass: this.getStatusClass(status),
@@ -248,7 +249,10 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
 
   getStatus(vessel: any): string {
 
-    const timestampStatus = getVesselStatusFromTimestamp(vessel?.timestamp);
+    const rawTime = vessel?.timestamp;
+    const time = rawTime ? new Date(typeof rawTime === 'number' && rawTime < 10_000_000_000 ? rawTime * 1000 : rawTime).getTime() : NaN;
+    if (vessel?.metadataOnly && (!Number.isFinite(time) || time <= 0 || time > Date.now())) return 'No Data';
+    const timestampStatus = getVesselStatusFromTimestamp(rawTime);
     if (timestampStatus !== 'nodata') {
       return toVesselStatusLabel(timestampStatus);
     }
@@ -261,6 +265,7 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
     if (rawStatus.includes('offline')) return 'Offline';
     if (rawStatus.includes('idle')) return 'Idle';
     if (rawStatus.includes('online')) return 'Online';
+    if (vessel?.metadataOnly) return 'No Data';
     return 'Offline';
   }
 
@@ -268,6 +273,7 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
     if (status === 'Offline') {
       return 'offline';
     }
+    if (status === 'No Data') return 'nodata';
 
     if (status === 'Idle') {
       return 'idle';
@@ -376,12 +382,8 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
     return item?.key || index;
   }
 
-  onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-
-    if (img) {
-      img.src = 'assets/images/vessel/notfound.png';
-    }
+  onImageError(event: Event, vessel: any): void {
+    recoverVesselImage(event, vessel);
   }
 
   private syncActiveVessel(): void {
@@ -508,6 +510,10 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
           item?.timeStamp;
 
         if (timestamp) {
+          if (fvInfo.metadataOnly) {
+            const value = item?.value ?? item?.Value ?? item?.ivalue ?? item?.IValue;
+            if (value === undefined || value === null || String(value).trim() === '' || !Number.isFinite(Number(value))) continue;
+          }
           return timestamp;
         }
       }
@@ -523,6 +529,7 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
       '';
 
     return {
+      metadataOnly: fvInfo.metadataOnly === true,
       id: fvInfo.id || vessel.id,
       _id: fvInfo._id || vessel._id,
       name: vesselName,
@@ -538,14 +545,10 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
         vessel.prefix ||
         fvInfo.name ||
         vessel.name,
-      img: this.isMvGemiaVessel(vesselName, fvInfo.prefix, vessel.prefix)
-        ? 'assets/images/vessel/mv_gemia.jpg'
-        : fvInfo.img ||
-          fvInfo.image ||
-          vessel.img ||
-          vessel.image ||
-          vessel.imageUrl ||
-          this.resolveFallbackImage(vesselName),
+      img: getVesselImageSource(
+        { ...vessel, fvInfo, name: vesselName },
+        fvInfo.img || fvInfo.image || vessel.img || vessel.image || vessel.imageUrl,
+      ),
       lat:
         tagValue(['VES_GPS_LAT', 'GPS_LAT', 'LAT', 'lat', 'latitude']) ??
         fvInfo.lat ??
@@ -704,43 +707,5 @@ export class SidebarComponent implements OnInit, OnDestroy, OnChanges {
     return Number.isNaN(num) ? null : num;
   }
 
-  private isMvGemiaVessel(...values: unknown[]): boolean {
-    return values.some((value) =>
-      String(value ?? '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
-        .includes('mvgemia'),
-    );
-  }
 
-  private resolveFallbackImage(name: string): string {
-    const normalized = String(name || '').toLowerCase();
-
-    if (normalized.includes('intan')) {
-      return 'assets/images/vessel/bb_intan.jpg';
-    }
-
-    if (normalized.includes('lazurit')) {
-      return 'assets/images/vessel/bb_mulia.jpg';
-    }
-
-    if (normalized.includes('zamrud')) {
-      return 'assets/images/vessel/bb_zamrud.jpg';
-    }
-
-    if (normalized.includes('liberty')) {
-      return 'assets/images/vessel/bb_liberty209.jpg';
-    }
-
-
-    if (normalized.includes('gemia')) {
-      return 'assets/images/vessel/mv_gemia.jpg';
-    }
-
-    if (normalized.includes('bongkot')) {
-      return 'assets/images/vessel/sc_bongkot.jpg';
-    }
-
-    return 'assets/images/vessel/notfound.png';
-  }
 }

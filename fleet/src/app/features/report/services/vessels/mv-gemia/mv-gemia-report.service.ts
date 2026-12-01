@@ -1,3 +1,4 @@
+import { historianMinuteCoverage, parseHistorianNumber, hasHistorianPeriodSamples, observedMonthlyReports } from '../../common/historian-coverage';
 import { buildMonthlyDailySlots } from '../../common/monthly-day-slots';
 import { Injectable } from '@angular/core';
 import { Observable, from, of, throwError } from 'rxjs';
@@ -5,7 +6,7 @@ import { catchError, finalize, map, mergeMap, shareReplay, tap, toArray } from '
 
 import { NewHttpClientService } from '../../../../../shared/services/http-client1.service';
 import { resetReportCacheForAuthChange, setBoundedReportCache } from '../../common/report-cache.util';
-import { reportDayConcurrency, reportPeriodCacheTtlMs } from '../../common/report-load-policy';
+import { isRecoverableReportDayFailure, reportDayConcurrency, reportPeriodCacheTtlMs } from '../../common/report-load-policy';
 import {
   LiveReportProfileDocument,
   LiveReportSnapshot,
@@ -138,6 +139,8 @@ export interface MvGemiaSpeedPoint {
 }
 
 export interface MvGemiaDailyUiReport {
+  hasHistorianSamples?: boolean;
+  historianFailedDays?: number;
   periodStart: Date;
   periodEnd: Date;
   loadedAt: Date;
@@ -296,6 +299,13 @@ export class MvGemiaReportService implements VesselReportAdapter {
       info?.id,
       info?.Id,
     ];
+    // Some stored selections put the vessel name on the wrapper, while
+    // fvInfo contains telemetry metadata only. Never override a conflicting
+    // explicit nested identity with a wrapper alias.
+    if (!candidates.some(value => String(value ?? '').trim() && /[a-z]/i.test(String(value)))) {
+      candidates.push(vessel?.name, vessel?.Name, vessel?.vesselName, vessel?.VesselName,
+        vessel?.prefix, vessel?.Prefix);
+    }
 
     return candidates.some((value) => this.normalizeIdentity(value) === 'mvgemia');
   }
@@ -438,7 +448,9 @@ export class MvGemiaReportService implements VesselReportAdapter {
           if (this.detailedReportInFlight.get(key) !== request$) return;
           setBoundedReportCache(this.detailedReportCache, key, {
             value,
-            expiresAt: Date.now() + (completedDaily ? COMPLETED_REPORT_CACHE_TTL_MS : LIVE_REPORT_CACHE_TTL_MS),
+            expiresAt: Date.now() + (!value.hasHistorianSamples
+              ? Math.min(2 * 60_000, completedDaily ? COMPLETED_REPORT_CACHE_TTL_MS : LIVE_REPORT_CACHE_TTL_MS)
+              : completedDaily ? COMPLETED_REPORT_CACHE_TTL_MS : LIVE_REPORT_CACHE_TTL_MS),
           });
         }),
         catchError((error) => throwError(() => error)),
@@ -494,23 +506,42 @@ export class MvGemiaReportService implements VesselReportAdapter {
     // Keep each day intact: no aggregation or source mixing before it is complete.
     const request$ = from(chunks).pipe(
       mergeMap(
-        (chunk) => this.loadDetailedDailyReport(chunk.start, chunk.end, force),
+        (chunk) => this.loadDetailedDailyReport(chunk.start, chunk.end, force).pipe(
+          map(report => ({ report, failure: null as unknown })),
+          catchError((error: unknown) => {
+            if (periodKind !== 'month' || !isRecoverableReportDayFailure(error)) {
+              return throwError(() => error);
+            }
+            // A failed day is NOT a zero-fuel/standby day. Keep its calendar
+            // slot and coverage denominator; exclude it from measured totals.
+            const report = this.buildDetailedDailyReport([], chunk.start, chunk.end);
+            return of({ report, failure: error });
+          }),
+        ),
         reportDayConcurrency(chunks.length),
       ),
       toArray(),
-      map((reports) =>
-        this.aggregatePeriodReports(
-          [...reports].sort((a, b) => a.periodStart.getTime() - b.periodStart.getTime()),
-          start,
-          end,
-          periodKind,
-        ),
-      ),
+      map((results) => {
+        const failed = results.filter(item => item.failure !== null);
+        const reports = results.map(item => item.report);
+        // Do not convert a completely failed retrieval into a successful zero report.
+        if (failed.length && !reports.some(report => report.hasHistorianSamples === true)) {
+          throw failed[0].failure;
+        }
+        return {
+          ...this.aggregatePeriodReports(
+            [...reports].sort((a, b) => a.periodStart.getTime() - b.periodStart.getTime()),
+            start, end, periodKind,
+          ),
+          historianFailedDays: failed.length,
+        };
+      }),
       tap((value) => {
         if (this.periodReportInFlight.get(key) !== request$) return;
           setBoundedReportCache(this.periodReportCache, key, {
           value,
-          expiresAt: Date.now() + reportPeriodCacheTtlMs(start, end, periodKind),
+          expiresAt: Date.now() + (value.historianFailedDays || !value.hasHistorianSamples
+            ? 2 * 60_000 : reportPeriodCacheTtlMs(start, end, periodKind)),
         });
       }),
       finalize(() => {
@@ -576,18 +607,20 @@ export class MvGemiaReportService implements VesselReportAdapter {
       throw new Error('EMPTY_REPORT_PERIOD');
     }
 
+    const calendarReports = reports;
+    if (periodKind === 'month') reports = observedMonthlyReports(calendarReports);
     const totalElapsedHours = Math.max(
       MINUTE_MS / 3_600_000,
       (periodEnd.getTime() - periodStart.getTime() + MINUTE_MS) / 3_600_000,
     );
-    const weightedCoverageMinutes = reports.reduce((sum, report) => {
+    const weightedCoverageMinutes = calendarReports.reduce((sum, report) => {
       const minutes = Math.max(
         1,
         Math.floor((report.periodEnd.getTime() - report.periodStart.getTime()) / MINUTE_MS) + 1,
       );
       return sum + minutes * Math.max(0, Math.min(100, report.coveragePercent));
     }, 0);
-    const totalMinutes = reports.reduce(
+    const totalMinutes = calendarReports.reduce(
       (sum, report) =>
         sum +
         Math.max(
@@ -757,7 +790,7 @@ export class MvGemiaReportService implements VesselReportAdapter {
     // A one-day UI report must preserve the already verified daily values exactly.
     // Re-aggregating the same row can introduce small percentage/LPH rounding drift.
     const pdfParityModeSummary =
-      reports.length === 1
+      calendarReports.length === 1
         ? reports[0].modeSummary.map((row) => ({ ...row }))
         : modeSummary;
 
@@ -947,7 +980,7 @@ export class MvGemiaReportService implements VesselReportAdapter {
 
     const allSpeedPoints = reports.flatMap((report) => report.speedSeries || []);
     const speedSeries = this.downsampleSpeedPoints(allSpeedPoints, 420);
-    const dailyTrend: MvGemiaDailyTrendRow[] = reports.map((report) => ({
+    const dailyTrend: MvGemiaDailyTrendRow[] = calendarReports.map((report) => ({
       date: new Date(report.periodStart),
       totalFuelUsed: report.totalFuelUsed,
       mainEngineFuelTotal: report.mainEngineFuelTotal,
@@ -959,7 +992,8 @@ export class MvGemiaReportService implements VesselReportAdapter {
 
     return {
       periodKind,
-      dayCount: reports.length,
+      dayCount: calendarReports.length,
+      hasHistorianSamples: calendarReports.some(report => report.hasHistorianSamples === true),
       dailyTrend,
       periodStart: new Date(periodStart),
       periodEnd: new Date(periodEnd),
@@ -978,7 +1012,22 @@ export class MvGemiaReportService implements VesselReportAdapter {
       modeSummary: pdfParityModeSummary,
       passageSummary,
       tracking,
-      hourly: periodKind === 'month' ? buildMonthlyDailySlots(reports, periodStart) : hourly,
+      hourly: periodKind === 'month'
+        ? buildMonthlyDailySlots(calendarReports, periodStart).map((slot) => {
+            const daily = reports.find((report) =>
+              report.hasHistorianSamples !== false &&
+              report.periodStart.getFullYear() === periodStart.getFullYear() &&
+              report.periodStart.getMonth() === periodStart.getMonth() &&
+              report.periodStart.getDate() === slot.hour);
+            // Daily M/E speed is a mean RPM, not an additive counter. Use
+            // the day's own engine summary rather than summing 24 hourly means.
+            return {
+              ...slot,
+              portMainEngineRpm: daily?.engineSummary.find((engine) => engine.key === 'port')?.averageRpm ?? null,
+              starboardMainEngineRpm: daily?.engineSummary.find((engine) => engine.key === 'starboard')?.averageRpm ?? null,
+            };
+          })
+        : hourly,
       speedSeries,
     };
   }
@@ -1320,7 +1369,6 @@ export class MvGemiaReportService implements VesselReportAdapter {
     // of always showing an arbitrary Underway bucket.
     const modeMinuteKeys = new Map<string, number[]>();
     MV_GEMIA_REPORT_PROFILE.modes.forEach((mode) => modeMinuteKeys.set(mode.key, []));
-    let gpsAvailableMinutes = 0;
     let modeAvailableMinutes = 0;
 
     for (let bucket = minuteStart; bucket <= dataMinuteEnd; bucket += MINUTE_MS) {
@@ -1334,7 +1382,6 @@ export class MvGemiaReportService implements VesselReportAdapter {
       const speed =
         speedValue !== undefined && Number.isFinite(speedValue) ? Math.max(0, speedValue) : null;
       if (speed !== null && !isExtraMidnightSample) {
-        gpsAvailableMinutes += 1;
         hourData.speedSum += speed;
         hourData.speedCount += 1;
       }
@@ -1583,7 +1630,8 @@ export class MvGemiaReportService implements VesselReportAdapter {
       periodStart: new Date(minuteStart),
       periodEnd: new Date(reportMinuteEnd),
       loadedAt: new Date(),
-      coveragePercent: Math.max(0, Math.min(100, (gpsAvailableMinutes / minuteCount) * 100)),
+      hasHistorianSamples: hasHistorianPeriodSamples(series, periodStart, periodEnd),
+      coveragePercent: historianMinuteCoverage(series.get(this.tagKey(TAGS.gpsSpeed)) || [], periodStart, periodEnd),
       averageSpeed: this.average(validSpeedValues),
       maximumSpeed: this.maximum(validSpeedValues),
       engineSummary,
@@ -2416,9 +2464,7 @@ export class MvGemiaReportService implements VesselReportAdapter {
   }
 
   private parseNumber(rawValue: unknown): number | null {
-    if (rawValue === null || rawValue === undefined || rawValue === '') return null;
-    const value = Number(String(rawValue).replace(/,/g, '').trim());
-    return Number.isFinite(value) ? value : null;
+    return parseHistorianNumber(rawValue);
   }
 
   private isMvGemiaProfile(id: unknown, aliases: unknown, prefixes: unknown): boolean {

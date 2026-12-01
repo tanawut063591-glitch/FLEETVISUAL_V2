@@ -28,18 +28,18 @@
 
   </div>
 
-  <section #vesselPopup class="vessel-popup" *ngIf="selectedVessel">
+  <section #vesselPopup class="vessel-popup" *ngIf="selectedVessel" aria-label="Vessel details">
 
     <div class="popup-arrow"></div>
 
-    <button type="button" class="popup-close" (click)="closeSelectedCard()">
+    <button type="button" class="popup-close" aria-label="Close vessel details" (click)="closeSelectedCard()">
       ×
     </button>
 
     <div class="popup-head">
 
       <div class="vessel-img-wrap">
-        <img class="vessel-img" [src]="getVesselImage(selectedVessel)" (error)="onImageError($event)" alt="vessel">
+        <img class="vessel-img" [src]="getVesselImage(selectedVessel)" (error)="onImageError($event)" (load)="$any($event.target).style.visibility='visible'" alt="vessel">
 
         <div class="vessel-img-fallback">
           <i class="fa fa-ship"></i>
@@ -139,7 +139,7 @@
 
         <div>
           <b>Past Track</b>
-          <small>Route history</small>
+
         </div>
       </button>
 
@@ -148,7 +148,7 @@
 
         <div>
           <b>Real Time</b>
-          <small>Live vessel data</small>
+
         </div>
       </button>
 

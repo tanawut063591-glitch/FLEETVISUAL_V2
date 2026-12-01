@@ -7,13 +7,15 @@ import { bindSettingsSectionViewModel } from '../settings-section-view-model.bri
   selector: 'app-settings-groups',
   standalone: false,
   templateUrl: './settings-groups.component.html',
-  styleUrls: ['../settings.shared.css', './settings-groups.component.css'],
+  styleUrls: ['../settings-sections.scss'],
 })
 export class SettingsGroupsComponent {
   declare closeGroupDrawer: any;
   declare deleteGroup: any;
   declare editingGroupId: any;
   declare groupAddedVesselCount: any;
+  declare getSettingsVesselImage: any;
+  declare onSettingsVesselImageError: any;
   declare groupAssignedUserCount: any;
   declare groupDrawerOpen: any;
   declare groupForm: any;
@@ -25,6 +27,7 @@ export class SettingsGroupsComponent {
   declare groupVesselSearchTerm: any;
   declare groupVesselSelected: any;
   declare loadVessels: any;
+  declare refreshGroupData: any;
   declare loading: any;
   declare openAddGroup: any;
   declare openEditGroup: any;

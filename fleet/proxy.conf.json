@@ -1,5 +1,5 @@
 {
-  "/report-historian": {
+  "/report-historian/**": {
     "target": "http://192.168.14.41:8900",
     "secure": false,
     "changeOrigin": true,
@@ -7,5 +7,14 @@
     "pathRewrite": {
       "^/report-historian": ""
     }
+  },
+  "/gateway/**": {
+    "target": "http://192.168.14.11:8999",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/gateway": ""
+    }
   }
 }
+

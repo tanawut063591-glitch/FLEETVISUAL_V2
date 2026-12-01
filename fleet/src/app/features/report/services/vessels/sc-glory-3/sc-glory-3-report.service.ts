@@ -1,3 +1,4 @@
+import { historianMinuteCoverage, parseHistorianNumber, hasHistorianPeriodSamples, observedMonthlyReports } from '../../common/historian-coverage';
 import { buildMonthlyDailySlots } from '../../common/monthly-day-slots';
 import { Injectable } from '@angular/core';
 import { Observable, forkJoin, from, of, throwError } from 'rxjs';
@@ -124,6 +125,7 @@ export interface ScGlory3SpeedPoint {
 }
 
 export interface ScGlory3DailyUiReport {
+  hasHistorianSamples?: boolean;
   periodStart: Date;
   periodEnd: Date;
   loadedAt: Date;
@@ -567,18 +569,20 @@ export class ScGlory3ReportService implements VesselReportAdapter {
       throw new Error('EMPTY_REPORT_PERIOD');
     }
 
+    const calendarReports = reports;
+    if (periodKind === 'month') reports = observedMonthlyReports(calendarReports);
     const totalElapsedHours = Math.max(
       MINUTE_MS / 3_600_000,
       (periodEnd.getTime() - periodStart.getTime() + MINUTE_MS) / 3_600_000,
     );
-    const weightedCoverageMinutes = reports.reduce((sum, report) => {
+    const weightedCoverageMinutes = calendarReports.reduce((sum, report) => {
       const minutes = Math.max(
         1,
         Math.floor((report.periodEnd.getTime() - report.periodStart.getTime()) / MINUTE_MS) + 1,
       );
       return sum + minutes * Math.max(0, Math.min(100, report.coveragePercent));
     }, 0);
-    const totalMinutes = reports.reduce(
+    const totalMinutes = calendarReports.reduce(
       (sum, report) =>
         sum +
         Math.max(
@@ -717,7 +721,7 @@ export class ScGlory3ReportService implements VesselReportAdapter {
     // Keep all displayed Mode values (Fuel, %, Run Hrs, Run %, Distance, L/NM, LPH)
     // exactly as buildExcelParityModeSummary() produced them.
     const modeSummary: ScGlory3ModeSummaryRow[] =
-      reports.length === 1
+      calendarReports.length === 1
         ? reports[0].modeSummary.map((row) => ({ ...row }))
         : (() => {
             const totalObservedModeHours = reports.reduce(
@@ -935,7 +939,7 @@ export class ScGlory3ReportService implements VesselReportAdapter {
 
     const allSpeedPoints = reports.flatMap((report) => report.speedSeries || []);
     const speedSeries = this.downsampleSpeedPoints(allSpeedPoints, 420);
-    const dailyTrend: ScGlory3DailyTrendRow[] = reports.map((report) => ({
+    const dailyTrend: ScGlory3DailyTrendRow[] = calendarReports.map((report) => ({
       date: new Date(report.periodStart),
       totalFuelUsed: report.totalFuelUsed,
       mainEngineFuelTotal: report.mainEngineFuelTotal,
@@ -947,7 +951,8 @@ export class ScGlory3ReportService implements VesselReportAdapter {
 
     return {
       periodKind,
-      dayCount: reports.length,
+      dayCount: calendarReports.length,
+      hasHistorianSamples: calendarReports.some(report => report.hasHistorianSamples === true),
       dailyTrend,
       periodStart: new Date(periodStart),
       periodEnd: new Date(periodEnd),
@@ -966,7 +971,7 @@ export class ScGlory3ReportService implements VesselReportAdapter {
       modeSummary,
       passageSummary,
       tracking,
-      hourly: periodKind === 'month' ? buildMonthlyDailySlots(reports, periodStart) : hourly,
+      hourly: periodKind === 'month' ? buildMonthlyDailySlots(calendarReports, periodStart) : hourly,
       speedSeries,
     };
   }
@@ -1128,9 +1133,6 @@ export class ScGlory3ReportService implements VesselReportAdapter {
     const passageModeKey = this.resolveModeProfileKey('Passage');
     const passageMinuteKeys = pdfParityMode.minuteKeysByMode.get(passageModeKey) || [];
     const rawScaledFuel = pdfParityMode.scaledFuelByMode;
-    const gpsAvailableMinutes = Array.from(gpsSpeed.keys()).filter(
-      (bucket) => bucket >= minuteStart && bucket <= minuteEnd,
-    ).length;
 
     const passageFuelTotal = rawScaledFuel.get(passageModeKey) || 0;
     const passageSummary = this.buildLegacyPassageSummary(
@@ -1200,7 +1202,8 @@ export class ScGlory3ReportService implements VesselReportAdapter {
       periodStart: new Date(minuteStart),
       periodEnd: new Date(minuteEnd),
       loadedAt: new Date(),
-      coveragePercent: Math.max(0, Math.min(100, (gpsAvailableMinutes / minuteCount) * 100)),
+      hasHistorianSamples: hasHistorianPeriodSamples(series, periodStart, periodEnd),
+      coveragePercent: historianMinuteCoverage(series.get(this.tagKey(TAGS.gpsSpeed)) || [], periodStart, periodEnd),
       averageSpeed: this.average(validSpeedValues),
       maximumSpeed: this.maximum(validSpeedValues),
       engineSummary,
@@ -2754,9 +2757,7 @@ export class ScGlory3ReportService implements VesselReportAdapter {
   }
 
   private parseNumber(rawValue: unknown): number | null {
-    if (rawValue === null || rawValue === undefined || rawValue === '') return null;
-    const value = Number(String(rawValue).replace(/,/g, '').trim());
-    return Number.isFinite(value) ? value : null;
+    return parseHistorianNumber(rawValue);
   }
 
   private isScGlory3Profile(id: unknown, aliases: unknown, prefixes: unknown): boolean {

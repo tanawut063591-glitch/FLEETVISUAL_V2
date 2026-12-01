@@ -1,3 +1,4 @@
+import { historianMinuteCoverage, parseHistorianNumber, hasHistorianPeriodSamples, observedMonthlyReports } from '../../common/historian-coverage';
 import { buildMonthlyDailySlots } from '../../common/monthly-day-slots';
 import { Injectable } from '@angular/core';
 import { Observable, from, of, throwError } from 'rxjs';
@@ -139,6 +140,7 @@ export interface ScBongkotSpeedPoint {
 }
 
 export interface ScBongkotDailyUiReport {
+  hasHistorianSamples?: boolean;
   periodStart: Date;
   periodEnd: Date;
   loadedAt: Date;
@@ -555,18 +557,20 @@ export class ScBongkotReportService implements VesselReportAdapter {
       throw new Error('EMPTY_REPORT_PERIOD');
     }
 
+    const calendarReports = reports;
+    if (periodKind === 'month') reports = observedMonthlyReports(calendarReports);
     const totalElapsedHours = Math.max(
       MINUTE_MS / 3_600_000,
       (periodEnd.getTime() - periodStart.getTime() + MINUTE_MS) / 3_600_000,
     );
-    const weightedCoverageMinutes = reports.reduce((sum, report) => {
+    const weightedCoverageMinutes = calendarReports.reduce((sum, report) => {
       const minutes = Math.max(
         1,
         Math.floor((report.periodEnd.getTime() - report.periodStart.getTime()) / MINUTE_MS) + 1,
       );
       return sum + minutes * Math.max(0, Math.min(100, report.coveragePercent));
     }, 0);
-    const totalMinutes = reports.reduce(
+    const totalMinutes = calendarReports.reduce(
       (sum, report) =>
         sum +
         Math.max(
@@ -703,7 +707,7 @@ export class ScBongkotReportService implements VesselReportAdapter {
     // A one-day UI report must preserve the already verified daily values exactly.
     // Re-aggregating the same row can introduce small percentage/LPH rounding drift.
     const pdfParityModeSummary =
-      reports.length === 1
+      calendarReports.length === 1
         ? reports[0].modeSummary.map((row) => ({ ...row }))
         : modeSummary;
 
@@ -876,7 +880,7 @@ export class ScBongkotReportService implements VesselReportAdapter {
 
     const allSpeedPoints = reports.flatMap((report) => report.speedSeries || []);
     const speedSeries = this.downsampleSpeedPoints(allSpeedPoints, 420);
-    const dailyTrend: ScBongkotDailyTrendRow[] = reports.map((report) => ({
+    const dailyTrend: ScBongkotDailyTrendRow[] = calendarReports.map((report) => ({
       date: new Date(report.periodStart),
       totalFuelUsed: report.totalFuelUsed,
       mainEngineFuelTotal: report.mainEngineFuelTotal,
@@ -888,7 +892,8 @@ export class ScBongkotReportService implements VesselReportAdapter {
 
     return {
       periodKind,
-      dayCount: reports.length,
+      dayCount: calendarReports.length,
+      hasHistorianSamples: calendarReports.some(report => report.hasHistorianSamples === true),
       dailyTrend,
       periodStart: new Date(periodStart),
       periodEnd: new Date(periodEnd),
@@ -907,7 +912,7 @@ export class ScBongkotReportService implements VesselReportAdapter {
       modeSummary: pdfParityModeSummary,
       passageSummary,
       tracking,
-      hourly: periodKind === 'month' ? buildMonthlyDailySlots(reports, periodStart) : hourly,
+      hourly: periodKind === 'month' ? buildMonthlyDailySlots(calendarReports, periodStart) : hourly,
       speedSeries,
     };
   }
@@ -1099,7 +1104,6 @@ export class ScBongkotReportService implements VesselReportAdapter {
     for (const mode of SC_BONGKOT_REPORT_PROFILE.modes) {
       modeMinuteKeys.set(mode.key, []);
     }
-    let gpsAvailableMinutes = 0;
 
     for (let bucket = minuteStart; bucket <= minuteEnd; bucket += MINUTE_MS) {
       const hourData = hourlyAccumulators[new Date(bucket).getHours()];
@@ -1107,7 +1111,6 @@ export class ScBongkotReportService implements VesselReportAdapter {
       const speed = rawSpeed !== undefined && Number.isFinite(rawSpeed) ? Math.max(0, rawSpeed) : null;
       const rawModeCode = modeCode.get(bucket);
       if (speed !== null) {
-        gpsAvailableMinutes += 1;
         hourData.speedSum += speed;
         hourData.speedCount += 1;
       }
@@ -1298,7 +1301,8 @@ export class ScBongkotReportService implements VesselReportAdapter {
 
     return {
       periodStart: new Date(minuteStart), periodEnd: new Date(minuteEnd), loadedAt: new Date(),
-      coveragePercent: Math.max(0, Math.min(100, (gpsAvailableMinutes / minuteCount) * 100)),
+      hasHistorianSamples: hasHistorianPeriodSamples(series, periodStart, periodEnd),
+      coveragePercent: historianMinuteCoverage(series.get(this.tagKey(TAGS.gpsSpeed)) || [], periodStart, periodEnd),
       averageSpeed: this.average(validSpeedValues), maximumSpeed: this.maximum(validSpeedValues),
       engineSummary, shaftSummary, auxSummary, utilization,
       mainEngineFuelTotal, auxiliaryFuelTotal, totalFuelUsed,
@@ -1902,9 +1906,7 @@ export class ScBongkotReportService implements VesselReportAdapter {
   }
 
   private parseNumber(rawValue: unknown): number | null {
-    if (rawValue === null || rawValue === undefined || rawValue === '') return null;
-    const value = Number(String(rawValue).replace(/,/g, '').trim());
-    return Number.isFinite(value) ? value : null;
+    return parseHistorianNumber(rawValue);
   }
 
   private isScBongkotProfile(id: unknown, aliases: unknown, prefixes: unknown): boolean {

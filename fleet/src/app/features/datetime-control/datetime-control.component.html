@@ -6,7 +6,7 @@
 
             <div class="dl-title">
                 <h1>{{ pageTitle }}</h1>
-                <p>{{ pageSubtitle }}</p>
+                <p *ngIf="pageSubtitle">{{ pageSubtitle }}</p>
             </div>
 
             <div class="dl-toolbar">
@@ -69,7 +69,7 @@
                 <div class="dl-card-text">
                     <label>PARAMETERS</label>
                     <h3>Selected Tags</h3>
-                    <p>{{ parameterText }}</p>
+                    <p *ngIf="parameterText">{{ parameterText }}</p>
                 </div>
 
             </div>
@@ -116,7 +116,7 @@
 
                 <div>
                     <h3>Manage Tags</h3>
-                    <p>{{ dialogSubtitle }}</p>
+                    <p *ngIf="dialogSubtitle">{{ dialogSubtitle }}</p>
                 </div>
 
             </div>
@@ -150,7 +150,7 @@
             <div class="tag-search">
                 <i class="fa fa-search"></i>
 
-                <input type="text" placeholder="Search tags, unit or sensor name..." [(ngModel)]="searchKeyword">
+                <input type="text" aria-label="Search tags" placeholder="Search tags, unit or sensor name..." [(ngModel)]="searchKeyword">
 
                 <button type="button" class="tag-search-clear" *ngIf="searchKeyword" (click)="clearSearch()">
                     <i class="fa fa-times"></i>

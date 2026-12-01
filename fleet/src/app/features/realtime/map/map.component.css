@@ -14,12 +14,12 @@
   height: 100%;
   min-height: 260px;
   padding: 0 !important;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
   overflow: hidden;
   background: #c7eef8;
 }
 
-/* Keep Google Maps' internal panes clipped to the Realtime map card. */
+/* Keep Leaflet's internal panes clipped to the Realtime map card. */
 :host {
   z-index: 0;
   isolation: isolate;

@@ -3,7 +3,6 @@
     <div class="panel-header">
         <div>
             <h3>ROUTE MAP</h3>
-            <p>Historical vessel route from Latitude / Longitude</p>
         </div>
 
         <div class="legend">
@@ -14,21 +13,10 @@
     </div>
 
     <div class="map-wrap">
-        <div #pastTrackMap class="google-map" [class.hide-map]="useFallbackMap"></div>
-
-        <div class="map-type-switch" *ngIf="!useFallbackMap" role="group" aria-label="Map type">
-            <button type="button" [class.active]="mapType === 'roadmap'" (click)="setMapType('roadmap')">
-                Map
-            </button>
-            <button type="button" [class.active]="mapType === 'satellite'" (click)="setMapType('satellite')">
-                Satellite
-            </button>
-        </div>
+        <div #pastTrackMap class="leaflet-route-map" [class.hide-map]="useFallbackMap"></div>
 
         <div class="fallback-map" *ngIf="useFallbackMap">
-            <div class="map-label thailand">Thailand</div>
-            <div class="map-label malaysia">Malaysia</div>
-            <div class="map-label gulf">Gulf of Thailand</div>
+            <div class="map-fallback-label">Coordinate route · basemap unavailable</div>
 
             <svg class="route-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <polyline [attr.points]="uiRoutePoints" fill="none" stroke="#1769ff" stroke-width="1.4"
@@ -42,10 +30,6 @@
                 {{ getFallbackPointLabel(item.point) }}
             </button>
 
-            <div class="scale">
-                <span></span>
-                20 nm
-            </div>
         </div>
 
         <div class="coordinate-box" *ngIf="selectedPoint">

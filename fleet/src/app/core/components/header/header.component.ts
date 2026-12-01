@@ -3,6 +3,9 @@ import {
   ChangeDetectorRef,
   Component,
   HostListener,
+  Input,
+  Output,
+  EventEmitter,
   OnDestroy,
   OnInit,
 } from '@angular/core';
@@ -42,6 +45,10 @@ interface SettingsItem {
   styleUrls: ['./header.component.css'],
 })
 export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
+  @Input() showSidebarToggle = false;
+  @Input() sidebarCollapsed = false;
+  @Output() readonly sidebarToggle = new EventEmitter<void>();
+
   username = 'sat';
 
   alertCount = 0;
@@ -49,6 +56,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   settingsMenuOpen = false;
 
   mobileMenuOpen = false;
+  isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 1100;
 
   isDarkMode = false;
 
@@ -425,7 +433,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (window.innerWidth > 1100) {
+    this.isMobileViewport = window.innerWidth <= 1100;
+    if (!this.isMobileViewport) {
       this.closeMobileMenu();
     } else if (!this.mobileMenuOpen) {
       this.syncMobileMenuDocumentState(false);
@@ -434,11 +443,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @HostListener('window:orientationchange')
   onOrientationChange(): void {
+    this.onWindowResize();
     this.closeMobileMenu();
   }
 
   @HostListener('window:pageshow')
   onPageShow(): void {
+    this.onWindowResize();
     this.closeMobileMenu();
   }
 

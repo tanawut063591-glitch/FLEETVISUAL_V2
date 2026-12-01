@@ -1,3 +1,4 @@
+import { recoverVesselImage } from '../../../../shared/utils/vessel-image.util';
 import { Component, Input } from '@angular/core';
 import { PastTrackSummary } from '../../models/past-track.model';
 
@@ -11,10 +12,6 @@ export class PastTrackSummaryComponent {
   @Input() summary: PastTrackSummary | null = null;
 
   onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-
-    if (img) {
-      img.style.display = 'none';
-    }
+    recoverVesselImage(event, this.summary);
   }
 }

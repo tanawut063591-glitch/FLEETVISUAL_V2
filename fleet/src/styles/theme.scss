@@ -9,6 +9,8 @@
 @use './themes/light-theme' as light;
 @use './themes/dark-theme' as dark;
 @use '../app/features/report/styles/report-hourly-responsive';
+/* Shared Settings engine tokens (requested location: report/styles). */
+@use '../app/features/report/styles/settings-vessel-engine-theme';
 @use './fleet-ui-geometry';
 
 html,
@@ -165,4 +167,79 @@ app-report .pdf-mode-detail-page .report-book-table thead th {
   html.theme-changing textarea, html.theme-changing button {
     transition: none !important;
   }
+}
+
+/* Alarm and Activity Logs share one toolbar surface in both themes. */
+.monitor-toolbar-panel {
+  container: monitor-toolbar / inline-size;
+  min-width: 0;
+  padding: 14px 16px 10px;
+  margin-bottom: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--fleet-radius-standard);
+}
+.monitor-toolbar-panel .page-toolbar {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin: 0;
+  padding: 0 0 12px;
+  background: transparent;
+}
+.monitor-toolbar-panel .page-heading { min-width: 0; padding: 0; }
+.monitor-toolbar-panel .page-heading h1 {
+  font-size: clamp(23px, 2vw, 30px);
+  letter-spacing: -.025em;
+}
+.monitor-toolbar-panel .page-heading p { margin-top: 4px; }
+.monitor-toolbar-panel .toolbar-actions {
+  display: flex;
+  flex: 1 1 870px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.monitor-toolbar-panel app-date-range-toolbar { flex: 1 1 590px; min-width: 0; max-width: 100%; }
+.monitor-toolbar-panel :is(.top-search, .toolbar-search) { flex: 1 1 160px; width: auto; min-width: 0; max-width: 100%; margin: 0; }
+.monitor-toolbar-panel .export-btn { flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.monitor-toolbar-panel .connection-strip {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 8px 12px;
+  padding: 10px 0 0;
+  margin: 0;
+  border-top: 1px solid var(--soft-border);
+  background: transparent;
+}
+.monitor-toolbar-panel .connection-strip > div:first-child { flex: 1 1 300px; min-width: 0; flex-wrap: wrap; }
+.monitor-toolbar-panel :is(.connection-actions, .refresh-actions) { width: auto; flex: 0 1 auto; flex-wrap: wrap; gap: 8px; }
+.monitor-toolbar-panel :is(.endpoint-name, .connection-strip small) { min-width: 0; max-width: 100%; }
+.monitor-toolbar-panel :is(.live-indicator, .connection-strip strong) { white-space: normal; overflow-wrap: anywhere; }
+.monitor-toolbar-panel :is(.auto-refresh-toggle, .refresh-btn, .refresh-actions button) { height: 34px; }
+.monitor-toolbar-panel .refresh-actions button:last-child { width: 34px; padding: 0; }
+.monitor-toolbar-panel :is(.top-search, .toolbar-search, .range-date) input { background: transparent !important; box-shadow: none !important; }
+.monitor-toolbar-panel :is(.top-search, .toolbar-search, .range-date) input:focus-visible { outline: none !important; }
+.monitor-toolbar-panel :is(.top-search, .toolbar-search, .range-date):focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 2px var(--accent-soft); }
+html[data-theme='dark'] .monitor-toolbar-panel :is(.auto-refresh-toggle.active, .refresh-actions button.active) {
+  color: #34d399 !important;
+  border-color: color-mix(in srgb, #34d399 30%, var(--border-color)) !important;
+  background: color-mix(in srgb, #34d399 8%, var(--card-bg)) !important;
+}
+@container monitor-toolbar (max-width: 1100px) {
+  .monitor-toolbar-panel .toolbar-actions { justify-content: flex-start; flex-basis: 100%; }
+}
+@container monitor-toolbar (max-width: 760px) {
+  .monitor-toolbar-panel app-date-range-toolbar { flex-basis: 100%; width: 100%; }
+}
+@container monitor-toolbar (max-width: 420px) {
+  .monitor-toolbar-panel .connection-strip > div:first-child { flex-basis: 100%; }
+  .monitor-toolbar-panel :is(.connection-actions, .refresh-actions) { width: 100%; }
 }

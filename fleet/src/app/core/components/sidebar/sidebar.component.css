@@ -64,7 +64,7 @@
     width: 42px;
     height: 44px;
     border: 1px solid #dbe4f0;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     background: #ffffff;
     color: #334155;
     cursor: pointer;
@@ -88,7 +88,7 @@
     height: 44px;
     margin: 0;
     background: #ffffff;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.035);
 }
 
@@ -97,7 +97,7 @@
     height: 44px;
     padding: 0 16px 0 42px;
     border: 1px solid #dbe4f0;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     background: #ffffff;
     outline: none;
     box-sizing: border-box;
@@ -162,7 +162,7 @@
     height: 21px;
     padding: 0 7px;
     border: 1px solid #d7e5fb;
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
     background: #edf5ff;
     color: #1769c2;
 
@@ -197,7 +197,7 @@
     width: 100%;
     min-height: 76px;
     padding: 8px 8px;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
 
 
     border: 1px solid #e4ebf5;
@@ -260,7 +260,7 @@
 .vessel-image {
     width: 62px;
     height: 52px;
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
     overflow: hidden;
     background: #eef3f9;
     flex-shrink: 0;
@@ -358,7 +358,7 @@
     min-width: 50px;
     height: 22px;
     padding: 0 9px;
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
 
     display: inline-flex;
     align-items: center;
@@ -405,7 +405,7 @@
     text-align: center;
     color: #64748b;
     border: 1px dashed #d2ddec;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     background: rgba(255, 255, 255, 0.82);
 }
 
@@ -413,7 +413,7 @@
     width: 44px;
     height: 44px;
     margin: 0 auto 12px;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     background: #eef6ff;
     color: #0052ff;
 
@@ -449,7 +449,7 @@
     width: 42px;
     height: 42px;
     border: 1px solid #dfe7f2;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     background: #ffffff;
     color: #0f172a;
     cursor: pointer;
@@ -515,7 +515,7 @@
         height: 48px;
         padding: 0 14px;
         border: 1px solid rgba(37, 99, 235, 0.24);
-        border-radius: 8px;
+        border-radius: var(--fleet-radius-standard);
         background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
         color: #ffffff;
         cursor: pointer;
@@ -533,7 +533,7 @@
         min-width: 23px;
         height: 23px;
         padding: 0 6px;
-        border-radius: 6px;
+        border-radius: var(--fleet-radius-standard);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -628,14 +628,13 @@
 
 
 :host-context([data-theme='dark']) {
-  background: #05070b;
+  background: #0e0f12;
 }
 
 :host-context([data-theme='dark']) .main,
 :host-context([data-theme='dark']) .vessel-sidebar {
   background:
-    radial-gradient(circle at 10% 0%, rgba(37, 99, 235, 0.14), transparent 30%),
-    linear-gradient(180deg, #080b11 0%, #05070b 100%);
+    #15181d;
   border-right-color: rgba(148, 163, 184, 0.16);
   box-shadow: 14px 0 42px rgba(0, 0, 0, 0.38);
 }
@@ -669,34 +668,34 @@
 
 :host-context([data-theme='dark']) .close-btn {
   border-color: rgba(148, 163, 184, 0.18);
-  background: #0b0d12;
+  background: #15181d;
   color: #cbd5e1;
   box-shadow: none;
 }
 
 :host-context([data-theme='dark']) .close-btn:hover {
   border-color: rgba(96, 165, 250, 0.38);
-  background: #10141b;
+  background: #1a1c20;
   color: #ffffff;
 }
 
 :host-context([data-theme='dark']) .search-box,
 :host-context([data-theme='dark']) .search-box input {
-  background: #0b0d12;
+  background: #15181d;
   border-color: rgba(148, 163, 184, 0.18);
   color: #f8fafc;
   box-shadow: none;
 }
 
 :host-context([data-theme='dark']) .vessel-card {
-  background: linear-gradient(180deg, #0f131a 0%, #0a0d13 100%);
+  background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%);
   border-color: rgba(148, 163, 184, 0.16);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
 }
 
 :host-context([data-theme='dark']) .vessel-card:hover,
 :host-context([data-theme='dark']) .vessel-card.active {
-  background: linear-gradient(180deg, #141a25 0%, #0b1018 100%);
+  background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%);
   border-color: rgba(59, 130, 246, 0.58);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36), inset 0 0 0 1px rgba(59, 130, 246, 0.12);
 }
@@ -713,21 +712,21 @@
 :host-context([data-theme='dark']) .sidebar,
 :host-context([data-theme='dark']) .fleet-sidebar,
 :host-context([data-theme='dark']) .sidebar-wrapper {
-  background: linear-gradient(180deg, #03050a 0%, #000000 100%) !important;
+  background: linear-gradient(180deg, #0e0f12 0%, #0e0f12 100%) !important;
   color: #f8fafc !important;
 }
 
 :host-context([data-theme='dark']) .search-box,
 :host-context([data-theme='dark']) .search-box input,
 :host-context([data-theme='dark']) .vessel-card {
-  background: linear-gradient(180deg, #0d121b 0%, #080c12 100%) !important;
+  background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
   border-color: rgba(148, 163, 184, 0.20) !important;
   color: #f8fafc !important;
 }
 
 :host-context([data-theme='dark']) .vessel-card:hover,
 :host-context([data-theme='dark']) .vessel-card.active {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, #0d121b 100%) !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, #1a1c20 100%) !important;
   border-color: rgba(96, 165, 250, 0.62) !important;
 }
 
@@ -831,7 +830,7 @@
     height: 50px;
     padding: 0;
     gap: 0;
-    border-radius: 10px;
+    border-radius: var(--fleet-radius-standard);
   }
 
   .sidebar-toggle-btn > span {
@@ -858,7 +857,7 @@
     height: 21px;
     padding: 0 5px;
     border: 2px solid #ffffff;
-    border-radius: 7px;
+    border-radius: var(--fleet-radius-standard);
     background: #0f6fe9;
     box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
   }
@@ -875,7 +874,7 @@
 }
 
 :host-context([data-theme='dark']) .sidebar-toggle-btn strong {
-  border-color: #0b1422;
+  border-color: #34383f;
   background: #2563eb;
 }
 
@@ -901,3 +900,11 @@
 @media (prefers-reduced-motion: reduce) {
   .vessel-card, .main, .sidebar-backdrop { animation: none !important; transition: none !important; }
 }
+
+/* Registered vessel without verified telemetry. */
+.status-badge.nodata { background: #edf1f6; color: #53657b; }
+.vessel-time.nodata { color: #64748b; }
+:host-context([data-theme='dark']) .status-badge.nodata {
+  background: #29313b; color: #cbd5e1; border: 1px solid #46515f;
+}
+:host-context([data-theme='dark']) .vessel-time.nodata { color: #aab8c8; }

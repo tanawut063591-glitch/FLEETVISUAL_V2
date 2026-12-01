@@ -1,3 +1,5 @@
+import { EngineSectionId, getHorizontalTemplate } from '../config/engine-display.config';
+import { motorRpmValue } from '../config/engine-telemetry.config';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 import { AlertRecord } from '../../../shared/models/alert.model';
@@ -22,6 +24,23 @@ type MotorInput = RealtimeValue | number | string | null | undefined;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ElectricMotorComponent {
+  /** Null keeps all existing legacy engine-card sections visible. */
+  @Input() enabledSections: readonly string[] | null = null;
+  @Input() rendererType = 'MOTOR';
+  @Input() hiddenParameters: readonly string[] | null = null;
+  @Input() showMissingAsDash = false;
+
+  showSection(id: EngineSectionId): boolean {
+    if (this.enabledSections && !this.enabledSections.includes(id)) return false;
+    const section = getHorizontalTemplate(this.rendererType)?.sections.find((item) => item.id === id);
+    if (!section || section.parameters.length === 0) return true;
+    return section.parameters.some((parameter) => this.showParameter(parameter));
+  }
+
+  showParameter(key: string): boolean {
+    return !this.hiddenParameters || !this.hiddenParameters.includes(key);
+  }
+
   @Input() activeAlerts: readonly AlertRecord[] = [];
   @Input() speed: MotorInput = null;
   @Input() maxRpm = 2000;
@@ -29,12 +48,11 @@ export class ElectricMotorComponent {
   constructor(public tooltipFormatService: TooltipFormatService) {}
 
   get numericSpeed(): number {
-    const value = Number(this.getValue(this.speed));
-    return Number.isFinite(value) && value > 0 ? value : 0;
+    return Math.abs(motorRpmValue(this.speed) ?? 0);
   }
 
   get isRunning(): boolean {
-    return this.numericSpeed > 0;
+    return this.numericSpeed > 0.0001;
   }
 
   get speedPercent(): number {
@@ -88,9 +106,9 @@ export class ElectricMotorComponent {
     );
   }
 
-  displayNumber(input: MotorInput, digits = 2, fallback = '0.00'): string {
-    const value = Number(this.getValue(input));
-    return Number.isFinite(value) ? value.toFixed(digits) : fallback;
+  displayNumber(input: MotorInput, digits = 2): string {
+    const value = motorRpmValue(input);
+    return value === null ? '—' : value.toFixed(digits);
   }
 
   hasAlarm(input: MotorInput, ...fallbackTags: string[]): boolean {

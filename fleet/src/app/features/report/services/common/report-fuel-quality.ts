@@ -22,6 +22,35 @@ export interface FuelQualitySnapshot {
 
 const FUEL_TOLERANCE_L = 0.11; // Allows rounding of two-decimal printed reports.
 
+/** Distribution is based on the two measured category subtotals, not the
+ * separately reported total. Reconciliation remains a separate quality check. */
+export function reportFuelSplit(main: number, aux: number): { main: number; aux: number } | null {
+  if (![main, aux].every(Number.isFinite) || main < 0 || aux < 0) return null;
+  const sum = main + aux;
+  if (!Number.isFinite(sum) || sum <= 0) return null;
+  return { main: 100 * (main / sum), aux: 100 * (aux / sum) };
+}
+
+/** Signed difference for the optional chart tooltip; never changes any fuel value. */
+export function reportFuelTotalDifference(main: number, aux: number, total: number): number | null {
+  if (![main, aux, total].every(Number.isFinite)) return null;
+  const difference = main + aux - total;
+  return Number.isFinite(difference) && Math.abs(difference) > FUEL_TOLERANCE_L ? difference : null;
+}
+
+/** Full single-category rings use a solid color, avoiding a degenerate gradient.
+ * Keep a missing or invalid category split neutral instead of inventing a share. */
+export function reportFuelRingBackground(split: ReturnType<typeof reportFuelSplit>): string {
+  const main = 'var(--report-fuel-main, #2563eb)';
+  const aux = 'var(--report-fuel-auxiliary, #14b8a6)';
+  const track = 'var(--report-empty-donut, #e2e8f0)';
+  if (!split) return track;
+  if (split.main === 0) return aux;
+  if (split.aux === 0) return main;
+  const boundary = split.main;
+  return `conic-gradient(${main} 0% ${boundary}%, ${aux} ${boundary}% 100%)`;
+}
+
 function liters(value: number): string {
   return Number.isFinite(value) ? `${value.toFixed(2)} L` : 'unavailable';
 }

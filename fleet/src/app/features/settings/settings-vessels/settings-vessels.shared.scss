@@ -1,0 +1,3 @@
+// Separate compiled stylesheet to keep the largest Settings view within its style budget.
+@use "../settings-shared" as shared;
+@include shared.styles("vessels");

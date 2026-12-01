@@ -1,9 +1,18 @@
-<header class="fleet-header noselect">
+<header class="fleet-header noselect" [class.has-vessel-toggle]="showSidebarToggle"
+  [class.sidebar-collapsed]="showSidebarToggle && sidebarCollapsed">
 
   <a class="brand-box" [routerLink]="['/main/overview']" (click)="closeSettingsMenu(); closeMobileMenu()">
     <img class="main-logo" [src]="logoSrc" alt="Fleet Visual Logo" (error)="onLogoError($event)" />
   </a>
 
+
+  <button *ngIf="showSidebarToggle" type="button" class="desktop-vessel-toggle" aria-controls="sidebar"
+    [attr.aria-expanded]="!sidebarCollapsed"
+    [attr.aria-label]="sidebarCollapsed ? 'Show vessel sidebar' : 'Hide vessel sidebar'"
+    [attr.title]="sidebarCollapsed ? 'Show vessel sidebar' : 'Hide vessel sidebar'" (click)="sidebarToggle.emit()">
+    <i class="fa" [class.fa-angle-double-left]="!sidebarCollapsed" [class.fa-angle-double-right]="sidebarCollapsed"
+      aria-hidden="true"></i>
+  </button>
 
   <button type="button" class="mobile-toggler" [class.active]="mobileMenuOpen" aria-label="Toggle navigation"
     aria-controls="mobile-main-navigation" [attr.aria-expanded]="mobileMenuOpen" (click)="toggleMobileMenu($event)">
@@ -19,12 +28,14 @@
 
 
 
-  <div class="mobile-nav-shell" [class.open]="mobileMenuOpen" [attr.aria-hidden]="mobileMenuOpen ? null : true">
+  <div class="mobile-nav-shell" [class.open]="mobileMenuOpen"
+    [attr.aria-hidden]="isMobileViewport && !mobileMenuOpen ? true : null"
+    [attr.inert]="isMobileViewport && !mobileMenuOpen ? '' : null">
 
     <nav id="mobile-main-navigation" class="main-menu" aria-label="Main navigation">
       <ng-container *ngFor="let item of menuItems">
         <a *ngIf="canAccessModule(item.module)" class="nav-item" [class.is-alert]="item.isAlert"
-          [class.is-log]="item.isLog" [routerLink]="item.route" routerLinkActive="active"
+          [class.is-log]="item.isLog" [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: false }" (click)="closeSettingsMenu(); closeMobileMenu()"
           [hidden]="item.show === false">
           <div class="nav-icon">

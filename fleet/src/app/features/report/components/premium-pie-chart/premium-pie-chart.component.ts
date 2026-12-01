@@ -162,7 +162,7 @@ export class PremiumPieChartComponent implements OnInit, OnChanges, OnDestroy {
         useHTML: true,
         backgroundColor: tooltipBackground,
         borderColor: tooltipBorder,
-        borderRadius: 8,
+        borderRadius: 4,
         borderWidth: 1,
         padding: 10,
         shadow: {
@@ -250,7 +250,7 @@ export class PremiumPieChartComponent implements OnInit, OnChanges, OnDestroy {
                 const point = this as Highcharts.Point;
                 const series = point.series;
 
-                series.points.forEach((item) => {
+                series.points.forEach((item: Highcharts.Point) => {
                   if (item !== point && item.selected) {
                     item.select(false, false);
                   }

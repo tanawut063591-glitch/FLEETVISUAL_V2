@@ -3,8 +3,8 @@
   [class.engine-console--running]="isRunning"
   [class.engine-console--stopped]="!isRunning"
 >
-  <div class="engine-telemetry-bar engine-telemetry-bar--dual" aria-label="Fuel performance">
-    <div
+  <div *ngIf="showSection('fuelPerformance')" class="engine-telemetry-bar engine-telemetry-bar--dual" aria-label="Fuel performance">
+    <div *ngIf="showParameter('fuelRateLitresPerHourTag')"
       class="engine-top-metric engine-top-metric--rate"
       [class.realtime-alert-field]="hasAlarm(cons)"
       [attr.title]="getTooltip(cons)"
@@ -16,7 +16,7 @@
       </span>
     </div>
 
-    <div
+    <div *ngIf="showParameter('dailyConsumptionLitresTag')"
       class="engine-top-metric engine-top-metric--today"
       [class.realtime-alert-field]="hasAlarm(consL)"
       [attr.title]="getTooltip(consL)"
@@ -29,14 +29,14 @@
     </div>
   </div>
 
-  <div class="fuel-panel fuel-panel--supply">
+  <div *ngIf="showSection('fuelSupply')" class="fuel-panel fuel-panel--supply">
     <div class="fuel-panel__head">
       <span><i class="fa fa-long-arrow-right"></i> Fuel supply</span>
       <small>INLET</small>
     </div>
 
     <div class="fuel-panel__metrics">
-      <div
+      <div *ngIf="showParameter('fuelSupplyFlowTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(flow_supply)"
         [attr.title]="getTooltip(flow_supply)"
@@ -45,7 +45,7 @@
         <strong>{{ displayNumber(flow_supply, 2) }}</strong>
         <small>L/h</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelSupplyTemperatureTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(temp_supply)"
         [attr.title]="getTooltip(temp_supply)"
@@ -54,7 +54,7 @@
         <strong>{{ displayTempSupply || displayNumber(temp_supply, 2) }}</strong>
         <small>°C</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelSupplyDensityTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(dens_supply)"
         [attr.title]="getTooltip(dens_supply)"
@@ -66,8 +66,8 @@
     </div>
   </div>
 
-  <div class="powertrain" aria-label="Main engine powertrain">
-    <div
+  <div *ngIf="showSection('engineSpeed')" class="powertrain" aria-label="Main engine powertrain">
+    <div *ngIf="showParameter('rpmTag')"
       class="powertrain__metric powertrain__metric--engine"
       [class.realtime-alert-field]="hasAlarm(speed_eng)"
       [attr.title]="getTooltip(speed_eng)"
@@ -99,7 +99,7 @@
       </div>
     </div>
 
-    <div
+    <div *ngIf="showParameter('shaftRpmTag')"
       class="powertrain__metric powertrain__metric--prop"
       [class.realtime-alert-field]="hasAlarm(speed_gear)"
       [attr.title]="getTooltip(speed_gear)"
@@ -110,14 +110,14 @@
     </div>
   </div>
 
-  <div class="fuel-panel fuel-panel--return">
+  <div *ngIf="showSection('fuelReturn')" class="fuel-panel fuel-panel--return">
     <div class="fuel-panel__head">
       <span><i class="fa fa-long-arrow-left"></i> Fuel return</span>
       <small>OUTLET</small>
     </div>
 
     <div class="fuel-panel__metrics">
-      <div
+      <div *ngIf="showParameter('fuelReturnFlowTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(flow_return)"
         [attr.title]="getTooltip(flow_return)"
@@ -126,7 +126,7 @@
         <strong>{{ displayNumber(flow_return, 2) }}</strong>
         <small>L/h</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelReturnTemperatureTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(temp_return)"
         [attr.title]="getTooltip(temp_return)"
@@ -135,7 +135,7 @@
         <strong>{{ displayTempReturn || displayNumber(temp_return, 2) }}</strong>
         <small>°C</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelReturnDensityTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(dens_return)"
         [attr.title]="getTooltip(dens_return)"
@@ -147,11 +147,11 @@
     </div>
   </div>
 
-  <div class="engine-footer">
+  <div *ngIf="showSection('enginePerformance')" class="engine-footer">
 
     <div
       class="load-panel"
-      *ngIf="hasLoad"
+      *ngIf="hasLoad && showParameter('engineLoadPercentTag')"
       [ngClass]="loadStateClass"
       [class.realtime-alert-field]="hasAlarm(load)"
     >

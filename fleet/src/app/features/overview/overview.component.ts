@@ -1,3 +1,4 @@
+import { getVesselImageSource } from '../../shared/utils/vessel-image.util';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, ViewChild } from '@angular/core';
 
 import { Router } from '@angular/router';
@@ -138,7 +139,7 @@ export class OverviewComponent implements OnInit, OnDestroy {
 
     const vesselName = r?.name || r?.vesselName || r?.fv?.name || 'Unknown Vessel';
     const vesselDesc = r?.desc || r?.type || r?.fv?.desc || 'AHTS';
-    const vesselImg = r?.img || r?.image || r?.fv?.img || '';
+    const vesselImg = getVesselImageSource(r, r?.img || r?.image || r?.fv?.img);
 
     const rawSpeed = this.getTagValue(
       tagData,

@@ -1,8 +1,10 @@
+import { normalizeTodaySummaryConfig } from '../../shared/models/settings.model';
+import { getVesselImageSource, recoverVesselImage } from '../../shared/utils/vessel-image.util';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { Observable, Subject, combineLatest } from 'rxjs';
-import { distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs/operators';
+import { Observable, Subject, combineLatest, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, shareReplay, startWith, takeUntil } from 'rxjs/operators';
 
 import * as fvInfoReducer from '../../store/reducers/fv-info.reducer';
 import * as fvInfoActions from '../../store/actions/fv-info.action';
@@ -17,6 +19,12 @@ import {
 
 import { CardInfo, CardDetail } from './models/card-info.model';
 import { CardConfiguration } from './card-config';
+import { canonicalEnginePrefix, canonicalShaftPrefix, normalizeLegacyEngineCards, suggestedEngineGridColumns, engineSlot } from './config/engine-layout.config';
+import { motorRpmValue, selectMotorSpeed } from './config/engine-telemetry.config';
+import { SettingsDataService } from '../../shared/services/settings-data.service';
+import { EngineProfileService } from '../../shared/services/engine-profile.service';
+import { RealtimeEngineResolverService } from './services/engine-telemetry-resolver.service';
+import { VesselSettingsRecord } from '../../shared/models/settings.model';
 import { hasRealtimeEquipmentAlarm, hasRealtimeTagAlarm } from './realtime-alarm.util';
 
 interface RealtimeAlertContext {
@@ -37,8 +45,16 @@ export class RealtimeComponent implements OnInit, OnDestroy {
   selectedVesselAlarmCount$!: Observable<number>;
   selectedVesselAlertContext$!: Observable<RealtimeAlertContext>;
 
+  todaySummary = normalizeTodaySummaryConfig(undefined);
+  get hasTodaySummary(): boolean { return Object.values(this.todaySummary).some(Boolean); }
   cardInfos: CardInfo[] = [];
   prefixName = '';
+  /** Null means the untouched legacy vessel layout. */
+  private assignedCardDetails: CardDetail[] | null = null;
+  private lastResolverWarning = '';
+  private cachedLegacyPrefix = '';
+  private cachedAssignedCards: CardDetail[] | null = null;
+  private cachedEngineCards: CardDetail[] = [];
 
   private destroy$ = new Subject<void>();
 
@@ -47,12 +63,15 @@ export class RealtimeComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private fvRealtimeService: FvRealtimeService,
     private alertState: AlertStateService,
+    private settingsData: SettingsDataService,
+    private engineProfileService: EngineProfileService,
+    private engineResolver: RealtimeEngineResolverService,
   ) {
     this.cardInfos = new CardConfiguration().getConfig();
   }
 
   ngOnInit(): void {
-    this.data$ = combineLatest([
+    const sourceData$ = combineLatest([
       this.store.select(fvInfoReducer.getFvRealtimeData),
       this.fvRealtimeService.currentData$,
     ]).pipe(
@@ -81,6 +100,46 @@ export class RealtimeComponent implements OnInit, OnDestroy {
       shareReplay({ bufferSize: 1, refCount: true }),
     );
     
+    // Realtime keeps its original engine-card HTML and up to six logical card positions. For vessels that
+    // explicitly enable Engine Profiles in Settings, resolve only the card
+    // positions and semantic telemetry aliases. Unconfigured vessels stay legacy.
+    this.data$ = combineLatest([
+      sourceData$,
+      this.activeVessel$,
+      this.settingsData.getVessels().pipe(startWith([] as VesselSettingsRecord[]), catchError(() => of([] as VesselSettingsRecord[]))),
+      this.engineProfileService.getProfiles().pipe(startWith([]), catchError(() => of([]))),
+    ]).pipe(
+      map(([raw, active, vessels, profiles]) => {
+        this.assignedCardDetails = null;
+        const identity = this.getActiveVesselInfo(active);
+        const normalized = (value: unknown) => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const id = normalized(identity?.id);
+        const prefix = normalized(identity?.prefix);
+        const vessel = vessels.find((row) =>
+          (!!id && normalized(row.id) === id) || (!!prefix && normalized(row.prefix) === prefix),
+        );
+        this.todaySummary = normalizeTodaySummaryConfig(vessel?.todaySummary);
+        if (!vessel) return raw;
+        const resolved = this.engineResolver.resolve(vessel, profiles, raw);
+        if (!resolved) return raw;
+        // Invalid or still-loading profiles must not replace a working legacy view with blanks.
+        if (resolved.cards.length === 0 && resolved.warnings.length) {
+          this.lastResolverWarning = resolved.warnings.slice(0, 4).join('; ');
+          return raw;
+        }
+        this.assignedCardDetails = resolved.cards;
+        // A missing telemetry tag is a configuration warning, not a reason to
+        // replace the real sensor value with an invented zero.
+        const warning = resolved.warnings.slice(0, 4).join('; ');
+        if (warning && warning !== this.lastResolverWarning) {
+          console.warn('[Fleet Realtime Engine Config]', warning);
+        }
+        this.lastResolverWarning = warning;
+        return resolved.telemetry;
+      }),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
     this.selectedVesselAlerts$ = combineLatest([
       this.activeVessel$,
       this.alertState.activeAlerts$,
@@ -167,24 +226,12 @@ export class RealtimeComponent implements OnInit, OnDestroy {
     return hasRealtimeEquipmentAlarm(alerts, ...this.getCardAlarmEquipmentKeys(row, col, cardType));
   }
 
-  private getCardAlarmEquipmentKeys(row: number, col: number, cardType: string): string[] {
-    const type = String(cardType || '').toUpperCase();
-
-    if (type === 'DG_NO_RPM' || type === 'DG_NO_RPM_VTOTAL') {
-      const dgIndex = row === 1 ? col : row === 2 && col === 1 ? 4 : 0;
-      return dgIndex > 0 ? [`DG${dgIndex}`] : [];
-    }
-
-    const machineryByPosition: Record<string, string[]> = {
-      '1:1': ['PME'],
-      '1:2': type === 'MOTOR' ? ['PPS', 'PORT-MOTOR'] : ['CME'],
-      '1:3': ['SME'],
-      '2:1': ['PAE'],
-      '2:2': type === 'MOTOR' ? ['SPS', 'STARBOARD-MOTOR'] : ['CAE'],
-      '2:3': ['SAE'],
-    };
-
-    return machineryByPosition[`${row}:${col}`] || [];
+  private getCardAlarmEquipmentKeys(row: number, col: number, _cardType: string): string[] {
+    const card = this.findCardAt(row, col);
+    if (!card) return [];
+    const prefix = this.getEngineCardPrefix(card);
+    const shaft = this.getEngineCardShaftPrefix(card);
+    return [prefix, shaft].filter((value) => value.length > 0);
   }
 
   private collectVesselAlarmKeys(vessel: any): Set<string> {
@@ -335,150 +382,113 @@ export class RealtimeComponent implements OnInit, OnDestroy {
     });
   }
 
-  getCardDetail(tag: any, row: number, col: number): CardDetail | null {
-    if (!tag || !tag.tagName) {
-      return null;
+  /** One renderer loop, no six hard-coded copies of the machinery HTML. */
+  getVisibleEngineCards(tag: any): CardDetail[] {
+    if (this.assignedCardDetails !== null) {
+      if (this.cachedAssignedCards !== this.assignedCardDetails) {
+        this.cachedAssignedCards = this.assignedCardDetails;
+        this.cachedEngineCards = normalizeLegacyEngineCards(this.assignedCardDetails);
+      }
+      return this.cachedEngineCards;
     }
-
-    const matchInfo = this.cardInfos.find((item) => String(tag.tagName).startsWith(item.prefix));
-
-    if (!matchInfo || !matchInfo.details) {
-      return null;
+    const rawName = String(tag?.tagName || '');
+    if (this.cachedAssignedCards !== null || this.cachedLegacyPrefix !== rawName) {
+      this.cachedAssignedCards = null;
+      this.cachedLegacyPrefix = rawName;
+      const info = this.cardInfos.find((item) => rawName.startsWith(item.prefix));
+      this.cachedEngineCards = normalizeLegacyEngineCards(info?.details || []);
     }
-
-    const matchCard = matchInfo.details.find((item) => item.row === row && item.col === col);
-
-    return matchCard || null;
+    return this.cachedEngineCards;
   }
 
-  getCardOperatingState(
-    cardType: string,
-    row: number,
-    col: number,
-    rtData: Record<string, any> | null | undefined,
-  ): 'running' | 'stopped' | null {
-    const type = String(cardType || '').toUpperCase();
-    const data = this.normalizeRealtimeData(rtData);
+  trackEngineCard(_index: number, card: CardDetail): string {
+    return `${card.row}:${card.col}:${card.title}`;
+  }
 
-    if (!type || Object.keys(data).length === 0) {
-      return null;
+  getEngineGridColumns(tag: any): number {
+    const cards = this.getVisibleEngineCards(tag);
+    if (this.assignedCardDetails !== null && cards.length === 1 && engineSlot(cards[0].row, cards[0].col)) return 2;
+    return suggestedEngineGridColumns(cards);
+  }
+
+  hasConfiguredEngineGrid(tag: any): boolean {
+    return this.assignedCardDetails !== null && this.getEngineGridColumns(tag) === 2;
+  }
+
+  /** Read the canonical card data key, independent from its visual row/col. */
+  getEngineCardValue(data: Record<string, any>, card: CardDetail, suffix: string): any {
+    const prefix = this.getEngineCardPrefix(card);
+    if (!prefix) return null;
+    const key = `${prefix}_${suffix}`;
+    return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+  }
+
+  getEngineCardSpeed(data: Record<string, any>, card: CardDetail): any {
+    if (card.type === 'MOTOR') return this.getMotorRealtimeSpeedForCard(data, card);
+    return this.getEngineCardValue(data, card, 'SPD_CALC')
+      ?? this.getEngineCardValue(data, card, 'SPD');
+  }
+
+  getEngineCardShaftSpeed(data: Record<string, any>, card: CardDetail): any {
+    const shaft = this.getEngineCardShaftPrefix(card);
+    return shaft ? data[`${shaft}_SPD_CALC`] ?? data[`${shaft}_SPD`] ?? null : null;
+  }
+
+  private getEngineCardPrefix(card: CardDetail): string {
+    const key = String(card.telemetryKeyPrefix || '').trim().toUpperCase();
+    return key || canonicalEnginePrefix(card.type, card.title);
+  }
+
+  private getEngineCardShaftPrefix(card: CardDetail): string {
+    const shaft = String(card.shaftTelemetryPrefix || '').trim().toUpperCase();
+    return shaft || canonicalShaftPrefix(this.getEngineCardPrefix(card));
+  }
+
+  /** Port / Starboard Motor identity never depends on its screen coordinates. */
+  getMotorRealtimeSpeedForCard(data: Record<string, any>, card: CardDetail): any {
+    const prefix = this.getEngineCardPrefix(card);
+    if (!prefix) return null;
+    // SC WINTER uses A09-PPS-SPD / A09-SPS-SPD; these are normalized to
+    // PPS_SPD / SPS_SPD by the realtime service. Do not let _CALC override zero.
+    const raw = data[`${prefix}_SPD`];
+    const calculated = data[`${prefix}_SPD_CALC`];
+    const vesselTag = this.getTag(data, 'VES_GPS_SPEED');
+    const sourceNames = [vesselTag?.tagName, raw?.tagName, calculated?.tagName];
+    const isWinter = sourceNames.some((name) => /^(?:A09|SC[-_ ]?WINTER)(?:[-_]|$)/i.test(String(name ?? '')))
+      || (!sourceNames.some(Boolean) && /^(?:A09|SC[-_ ]?WINTER)$/i.test(this.prefixName));
+    // Other vessels retain their established calculated-first priority, with the same corruption guard.
+    return selectMotorSpeed(raw, calculated, isWinter);
+  }
+
+  private findCardAt(row: number, col: number): CardDetail | null {
+    const fromSettings = this.assignedCardDetails;
+    if (fromSettings !== null) {
+      return fromSettings.find((card) => card.row === row && card.col === col) || null;
     }
+    return this.cachedEngineCards.find((card) => card.row === row && card.col === col) || null;
+  }
 
-    if (type === 'MOTOR') {
-      const speed = this.getMotorRealtimeSpeed(data, row, col);
-      const value = this.getNumericRealtimeValue(speed);
-
-      if (value === null) {
-        return null;
-      }
-
-      return Math.abs(value) > 0.0001 ? 'running' : 'stopped';
-    }
-
+  getCardOperatingStateForCard(card: CardDetail, data: Record<string, any>): 'running' | 'stopped' | null {
+    const type = String(card.type || '').toUpperCase();
+    const prefix = this.getEngineCardPrefix(card);
+    if (!prefix) return null; // Do not show RUNNING for the wrong physical unit.
+    const normalized = this.normalizeRealtimeData(data);
     if (type === 'DG_NO_RPM' || type === 'DG_NO_RPM_VTOTAL') {
-      const dgIndex = row === 1 ? col : row === 2 && col === 1 ? 4 : 0;
-
-      if (dgIndex === 0) {
-        return null;
-      }
-
-      const statusState = this.resolveBinaryStatusState(data, [
-        `DG${dgIndex}_GEN_STATUS`,
-        `DG${dgIndex}_ECM_STATUS`,
-      ]);
-
-      if (statusState) {
-        return statusState;
-      }
-
-      return this.resolveRuntimeState(data, [
-        `DG${dgIndex}_GEN_LOAD_KW`,
-        `DG${dgIndex}_GEN_LOAD`,
-        `DG${dgIndex}_CONS_RATE`,
-        `DG${dgIndex}_FIN_RATE`,
-      ]);
+      return this.resolveBinaryStatusState(normalized, [`${prefix}_GEN_STATUS`, `${prefix}_ECM_STATUS`])
+        || this.resolveRuntimeState(normalized, [
+          `${prefix}_GEN_LOAD_KW`, `${prefix}_GEN_LOAD`, `${prefix}_CONS_RATE`, `${prefix}_FIN_RATE`,
+        ]);
     }
-
-    const machineryPrefixByPosition: Record<string, string> = {
-      '1:1': 'PME',
-      '1:2': 'CME',
-      '1:3': 'SME',
-      '2:1': 'PAE',
-      '2:2': 'CAE',
-      '2:3': 'SAE',
-    };
-
-    const machineryPrefix = machineryPrefixByPosition[`${row}:${col}`];
-    if (!machineryPrefix) {
-      return null;
+    if (type === 'MOTOR') {
+      const rpm = motorRpmValue(this.getMotorRealtimeSpeedForCard(normalized, card));
+      return rpm === null ? null : Math.abs(rpm) > 0.0001 ? 'running' : 'stopped';
     }
-
+    const speedKeys = [`${prefix}_SPD_CALC`, `${prefix}_SPD`];
     if (type === 'ME1') {
-      const propellerPrefixByMachinery: Record<string, string> = {
-        PME: 'PPS',
-        CME: 'CPS',
-        SME: 'SPS',
-      };
-      const propellerPrefix = propellerPrefixByMachinery[machineryPrefix];
-      const speedKeys = [
-        `${machineryPrefix}_SPD_CALC`,
-        `${machineryPrefix}_SPD`,
-      ];
-
-      if (propellerPrefix) {
-        speedKeys.push(`${propellerPrefix}_SPD_CALC`, `${propellerPrefix}_SPD`);
-      }
-
-      return this.resolveRuntimeState(data, speedKeys);
+      const shaft = this.getEngineCardShaftPrefix(card);
+      if (shaft) speedKeys.push(`${shaft}_SPD_CALC`, `${shaft}_SPD`);
     }
-
-    if (type === 'AE1' || type === 'DG_RPM') {
-      return this.resolveRuntimeState(data, [
-        `${machineryPrefix}_SPD_CALC`,
-        `${machineryPrefix}_SPD`,
-      ]);
-    }
-
-    return null;
-  }
-
-  getMotorRealtimeSpeed(
-    rtData: Record<string, any> | null | undefined,
-    row: number,
-    col: number,
-  ): any {
-    const data = this.normalizeRealtimeData(rtData);
-    const motorPrefix = row === 1 && col === 2 ? 'PPS' : row === 2 && col === 2 ? 'SPS' : '';
-
-    if (!motorPrefix || Object.keys(data).length === 0) {
-      return null;
-    }
-
-    const calculated = this.getTag(data, `${motorPrefix}_SPD_CALC`);
-    if (this.getNumericRealtimeValue(calculated) !== null) {
-      return calculated;
-    }
-
-    const raw = this.getTag(data, `${motorPrefix}_SPD`);
-    return this.getNumericRealtimeValue(raw) !== null ? raw : null;
-  }
-
-  private getNumericRealtimeValue(input: any): number | null {
-    if (input === null || input === undefined || input === '') {
-      return null;
-    }
-
-    const raw =
-      typeof input === 'object'
-        ? input.value ?? input.Value ?? input.ivalue ?? input.IValue ?? input.val
-        : input;
-
-    if (raw === null || raw === undefined || raw === '') {
-      return null;
-    }
-
-    const value = Number(raw);
-    return Number.isFinite(value) ? value : null;
+    return this.resolveRuntimeState(normalized, speedKeys);
   }
 
   private resolveRuntimeState(
@@ -578,25 +588,7 @@ export class RealtimeComponent implements OnInit, OnDestroy {
 
   getRealtimeVesselImage(active: any): string {
     const fv = this.getActiveVesselInfo(active);
-    const identity = [fv?.name, fv?.prefix, fv?.id, active?.name, active?.prefix, active?.id]
-      .map((value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))
-      .join(' ');
-
-    // Always use the approved MV GEMIA asset even when the backend still returns
-    // a legacy image URL.
-    if (identity.includes('mvgemia')) {
-      return 'assets/images/vessel/mv_gemia.jpg';
-    }
-
-    if (fv && fv.img) {
-      return fv.img;
-    }
-
-    if (fv && fv.image) {
-      return fv.image;
-    }
-
-    return this.resolveFallbackImage(fv?.name || fv?.prefix || '');
+    return getVesselImageSource({ ...active, fvInfo: fv }, fv?.img || fv?.image);
   }
 
   getRealtimeLat(active: any, rtData: any): string | number | null {
@@ -756,12 +748,8 @@ export class RealtimeComponent implements OnInit, OnDestroy {
     return value < 10 ? `0${value}` : String(value);
   }
 
-  onShipImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-
-    if (img) {
-      img.src = 'assets/images/vessel/notfound.png';
-    }
+  onShipImageError(event: Event, activeVessel: any): void {
+    recoverVesselImage(event, activeVessel);
   }
 
   getHour(timestamp: any): number {
@@ -1141,30 +1129,5 @@ export class RealtimeComponent implements OnInit, OnDestroy {
     return String(fv?.prefix || fv?.id || fv?.name || '').toLowerCase();
   }
 
-  private resolveFallbackImage(name: string): string {
-    const normalized = String(name || '').toLowerCase();
 
-    if (normalized.includes('intan')) {
-      return 'assets/images/vessel/bb_intan.jpg';
-    }
-
-    if (normalized.includes('lazurit')) {
-      return 'assets/images/vessel/bb_mulia.jpg';
-    }
-
-    if (normalized.includes('zamrud')) {
-      return 'assets/images/vessel/bb_zamrud.jpg';
-    }
-
-
-    if (normalized.includes('gemia')) {
-      return 'assets/images/vessel/mv_gemia.jpg';
-    }
-
-    if (normalized.includes('bongkot')) {
-      return 'assets/images/vessel/sc_bongkot.jpg';
-    }
-
-    return 'assets/images/vessel/notfound.png';
-  }
 }

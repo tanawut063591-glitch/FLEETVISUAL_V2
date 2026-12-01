@@ -2,19 +2,18 @@
 
     <div class="vessel-card">
         <div class="ship-box">
-            <img [src]="summary.image" (error)="onImageError($event)">
+            <img [src]="summary.image" [alt]="summary.vesselName" (error)="onImageError($event)" (load)="$any($event.target).style.visibility='visible'">
         </div>
 
-        <div>
-            <div class="vessel-name">
-                {{ summary.vesselName }}
-                <span>{{ summary.status }}</span>
-            </div>
-
+        <div class="vessel-info">
+            <h2 class="vessel-name" [attr.title]="summary.vesselName">{{ summary.vesselName }}</h2>
             <div class="vessel-meta">
-                {{ summary.vesselType }}
-                • IMO {{ summary.imo }}
-                • MMSI {{ summary.mmsi }}
+                <span *ngIf="summary.vesselType && summary.vesselType !== '-'">{{ summary.vesselType }}</span>
+                <span class="vessel-status" [class.no-data]="summary.status === 'No Data'">{{ summary.status }}</span>
+            </div>
+            <div class="vessel-identifiers" *ngIf="(summary.imo && summary.imo !== '-') || (summary.mmsi && summary.mmsi !== '-')">
+                <span *ngIf="summary.imo && summary.imo !== '-'">IMO {{ summary.imo }}</span>
+                <span *ngIf="summary.mmsi && summary.mmsi !== '-'">MMSI {{ summary.mmsi }}</span>
             </div>
         </div>
     </div>
@@ -28,7 +27,7 @@
     <div class="kpi-card">
         <small>Track Points</small>
         <strong>{{ summary.trackPoints }}</strong>
-        <span>every {{ summary.samplingIntervalMinutes || 30 }} min</span>
+        <span>{{ summary.samplingIntervalMinutes || 30 }} min interval</span>
     </div>
 
     <div class="kpi-card">
@@ -40,7 +39,6 @@
     <div class="kpi-card">
         <small>Total Time</small>
         <strong>{{ summary.totalTime }}</strong>
-        <span>movement</span>
     </div>
 
     <div class="kpi-card">

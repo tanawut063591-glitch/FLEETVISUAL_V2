@@ -1,16 +1,21 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, from, of } from 'rxjs';
-import { catchError, map, shareReplay, switchMap, timeout } from 'rxjs/operators';
+import { Observable, defer, forkJoin, from, of } from 'rxjs';
+import { catchError, map, shareReplay, switchMap, take, timeout } from 'rxjs/operators';
+import { resetReportCacheForAuthChange } from './report-cache.util';
 import { OfficialPdfNetworkCoordinatorService } from './official-pdf-network-coordinator.service';
 import { OfficialReportLibraryService } from '../../../../shared/services/official-report-library.service';
 import { completePdfGeneratorModeDetails, completePdfMonthlyModeRows } from './official-monthly-mode-map';
 import { parseMonthlyChartPage, mergeMonthlyChartSeries, officialDayFuel, MonthlyPdfChartValues } from './monthly-pdf-chart-reader';
+import { suppliedOctoberPdfReferenceUrl, isValidSuppliedOctoberPdfReference, suppliedOctoberPdfSha256 } from './supplied-october-pdf-reference';
+import { monthlyPdfIdentity, monthlyPdfHeadingMatches, parseMonthlyPdfTracking } from './monthly-pdf-identity';
+import { parseMonthlyMetricRows } from './monthly-pdf-metric-rows';
 
 /**
  * Official monthly PDF benchmark, not a replacement for C# historian aggregation.
  * All months use the same Historian first, optional backend PDF alignment policy.
- * Bundled reference JSON files are kept only for QA and are never silently loaded.
+ * For three supplied October-2026 reports, checksummed PDF-cell references are
+ * used after Historian retrieval; all other periods use backend PDF alignment.
  */
 export interface MonthlyPdfReference {
   sourceFile: string;
@@ -50,6 +55,7 @@ export interface MonthlyParityResult<T> {
 
 @Injectable({ providedIn: 'root' })
 export class MonthlyPdfReferenceService {
+  private readonly referenceSession = { token: null as string | null };
   private readonly referenceCache = new Map<string, { until: number; source$: Observable<MonthlyPdfReference | null> }>();
   constructor(
     private readonly http: HttpClient,
@@ -66,34 +72,89 @@ export class MonthlyPdfReferenceService {
     );
   }
 
+  /** Load the independent reference while Historian is running. The original
+   * report and the verified overlay still use exactly the existing formulas.
+   * No intermediate report is emitted; an unavailable reference preserves the
+   * Historian report. Each request is cold and tied to the caller subscription. */
+  applyWhileLoading<T extends object>(
+    vessel: string,
+    period: string,
+    historian$: Observable<T>,
+    referenceTimeoutMs: number,
+    forceRefresh = false,
+  ): Observable<MonthlyParityResult<T> | null> {
+    const reference$ = defer(() => this.getReference(vessel, period, forceRefresh)).pipe(
+      timeout(referenceTimeoutMs),
+      catchError(() => of(null)),
+    );
+    return forkJoin({ original: historian$.pipe(take(1)), reference: reference$ }).pipe(
+      map(({ original, reference }) => {
+        if (!original) return null;
+        const base: MonthlyParityResult<T> = { report: original, verified: false, sourceFile: null, alignedFields: 0 };
+        if (!reference) return base;
+        try { return this.overlay(original, reference); }
+        catch { return base; }
+      }),
+    );
+  }
+
   /** Same reference policy for every month: obtain the current official PDF
-   * through the report backend. Bundled September/October JSON is retained for
-   * QA and must not silently replace the live Historian-based monthly result.
-   * PDF alignment is best-effort: if the PDF is unavailable, display the
-   * Historian report without claiming it was PDF-verified.
+   * through the report backend except the three verified, customer-supplied
+   * October 2026 documents. Those checked references overlay historian fields.
+   * If an official reference cannot be accessed, display the Historian report
+   * WITHOUT claiming PDF verification.
    */
-  private getReference(vessel: string, period: string): Observable<MonthlyPdfReference | null> {
+  private getReference(vessel: string, period: string, forceRefresh = false): Observable<MonthlyPdfReference | null> {
+    resetReportCacheForAuthChange(this.referenceSession, this.referenceCache);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || !String(vessel || '').trim()) return of(null);
     const key = `${this.slug(vessel)}|${period}`;
+    if (forceRefresh) this.referenceCache.delete(key);
     const cached = this.referenceCache.get(key);
     if (cached && cached.until > Date.now()) return cached.source$;
-    const source$ = this.loadOfficialMonthlyPdf(vessel, period).pipe(
-      catchError(() => of(null)),
-      shareReplay({ bufferSize: 1, refCount: true }),
-    );
+    // A deployed, validated October reference is optional. If missing, only
+    // the checksum-matching original PDF may replace that audited benchmark.
+    // Other months use the authenticated live official-PDF path.
+    const referenceUrl = suppliedOctoberPdfReferenceUrl(this.slug(vessel), period);
+    const source$ = (referenceUrl
+      ? this.http.get<MonthlyPdfReference>(referenceUrl).pipe(
+          map((reference) => isValidSuppliedOctoberPdfReference(reference, this.slug(vessel), period)
+            ? reference : null),
+          // Do not silently substitute a newly generated / different October PDF
+          // when this specific customer-supplied financial benchmark fails.
+          // Try the authenticated PDF route, but require its original checksum.
+          catchError(() => of(null)),
+          switchMap(reference => reference ? of(reference) : this.loadOfficialMonthlyPdf(vessel, period,
+            suppliedOctoberPdfSha256(this.slug(vessel), period))),
+        )
+      : this.loadOfficialMonthlyPdf(vessel, period)).pipe(
+        catchError(() => of(null)),
+        shareReplay({ bufferSize: 1, refCount: true }),
+      );
     if (this.referenceCache.size >= 36) this.referenceCache.delete(this.referenceCache.keys().next().value!);
     this.referenceCache.set(key, { source$, until: Date.now() + 5 * 60_000 });
     return source$;
   }
 
-  private loadOfficialMonthlyPdf(vessel: string, period: string): Observable<MonthlyPdfReference | null> {
+  private loadOfficialMonthlyPdf(vessel: string, period: string, expectedSha: string | null = null): Observable<MonthlyPdfReference | null> {
     const stamp = `${period}-01 00:00:00`;
     const parse = (blob$: Observable<Blob>) => blob$.pipe(
-      timeout(20_000),
-      switchMap((blob) => from(this.parseMonthlyPdf(blob, vessel, period))),
+      timeout(expectedSha || ['sc-choluedee', 'sc-raja', 'sc-sultan'].includes(this.slug(vessel)) ? 15_000 : 20_000),
+      switchMap((blob) => from(this.parseMonthlyPdf(blob, vessel, period, expectedSha))),
       switchMap((result) => result ? of(result) : from(Promise.reject(new Error('INVALID_MONTHLY_PDF')))),
     );
-    const direct$ = parse(this.requests.getReport('direct', 'm', stamp, vessel)).pipe(
-      catchError(() => parse(this.requests.getReport('gateway', 'm', stamp, vessel))),
+    const alias = this.slug(vessel) === 'sc-choluedee' ? 'SC CHOLRUEDEE'
+      : this.slug(vessel) === 'sc-raja' ? 'SCENA RAJA'
+      : this.slug(vessel) === 'sc-sultan' ? 'SCENA SULTAN' : null;
+    const reportFrom = (identity: string): Observable<MonthlyPdfReference | null> =>
+      parse(this.requests.getReport('direct', 'm', stamp, identity)).pipe(
+        catchError(() => parse(this.requests.getReport('gateway', 'm', stamp, identity))),
+        catchError(() => of(null)),
+      );
+    const primary = alias || vessel;
+    const direct$ = reportFrom(primary).pipe(
+      switchMap((reference) => reference ? of(reference)
+        : primary.trim().toUpperCase() !== vessel.trim().toUpperCase()
+          ? reportFrom(vessel) : of(null)),
     );
     return this.library.findReport('m', period, vessel).pipe(
       switchMap((entry) => entry
@@ -105,10 +166,16 @@ export class MonthlyPdfReferenceService {
 
   /** Parse the official C# MONTHLY PDF page 1/2, never treat a Daily PDF as monthly.
    * Coordinate-grouped text avoids relying on PDF.js internal content ordering. */
-  private async parseMonthlyPdf(blob: Blob, vessel: string, period: string): Promise<MonthlyPdfReference | null> {
+  private async parseMonthlyPdf(blob: Blob, vessel: string, period: string, expectedSha: string | null = null): Promise<MonthlyPdfReference | null> {
     if (!(blob instanceof Blob) || blob.size < 100) return null;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (new TextDecoder('ascii').decode(bytes.slice(0, 5)) !== '%PDF-') return null;
+    if (expectedSha) {
+      if (!globalThis.crypto?.subtle) return null;
+      const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+      const sha = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+      if (sha !== expectedSha) return null;
+    }
     const pdfjs: any = await import('pdfjs-dist/legacy/build/pdf.mjs');
     if (pdfjs?.GlobalWorkerOptions) pdfjs.GlobalWorkerOptions.workerSrc = 'assets/pdfjs/pdf.worker.min.mjs';
     const task = pdfjs.getDocument({ data: bytes });
@@ -119,31 +186,13 @@ export class MonthlyPdfReferenceService {
       const p2 = await document.getPage(2);
       const rows1 = this.pageRows((await p1.getTextContent()).items || [], p1.view[2]);
       const rows2 = this.pageRows((await p2.getTextContent()).items || [], p2.view[2]);
-      const heading = rows1.map((row) => row.full).join(' ');
+      const heading = rows1.slice(0, 6).map((row) => row.full).join(' ');
       // Reject a PDF of a DIFFERENT vessel before any field can be applied to
       // the Historian report. Compare whole slug tokens, not unsafe substrings
       // (SC GLORY 1 must never accidentally accept SC GLORY 11).
-      const headerSlug = this.slug(rows1.slice(0, 6).map((row) => row.full).join(' '));
-      const selectedSlug = this.slug(vessel);
-      if (!selectedSlug || !(`-${headerSlug}-`).includes(`-${selectedSlug}-`)) return null;
-      const month = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(period.slice(5, 7)) - 1];
-      if (!heading.toUpperCase().includes('MONTHLY REPORT') ||
-          !heading.includes(`${month}-${period.slice(2, 4)}`)) return null;
-      const metrics: Record<string, Array<number | null>> = {};
+      if (!monthlyPdfHeadingMatches(heading, vessel, period)) return null;
+      const metrics = parseMonthlyMetricRows(rows1);
       const numeric = String.raw`(?:NaN|[-+]?\d[\d,]*(?:\.\d+)?)`;
-      const rx = new RegExp(String.raw`^(.*?\([^)]+\))\s+(${numeric}(?:\s+${numeric}){0,3})$`);
-      for (const row of rows1) {
-        for (const column of [row.left, row.right, row.full]) {
-          const match = column.match(rx);
-          if (!match) continue;
-          const label = match[1].trim();
-          const values = match[2].trim().split(/\s+/).map((token) => token === 'NaN' ? null : Number(token.replace(/,/g, '')));
-          if (label && values.length && values.every((value) => value === null || Number.isFinite(value))) {
-            // Separate L/R matches take precedence over whole-width duplicate lines.
-            if (!(label in metrics)) metrics[label] = values;
-          }
-        }
-      }
       if (!Number.isFinite(metrics['Total Fuel Used (L)']?.[0])) return null;
       const modeRows: MonthlyPdfReference['modeRows'] = [];
       const modeRx = new RegExp(String.raw`^(.+?)\s+(${numeric}(?:\s+${numeric}){6})$`);
@@ -163,6 +212,7 @@ export class MonthlyPdfReferenceService {
       // Historian approximation even after a successful "PDF verified" overlay.
       const chartSeries: MonthlyPdfChartValues = {};
       const modeDetails: NonNullable<MonthlyPdfReference['modeDetails']> = [];
+      let trackingReference: MonthlyPdfReference['trackingReference'] = parseMonthlyPdfTracking(rows2, 2);
       for (let pageNumber = 3; pageNumber <= document.numPages; pageNumber++) {
         const chartPage = await document.getPage(pageNumber);
         const pageItems = (await chartPage.getTextContent()).items || [];
@@ -179,27 +229,17 @@ export class MonthlyPdfReferenceService {
         // Engine Summary or from a dominant Historian mode.
         const pageRows = this.pageRows(pageItems, chartPage.view[2]);
         const pageHeading = pageRows.map((row) => row.full).join(' ');
+        if (!trackingReference) trackingReference = parseMonthlyPdfTracking(pageRows, pageNumber);
         const match = pageHeading.match(/Engine\s+["“]([^"”]+)["”]\s+Summary/i);
         if (match) {
-          const detailMetrics: Record<string, Array<number | null>> = {};
-          for (const row of pageRows) {
-            for (const column of [row.left, row.right, row.full]) {
-              const found = column.match(rx);
-              if (!found || found[1] in detailMetrics) continue;
-              const values = found[2].trim().split(/\s+/).map((token) =>
-                token === 'NaN' ? null : Number(token.replace(/,/g, '')));
-              if (values.length && values.every((value) => value === null || Number.isFinite(value))) {
-                detailMetrics[found[1].trim()] = values;
-              }
-            }
-          }
+          const detailMetrics = parseMonthlyMetricRows(pageRows);
           if (Object.keys(detailMetrics).length) {
             modeDetails.push({ label: match[1].trim().replace(/\s+Mode$/i, ''), page: pageNumber, metrics: detailMetrics });
           }
         }
       }
       return { sourceFile: `Official Monthly PDF (${period})`, period, metrics, modeRows,
-        modeDetails,
+        modeDetails, trackingReference,
         chartSeries, chartAxis: Object.keys(chartSeries).length ? Array.from({ length: 31 }, (_, index) => index + 1) : undefined,
         chartPeriodDays: new Date(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0).getDate(),
         pages: document.numPages };
@@ -228,11 +268,7 @@ export class MonthlyPdfReferenceService {
   }
 
   private slug(vessel: string): string {
-    const canonical = String(vessel || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    if (!canonical) return '';
-    const normalized = canonical.replace(/^scena /, 'sc ').replace(/^bourbon liberty 233$/, 'bb liberty 233')
-      .replace(/^sc cholruedee$/, 'sc choluedee');
-    return normalized.replace(/\s+/g, '-');
+    return monthlyPdfIdentity(vessel);
   }
 
   private numeric(reference: MonthlyPdfReference, label: string, index = 0): number | null {
@@ -253,22 +289,35 @@ export class MonthlyPdfReferenceService {
     };
     const referenceHasNull = (source: MonthlyPdfReference, label: string, index: number): boolean =>
       !!source.metrics?.[label] && index < source.metrics[label].length && source.metrics[label][index] === null;
+    // An official PDF NaN is distinct from an absent PDF field. Never fall
+    // back to a Historian number when the source PDF expressly prints NaN.
+    const setExactMetric = (row: any, key: string, pdfLabel: string, index = 0): void => {
+      const printed = ref.metrics[pdfLabel];
+      if (!row || !Object.prototype.hasOwnProperty.call(row, key) || !printed || index >= printed.length) return;
+      row[key] = printed[index] === null ? Number.NaN : printed[index];
+      aligned++;
+    };
     const equipment = (rows: any[], kind: 'engine' | 'shaft' | 'aux') =>
       (rows || []).map((originalRow: any) => {
         const row = { ...originalRow };
         const label = String(row.label || '');
-        const rpmLabel = kind === 'shaft' ? `${label} Engine Speed (RPM)` : `${label} Engine Speed (RPM)`;
+        // The 4th generator's Historian tag is DG4 but its printed identity is EG.
+        // Resolve the PDF label before copying its validated value into the UI.
+        const printedLabel = kind === 'aux' && label === 'DG4' &&
+          actual('EG Total Fuel Used (L)') ? 'EG' : label;
+        const rpmLabel = `${printedLabel} Engine Speed (RPM)`;
         // DG / EG report their generator load in place of RPM.
-        const loadLabel = `${label} Engine Load (kW)`;
+        const loadLabel = `${printedLabel} Engine Load (kW)`;
         const rpm = get(rpmLabel);
         const load = get(loadLabel);
         set(row, 'averageRpm', rpm ?? load);
-        set(row, 'maximumRpm', get(rpmLabel, 1));
+        setExactMetric(row, 'maximumRpm', rpmLabel, 1);
         if (referenceHasNull(ref, rpmLabel, 0)) { row.averageRpm = Number.NaN; aligned++; }
         if (referenceHasNull(ref, rpmLabel, 1)) { row.maximumRpm = Number.NaN; aligned++; }
-        set(row, 'engineLoadKw', load);
-        set(row, 'runningHours', get(`${label} Running Hour (Hour)`));
-        set(row, 'fuelUsed', get(`${label} Total Fuel Used (L)`));
+        setExactMetric(row, 'engineLoadKw', loadLabel);
+        setExactMetric(row, 'engineLoad', `${printedLabel} Engine Load (%)`);
+        setExactMetric(row, 'runningHours', `${printedLabel} Running Hour (Hour)`);
+        setExactMetric(row, 'fuelUsed', `${printedLabel} Total Fuel Used (L)`);
         return row;
       });
     const report: any = {
@@ -284,8 +333,8 @@ export class MonthlyPdfReferenceService {
         return row;
       }),
     };
-    set(report, 'mainEngineFuelTotal', get('M/E Total Fuel Used (L)'));
-    set(report, 'auxiliaryFuelTotal', get('A/E Total Fuel Used (L)'));
+    setExactMetric(report, 'mainEngineFuelTotal', 'M/E Total Fuel Used (L)');
+    setExactMetric(report, 'auxiliaryFuelTotal', 'A/E Total Fuel Used (L)');
     // On DG-only and A/E-only vessel PDFs, the entire fuel sum is auxiliary.
     if (!actual('M/E Total Fuel Used (L)') && !actual('A/E Total Fuel Used (L)')) {
       const isAuxOnly = !report.engineSummary?.length;
@@ -294,7 +343,7 @@ export class MonthlyPdfReferenceService {
         set(report, 'auxiliaryFuelTotal', get('Total Fuel Used (L)'));
       }
     }
-    set(report, 'totalFuelUsed', get('Total Fuel Used (L)'));
+    setExactMetric(report, 'totalFuelUsed', 'Total Fuel Used (L)');
 
     // PDF Mode page 2 has vessel-specific labels and row counts. Match labels,
     // never index positions, to prevent attributing fuel to the wrong mode.
@@ -387,18 +436,18 @@ export class MonthlyPdfReferenceService {
           // DG/EG utilization on mode pages is independent of the overall
           // monthly utilization printed on PDF page 1.
           const util = src['DG/EG Engine Utilized (%)'];
-          if (util && n < util.length) { row.utilizationPercent = util[n]; aligned++; }
+          if (util && n < util.length) { row.utilizationPercent = util[n] === null ? Number.NaN : util[n]; aligned++; }
           return row;
         });
         for (const [index, entry] of mainEngines.entries()) {
           const utilization = src['M/E Engine Utilized (%)'];
-          if (utilization && index < utilization.length) { entry.utilizationPercent = utilization[index]; aligned++; }
+          if (utilization && index < utilization.length) { entry.utilizationPercent = utilization[index] === null ? Number.NaN : utilization[index]; aligned++; }
         }
         for (const [index, entry] of shafts.entries()) {
           const utilized = src['Shaft Utilized (%)'];
           const perMain = src['Shaft per M/E Engine Utilized (%)'];
-          if (utilized && index < utilized.length) { entry.utilizationPercent = utilized[index]; aligned++; }
-          if (perMain && index < perMain.length) { entry.perMainUtilizationPercent = perMain[index]; aligned++; }
+          if (utilized && index < utilized.length) { entry.utilizationPercent = utilized[index] === null ? Number.NaN : utilized[index]; aligned++; }
+          if (perMain && index < perMain.length) { entry.perMainUtilizationPercent = perMain[index] === null ? Number.NaN : perMain[index]; aligned++; }
         }
         const isGenerator = !!src['DG/EG Engine Utilized (%)'];
         const allFuelIsAuxiliary = !!src['Total Fuel Used (L)'] && !src['M/E Total Fuel Used (L)'];
@@ -434,7 +483,9 @@ export class MonthlyPdfReferenceService {
       }
       return null;
     };
-    if (ref.chartAxis?.length === 31 && Object.keys(charts).length > 0) {
+    const totalForDay = (index: number): number | null => raw.engineSummary?.length && !charts['ME..F.']
+      ? present('T.F.U.', index) : officialDayFuel(charts, index);
+    if (ref.chartAxis?.length === 31 && (charts['T.F.U.'] || (charts['ME..F.'] && (charts['AE..F.'] || charts['DG..F.'])) || (!raw.engineSummary?.length && (charts['DG..F.'] || charts['AE..F.'])))) {
       const calendarDays = ref.chartPeriodDays || new Date(Number(ref.period.slice(0, 4)), Number(ref.period.slice(5, 7)), 0).getDate();
       const rows = ref.chartAxis.map((day, index) => ({
         hour: day, active: day <= calendarDays,
@@ -451,6 +502,12 @@ export class MonthlyPdfReferenceService {
         portMainRunningHours: first(['PM..RH', 'PM..RH.'], index),
         centerMainRunningHours: first(['CM..RH'], index),
         starboardMainRunningHours: first(['SM..RH'], index),
+        // The official MV GEMIA monthly charts (pages 21/22) plot M/E speed,
+        // PM..ES and SM..ES, NOT the zero-valued PS..ES / SS..ES shaft tags.
+        // Keep both independent measurements so vessels with shaft pages stay intact.
+        portMainEngineRpm: first(['PM..ES'], index),
+        centerMainEngineRpm: first(['CM..ES'], index),
+        starboardMainEngineRpm: first(['SM..ES'], index),
         portAuxRunningHours: first(['DG1..RH', 'AE1..RH', 'PA..RH'], index),
         centerAuxRunningHours: first(['DG2..RH', 'AE2..RH', 'CA..RH'], index),
         starboardAuxRunningHours: first(['DG3..RH', 'AE3..RH', 'SA..RH'], index),
@@ -468,7 +525,7 @@ export class MonthlyPdfReferenceService {
         portShaftRpm: first(['PS..ES'], index),
         centerShaftRpm: first(['CS..ES'], index),
         starboardShaftRpm: first(['SS..ES'], index),
-        totalFuel: officialDayFuel(charts, index),
+        totalFuel: totalForDay(index),
       }));
       // chart day 31 is an explicit all-zero placeholder in 30-day PDFs.
       // Keep it exactly as printed in the PDF graph/table.
@@ -481,7 +538,7 @@ export class MonthlyPdfReferenceService {
       const originalDays: any[] = raw.dailyTrend || [];
       report.dailyTrend = originalDays.map((old: any, index: number) => ({
         ...old,
-        totalFuelUsed: officialDayFuel(charts, index) ?? old.totalFuelUsed,
+        totalFuelUsed: totalForDay(index) ?? Number.NaN,
         mainEngineFuelTotal: first(['ME..F.'], index) ?? (series('DG..F.') || series('AE..F.') ? 0 : old.mainEngineFuelTotal),
         auxiliaryFuelTotal: first(['DG..F.', 'AE..F.'], index) ?? old.auxiliaryFuelTotal,
         distanceNm: first(['V.D.'], index) ?? old.distanceNm,
@@ -494,6 +551,15 @@ export class MonthlyPdfReferenceService {
     if (ref.trackingReference?.begin && ref.trackingReference?.end) {
       report.officialTracking = ref.trackingReference;
     }
+    report.officialPdfRaw = {
+      sourceFile: ref.sourceFile,
+      period: ref.period,
+      sourceRevisionNote: ref.sourceRevisionNote || null,
+      overviewMetrics: Object.entries(ref.metrics).map(([label, values]) => ({ label, values })),
+      modeRows: ref.modeRows,
+      chartRows: Object.entries(ref.chartSeries || {}).map(([code, values]) => ({ code, values })),
+      trackingReference: ref.trackingReference || null,
+    };
     return { report: report as T, verified: true, sourceFile: ref.sourceFile, alignedFields: aligned };
   }
 }

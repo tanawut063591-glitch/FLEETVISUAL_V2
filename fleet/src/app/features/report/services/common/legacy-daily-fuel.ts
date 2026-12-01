@@ -84,7 +84,7 @@ function scanSide(
     if (!Number.isFinite(value) || value <= 0 || ignoredValues.has(value)) continue;
 
     if (min === 0) {
-      if (value < initialValueLimit) min = value;
+      if (value < initialValueLimit) { min = value; max = value; }
       continue;
     }
 

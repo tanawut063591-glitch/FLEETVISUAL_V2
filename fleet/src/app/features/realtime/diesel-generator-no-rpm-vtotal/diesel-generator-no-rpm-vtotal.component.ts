@@ -1,3 +1,4 @@
+import { EngineSectionId, getHorizontalTemplate } from '../config/engine-display.config';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,6 +27,24 @@ type GeneratorInput = RealtimeValue | number | string | null | undefined;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DieselGeneratorNoRpmVtotalComponent {
+  /** Null keeps all existing legacy engine-card sections visible. */
+  @Input() enabledSections: readonly string[] | null = null;
+  @Input() rendererType = 'DG_NO_RPM_VTOTAL';
+  @Input() hiddenParameters: readonly string[] | null = null;
+  /** Activated only for profile-managed cards; legacy numeric rendering remains unchanged. */
+  @Input() showMissingAsDash = false;
+
+  showSection(id: EngineSectionId): boolean {
+    if (this.enabledSections && !this.enabledSections.includes(id)) return false;
+    const section = getHorizontalTemplate(this.rendererType)?.sections.find((item) => item.id === id);
+    if (!section || section.parameters.length === 0) return true;
+    return section.parameters.some((parameter) => this.showParameter(parameter));
+  }
+
+  showParameter(key: string): boolean {
+    return !this.hiddenParameters || !this.hiddenParameters.includes(key);
+  }
+
   @Input() activeAlerts: readonly AlertRecord[] = [];
 
   @Input() flow_supply: GeneratorInput = null;
@@ -82,6 +101,8 @@ export class DieselGeneratorNoRpmVtotalComponent {
     digits = 2,
     fallback = '0.00'
   ): string {
+    if (this.showMissingAsDash && this.getValue(input).trim() === '') return '—';
+
     const value = this.toFiniteNumber(input);
     return value === null ? fallback : value.toFixed(digits);
   }
@@ -91,6 +112,8 @@ export class DieselGeneratorNoRpmVtotalComponent {
     digits = 2,
     fallback = '0.00'
   ): string {
+    if (this.showMissingAsDash && this.getValue(input).trim() === '') return '—';
+
     const value = this.toFiniteNumber(input);
     return value === null ? fallback : Math.abs(value).toFixed(digits);
   }

@@ -61,9 +61,8 @@ export function reducer(
         const itemName = item?.fvInfo?.name || '';
         const itemPrefix = item?.fvInfo?.prefix || '';
         const isMatch =
-          (payloadName && itemName === payloadName) ||
-          (payloadPrefix && itemPrefix === payloadPrefix) ||
-          item?.fvInfo?.active === true;
+          payloadPrefix ? itemPrefix === payloadPrefix :
+          payloadName ? itemName === payloadName : item?.fvInfo?.active === true;
 
         if (!isMatch) {
           return item;

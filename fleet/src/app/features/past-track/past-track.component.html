@@ -1,10 +1,7 @@
 <div class="past-track-page">
   <div class="page-header">
     <div class="heading-block">
-
-
       <h1>PAST TRACK</h1>
-      <p>Historical vessel movement, continuous route line, point details and time-based playback.</p>
     </div>
 
     <div class="header-actions">
@@ -48,7 +45,7 @@
     <div class="range-display" *ngIf="activeRangeMode !== 'custom' && !customRangeOpen">
       <span class="calendar-icon">▦</span>
       <div>
-        <small>{{ getRangeDurationLabel() }}</small>
+        <small>START</small>
         <strong>{{ getRangeStartLabel() }}</strong>
       </div>
       <span class="range-arrow">→</span>
@@ -78,11 +75,10 @@
     </div>
   </section>
 
-  <div *ngIf="loading" class="state-box loading-state">
+  <div *ngIf="loading" class="state-box loading-state" role="status">
     <span class="spinner"></span>
     <div>
       <strong>Loading {{ getRangeTitle() }}...</strong>
-      <p>Retrieving valid Latitude / Longitude samples at {{ samplingIntervalMinutes }}-minute intervals.</p>
     </div>
   </div>
 

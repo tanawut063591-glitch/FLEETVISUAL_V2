@@ -1,12 +1,14 @@
+import { getVesselImageSource } from '../utils/vessel-image.util';
 import { Injectable } from '@angular/core';
-import { firstValueFrom, Observable, of, timer } from 'rxjs';
-import { catchError, exhaustMap, shareReplay } from 'rxjs/operators';
+import { BehaviorSubject, firstValueFrom, Observable, of, timer } from 'rxjs';
+import { catchError, exhaustMap, shareReplay, startWith, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 
 import { NewHttpClientService } from './http-client1.service';
 import { AuthService } from './auth.service';
 import { UserAccessControlService } from './user-access-control.service';
+import { VesselRosterService } from './vessel-roster.service';
 
 export interface OverviewPayloadRow {
   fv: any;
@@ -26,11 +28,13 @@ export class FleetVesselDataService {
   // Sidebar rows carry only a location tag; Overview rows carry the full tag set.
   // Never overwrite a rich Overview snapshot with a sidebar-only refresh.
   private lastSidebarRows: OverviewPayloadRow[] = [];
+  private readonly sidebarSnapshotSource = new BehaviorSubject<OverviewPayloadRow[] | null>(null);
   private lastOverviewRows: OverviewPayloadRow[] = [];
   private cachedAuthToken: string | null = null;
   // The sidebar and Overview can mount together. Share only overlapping vessel
   // discovery calls (not a persistent vessel roster; access may change).
   private vesselsInFlight: Promise<any[]> | null = null;
+  private vesselsRevision = -1;
   // Asset tags are immutable within a deployed SPA version. Avoid re-downloading
   // this configuration on every 15-30 second Overview refresh.
   private overviewTagsPromise: Promise<any[]> | null = null;
@@ -39,6 +43,7 @@ export class FleetVesselDataService {
     private newHttp: NewHttpClientService,
     private userAccess: UserAccessControlService,
     private authService: AuthService,
+    private roster: VesselRosterService,
   ) {}
 
   getSidebarVessels(refreshMs = 60_000): Observable<OverviewPayloadRow[]> {
@@ -46,18 +51,27 @@ export class FleetVesselDataService {
     const safeRefreshMs = Math.max(30_000, Number(refreshMs) || 60_000);
 
     if (!this.sidebarStream$) {
-      this.sidebarStream$ = timer(0, safeRefreshMs).pipe(
-        exhaustMap(() => {
-          if (typeof document !== 'undefined' && document.hidden && this.lastSidebarRows.length > 0) {
-            return of(this.lastSidebarRows);
-          }
-          return this.loadSidebarRowsSafe();
-        }),
+      this.sidebarStream$ = this.roster.changes$.pipe(
+        startWith(undefined),
+        switchMap(() => timer(0, safeRefreshMs).pipe(
+          exhaustMap((tick) => {
+            if (tick !== 0 && typeof document !== 'undefined' && document.hidden && this.lastSidebarRows.length > 0) {
+              return of(this.lastSidebarRows);
+            }
+            return this.loadSidebarRowsSafe();
+          }),
+        )),
         shareReplay({ bufferSize: 1, refCount: true }),
       );
     }
 
     return this.sidebarStream$;
+  }
+
+  /** Passive status feed for consumers that must not start a vessel/API request. */
+  watchSidebarSnapshot(): Observable<OverviewPayloadRow[] | null> {
+    this.ensureCurrentAuth();
+    return this.sidebarSnapshotSource.asObservable();
   }
 
   getOverviewVessels(refreshMs = 30_000): Observable<OverviewPayloadRow[]> {
@@ -91,21 +105,24 @@ export class FleetVesselDataService {
 
   private async loadSidebarRowsSafe(): Promise<OverviewPayloadRow[]> {
     const token = this.ensureCurrentAuth();
+    const revision = this.roster.revision;
     try {
       const vessels = await this.loadVessels();
       const rows = this.buildSidebarRows(vessels);
 
       await this.attachCurrentValues(rows);
 
-      if (token !== this.authService.getToken()) return [];
+      if (token !== this.authService.getToken() || revision !== this.roster.revision) return [];
       this.lastSidebarRows = rows;
+      this.sidebarSnapshotSource.next(rows);
       return rows;
     } catch (error) {
       console.warn('[FleetVesselDataService] sidebar stream fallback:', error);
       const fallback = this.buildSidebarRows(this.getSafeFallbackVessels());
       await this.attachCurrentValues(fallback);
-      if (token !== this.authService.getToken()) return [];
+      if (token !== this.authService.getToken() || revision !== this.roster.revision) return [];
       this.lastSidebarRows = fallback;
+      this.sidebarSnapshotSource.next(fallback);
       return fallback;
     }
   }
@@ -129,6 +146,7 @@ export class FleetVesselDataService {
                   tagName: `${prefix}-${this.normalizeBackendTag('VES-GPS-LAT')}`,
                   cal: false,
                 },
+                ...(fv.metadataOnly ? [{ name: 'VES_GPS_LONG', tagName: `${prefix}-VES-GPS-LONG`, cal: false }] : []),
               ]
             : [],
         };
@@ -136,10 +154,15 @@ export class FleetVesselDataService {
   }
 
   loadVessels(): Promise<any[]> {
-    this.ensureCurrentAuth();
-    if (this.vesselsInFlight) return this.vesselsInFlight;
+    const token = this.ensureCurrentAuth();
+    if (this.vesselsInFlight && this.vesselsRevision === this.roster.revision) return this.vesselsInFlight;
+    this.vesselsRevision = this.roster.revision;
 
-    const request = this.loadVesselsUncached();
+    const revision = this.vesselsRevision;
+    const request = this.loadVesselsUncached(token).then(rows => {
+      if (token !== this.authService.getToken()) return [];
+      return revision === this.roster.revision ? rows : this.loadVessels();
+    });
     this.vesselsInFlight = request;
     void request.then(
       () => { if (this.vesselsInFlight === request) this.vesselsInFlight = null; },
@@ -148,21 +171,22 @@ export class FleetVesselDataService {
     return request;
   }
 
-  private async loadVesselsUncached(): Promise<any[]> {
+  private async loadVesselsUncached(token: string): Promise<any[]> {
     try {
       const vessels = await this.newHttp.getVesselInfo2();
+      if (token !== this.authService.getToken()) return [];
       const normalized = this.extractArray(vessels)
         .map((item: any) => this.normalizeVessel(item))
         .filter((item: any) => !!item.name);
 
       if (normalized.length > 0) {
-        return this.userAccess.filterVessels(normalized);
+        return this.roster.merge(this.userAccess.filterVessels(normalized));
       }
     } catch (error) {
       console.warn('[FleetVesselDataService] loadVessels fallback:', error);
     }
 
-    return this.getSafeFallbackVessels();
+    return token === this.authService.getToken() ? this.roster.merge(this.getSafeFallbackVessels()) : [];
   }
 
   async loadOverviewRows(vessels?: any[]): Promise<OverviewPayloadRow[]> {
@@ -243,6 +267,7 @@ export class FleetVesselDataService {
     this.cachedAuthToken = token;
     this.lastSidebarRows = [];
     this.lastOverviewRows = [];
+    this.sidebarSnapshotSource.next(null);
     this.vesselsInFlight = null;
     this.sidebarStream$ = undefined;
     this.overviewStream$ = undefined;
@@ -461,6 +486,7 @@ export class FleetVesselDataService {
   }
 
   private seedDirectValues(row: OverviewPayloadRow, fv: any): void {
+    if (fv?.metadataOnly) return;
     const timestamp =
       fv?.timestamp ||
       fv?.lastUpdate ||
@@ -569,9 +595,8 @@ export class FleetVesselDataService {
         item?.type ||
         'AHTS',
       prefix,
-      img: this.isMvGemiaIdentity(name, prefix, fv.id, item?.id)
-        ? 'assets/images/vessel/mv_gemia.jpg'
-        : fv.img || fv.image || item?.img || item?.image || this.resolveFallbackImage(name),
+      img: getVesselImageSource({ ...item, fvInfo: fv, name, prefix },
+        fv.img || fv.image || item?.img || item?.image),
       lat: this.pickNumber(
         fv.lat,
         fv.latitude,
@@ -592,8 +617,8 @@ export class FleetVesselDataService {
         item?.longitude,
         item?.longtitude,
       ),
-      speed: this.pickNumber(fv.speed, fv.sog, item?.speed, item?.sog, 0),
-      course: this.pickNumber(fv.course, fv.heading, item?.course, item?.heading, 0),
+      speed: this.pickNumber(fv.speed, fv.sog, item?.speed, item?.sog, fv.metadataOnly ? undefined : 0),
+      course: this.pickNumber(fv.course, fv.heading, item?.course, item?.heading, fv.metadataOnly ? undefined : 0),
       engineLoad: this.pickNumber(
         fv.engineLoad,
         fv.engine_load,
@@ -602,13 +627,13 @@ export class FleetVesselDataService {
         item?.engine_load,
         item?.load,
       ),
-      fuelRate: this.pickNumber(fv.fuelRate, fv.fuel_rate, item?.fuelRate, item?.fuel_rate, 0),
+      fuelRate: this.pickNumber(fv.fuelRate, fv.fuel_rate, item?.fuelRate, item?.fuel_rate, fv.metadataOnly ? undefined : 0),
       fuelConsumption: this.pickNumber(
         fv.fuelConsumption,
         fv.fuel_consumption,
         item?.fuelConsumption,
         item?.fuel_consumption,
-        0,
+        fv.metadataOnly ? undefined : 0,
       ),
       distance: this.pickNumber(
         fv.distance,
@@ -687,41 +712,6 @@ export class FleetVesselDataService {
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '');
-  }
-
-  private isMvGemiaIdentity(...values: unknown[]): boolean {
-    return values.some((value) =>
-      String(value ?? '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
-        .includes('mvgemia'),
-    );
-  }
-
-  private resolveFallbackImage(name: string): string {
-    const normalized = String(name || '').toLowerCase();
-
-    if (normalized.includes('intan')) return 'assets/images/vessel/bb_intan.jpg';
-    if (normalized.includes('lazurit')) return 'assets/images/vessel/bb_mulia.jpg';
-    if (normalized.includes('zamrud')) return 'assets/images/vessel/bb_zamrud.jpg';
-    if (normalized.includes('liberty')) return 'assets/images/vessel/bb_liberty209.jpg';
-
-    if (normalized.includes('gemia')) return 'assets/images/vessel/mv_gemia.jpg';
-    if (normalized.includes('bongkot')) return 'assets/images/vessel/sc_bongkot.jpg';
-    if (normalized.includes('brave')) return 'assets/images/vessel/sc_brave.jpg';
-    if (normalized.includes('chol')) return 'assets/images/vessel/sc_choluedee.jpg';
-    if (normalized.includes('emerald')) return 'assets/images/vessel/sc_emerald.jpg';
-    if (normalized.includes('glory 1')) return 'assets/images/vessel/glory1.jpg';
-    if (normalized.includes('glory 2')) return 'assets/images/vessel/glory2.jpg';
-    if (normalized.includes('glory 3')) return 'assets/images/vessel/glory3.jpg';
-    if (normalized.includes('glory 6')) return 'assets/images/vessel/glory6.jpg';
-    if (normalized.includes('glory 7')) return 'assets/images/vessel/glory7.jpg';
-    if (normalized.includes('raja')) return 'assets/images/vessel/sc_raja.jpg';
-    if (normalized.includes('sultan')) return 'assets/images/vessel/sc_sultan.jpg';
-    if (normalized.includes('pailin')) return 'assets/images/vessel/sc_pailin.jpg';
-    if (normalized.includes('winter')) return 'assets/images/vessel/sc_winter.jpg';
-
-    return 'assets/images/vessel/notfound.png';
   }
 
   private getDefaultOverviewTags(): any[] {

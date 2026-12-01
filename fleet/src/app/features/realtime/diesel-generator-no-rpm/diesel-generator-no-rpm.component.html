@@ -3,8 +3,8 @@
   [class.dg-monitor--running]="isRunning"
   [class.dg-monitor--stopped]="!isRunning"
 >
-  <div class="dg-live-strip dg-live-strip--dual" aria-label="Fuel performance">
-    <div
+  <div *ngIf="showSection('fuelPerformance')" class="dg-live-strip dg-live-strip--dual" aria-label="Fuel performance">
+    <div *ngIf="showParameter('fuelRateLitresPerHourTag')"
       class="dg-top-metric dg-top-metric--rate"
       [class.realtime-alert-field]="hasAlarm(cons)"
       [attr.title]="getTooltip(cons)"
@@ -16,7 +16,7 @@
       </span>
     </div>
 
-    <div
+    <div *ngIf="showParameter('dailyConsumptionLitresTag')"
       class="dg-top-metric dg-top-metric--today"
       [class.realtime-alert-field]="hasAlarm(consL)"
       [attr.title]="getTooltip(consL)"
@@ -29,7 +29,7 @@
     </div>
   </div>
 
-  <div class="fuel-block fuel-block--supply">
+  <div *ngIf="showSection('fuelSupply')" class="fuel-block fuel-block--supply">
     <div class="fuel-block__heading">
       <span class="fuel-block__label">
         <i class="fa fa-long-arrow-right"></i>
@@ -39,7 +39,7 @@
     </div>
 
     <div class="fuel-metrics">
-      <div
+      <div *ngIf="showParameter('fuelSupplyFlowTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(flow_supply)"
         [attr.title]="getTooltip(flow_supply)"
@@ -49,7 +49,7 @@
         <small>L/h</small>
       </div>
 
-      <div
+      <div *ngIf="showParameter('fuelSupplyTemperatureTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(temp_supply)"
         [attr.title]="getTooltip(temp_supply)"
@@ -59,7 +59,7 @@
         <small>°C</small>
       </div>
 
-      <div
+      <div *ngIf="showParameter('fuelSupplyDensityTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(dens_supply)"
         [attr.title]="getTooltip(dens_supply)"
@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <div class="fuel-circuit" aria-hidden="true">
+  <div *ngIf="showSection('generatorDiagram')" class="fuel-circuit" aria-hidden="true">
     <span class="fuel-circuit__line fuel-circuit__line--supply"></span>
     <span class="fuel-circuit__arrow fuel-circuit__arrow--supply">
       <i class="fa fa-chevron-right"></i>
@@ -88,7 +88,7 @@
     </span>
   </div>
 
-  <div class="fuel-block fuel-block--return">
+  <div *ngIf="showSection('fuelReturn')" class="fuel-block fuel-block--return">
     <div class="fuel-block__heading">
       <span class="fuel-block__label">
         <i class="fa fa-long-arrow-left"></i>
@@ -98,7 +98,7 @@
     </div>
 
     <div class="fuel-metrics">
-      <div
+      <div *ngIf="showParameter('fuelReturnFlowTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(flow_return)"
         [attr.title]="getTooltip(flow_return)"
@@ -108,7 +108,7 @@
         <small>L/h</small>
       </div>
 
-      <div
+      <div *ngIf="showParameter('fuelReturnTemperatureTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(temp_return)"
         [attr.title]="getTooltip(temp_return)"
@@ -118,7 +118,7 @@
         <small>°C</small>
       </div>
 
-      <div
+      <div *ngIf="showParameter('fuelReturnDensityTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(dens_return)"
         [attr.title]="getTooltip(dens_return)"
@@ -130,9 +130,9 @@
     </div>
   </div>
 
-  <div class="dg-performance">
+  <div *ngIf="showSection('generatorPerformance')" class="dg-performance">
     <div
-      class="dg-load"
+      *ngIf="showParameter('generatorLoadTag')" class="dg-load"
       [ngClass]="loadStateClass"
       [class.realtime-alert-field]="hasAlarm(load)"
     >
@@ -155,7 +155,7 @@
       </div>
     </div>
 
-    <div
+    <div *ngIf="showParameter('generatorLoadKwTag')"
       class="dg-output"
       [class.realtime-alert-field]="hasAlarm(load_kw)"
       [attr.title]="getTooltip(load_kw)"

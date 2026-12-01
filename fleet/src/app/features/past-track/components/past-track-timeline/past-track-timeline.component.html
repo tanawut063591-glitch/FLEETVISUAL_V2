@@ -5,7 +5,6 @@
         <h3>TRACK TIMELINE</h3>
         <span class="point-count">{{ trackPoints.length }} points</span>
       </div>
-      <p>{{ samplingIntervalMinutes }}-minute data interval · continuous route line</p>
     </div>
 
     <div class="timeline-tools">
@@ -29,12 +28,6 @@
         View on Map
       </button>
     </div>
-  </div>
-
-  <div class="timeline-note">
-    <span class="note-icon">↕</span>
-    Scroll inside the timeline without losing the route map. Click a row to select it, or use
-    <b>View on Map</b> to return to the selected route position above.
   </div>
 
   <div class="timeline-scroll-shell">
@@ -88,7 +81,7 @@
           <div role="cell"><b>{{ formatNumber(point.fuelRate) }}</b> L/h</div>
 
           <div class="map-action-cell" role="cell">
-            <button type="button" class="map-action" title="Select this point and scroll to the route map"
+            <button type="button" class="map-action" title="View on Map"
               [attr.aria-label]="'View point ' + point.no + ' on map'" (click)="viewOnMap(point, $event)">
               ↗
             </button>

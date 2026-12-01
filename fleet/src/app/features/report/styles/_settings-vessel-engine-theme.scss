@@ -1,0 +1,38 @@
+/*
+ * FLEET VISUAL — Settings / Vessel engine editor visual tokens.
+ *
+ * Kept in report/styles as requested, because theme.scss already imports this
+ * directory. These are globally available CUSTOM PROPERTIES only; there are
+ * no Report component selectors, so Report charts/tables remain untouched.
+ *
+ * The editor itself is styled by:
+ * src/app/features/settings/settings-vessels/settings-vessels.component.scss
+ *
+ * IMPORTANT: Engine Tag Mapping, Engine Profile and Realtime rendering are NOT
+ * controlled here. Edit colors here; edit layout/typography in Settings CSS.
+ */
+:root,
+[data-theme='light'] {
+  --fv-engine-surface: #ffffff;          /* Settings card / modal surface */
+  --fv-engine-surface-muted: #f8fbff;    /* Realtime connection panel */
+  --fv-engine-surface-raised: #eef4fb;   /* Small accent icon backgrounds */
+  --fv-engine-input: #ffffff;            /* Input and select surfaces */
+  --fv-engine-border: #dbe5f1;
+  --fv-engine-text: #0f172a;
+  --fv-engine-muted: #64748b;
+  --fv-engine-placeholder: #71839a;
+  --fv-engine-focus: #2563eb;
+}
+
+[data-theme='dark'] {
+  /* Match the existing Settings > Users graphite palette (no navy islands). */
+  --fv-engine-surface: #1a1c20;
+  --fv-engine-surface-muted: #15181d;
+  --fv-engine-surface-raised: #202327;
+  --fv-engine-input: #15181d;
+  --fv-engine-border: #34383f;
+  --fv-engine-text: #f0f2f5;
+  --fv-engine-muted: #a9b2bf;
+  --fv-engine-placeholder: #a9b2bf;
+  --fv-engine-focus: #60a5fa;
+}

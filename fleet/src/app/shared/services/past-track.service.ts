@@ -1,3 +1,4 @@
+import { getVesselImageSource } from '../utils/vessel-image.util';
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap, timeout } from 'rxjs/operators';
@@ -1211,29 +1212,8 @@ export class PastTrackService {
   }
 
   private getVesselImage(vessel: any): string {
-    const identity = [
-      vessel?.name,
-      vessel?.prefix,
-      vessel?.id,
-      vessel?.fv?.name,
-      vessel?.fv?.prefix,
-      vessel?.fvInfo?.name,
-      vessel?.fvInfo?.prefix,
-    ]
-      .map((value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))
-      .join(' ');
-
-    if (identity.includes('mvgemia')) {
-      return 'assets/images/vessel/mv_gemia.jpg';
-    }
-
-    return String(
-      vessel?.img ||
-        vessel?.image ||
-        vessel?.fv?.img ||
-        vessel?.fvInfo?.img ||
-        'assets/images/vessel/notfound.png',
-    );
+    return getVesselImageSource(vessel,
+      vessel?.img || vessel?.image || vessel?.fv?.img || vessel?.fvInfo?.img);
   }
 
   private calculateAvgSpeed(points: PastTrackPoint[]): number {

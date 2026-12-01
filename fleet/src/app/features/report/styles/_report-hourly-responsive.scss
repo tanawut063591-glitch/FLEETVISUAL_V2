@@ -248,7 +248,7 @@ app-report .hourly-table-hint { display: none; }
     --report-hour-label-col: 40px;
     max-width: calc(100% - 8px);
     margin: 8px 4px 10px;
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
   }
 
   app-report .daily-hourly-sync .daily-chart-y-axis {
@@ -579,4 +579,105 @@ app-report .daily-hourly-sync:focus-visible {
   app-report .daily-hourly-sync:focus-visible { outline-color: Highlight !important; }
   app-report .daily-hourly-sync .hourly-matrix th,
   app-report .daily-hourly-sync .hourly-matrix td { border: 1px solid CanvasText !important; }
+}
+
+/* Signed fuel bars: identical visual thickness to all existing positive-only
+   bars on desktop, iPad and mobile.  The signed algorithm only affects height
+   and bottom; it must never switch to skinny grouped columns. */
+app-report .daily-hourly-sync .signed-bar-plot {
+  height: 166px !important;
+}
+app-report .daily-hourly-sync .signed-bar-plot:not(.signed-bar-plot--stack) > i {
+  width: min(68%, 30px) !important;
+  max-width: 100% !important;
+}
+app-report .daily-hourly-sync .signed-bar-plot--stack > .segment {
+  width: min(72%, 32px) !important;
+  max-width: 100% !important;
+}
+/* Keep signed single-engine bar colors consistent with the old series. */
+app-report .premium-chart-section[data-page="9"] .signed-bar-plot:not(.signed-bar-plot--stack) > i:not(.is-negative) {
+  background: var(--report-series-starboard-end, #14b8a6) !important;
+}
+app-report .premium-chart-section[data-page="10"] .signed-bar-plot:not(.signed-bar-plot--stack) > i:not(.is-negative) {
+  background: var(--report-series-center-end, #7c3aed) !important;
+}
+
+/* Section 05 uses the same plot and label rhythm as the fuel charts.
+   Keep the distance baseline and all three SVG overlays in one plot area;
+   the day/hour labels belong to a separate, non-overlapping footer. */
+app-report #daily-page-5 .daily-hourly-sync {
+  --combo-plot-top: 12px;
+  --combo-plot-bottom: 22px;
+  --combo-chart-height: 200px;
+}
+app-report #daily-page-5 .daily-hourly-sync .daily-combo-chart,
+app-report #daily-page-5 .daily-hourly-sync .daily-combo-hour {
+  height: var(--combo-chart-height) !important;
+  padding: 0 !important;
+}
+app-report #daily-page-5 .daily-hourly-sync .combo-distance-slot,
+app-report #daily-page-5 .daily-hourly-sync .daily-combo-lines {
+  inset: var(--combo-plot-top) 0 var(--combo-plot-bottom) !important;
+}
+app-report #daily-page-5 .daily-hourly-sync .daily-combo-lines {
+  height: calc(100% - var(--combo-plot-top) - var(--combo-plot-bottom)) !important;
+}
+html body app-report #daily-page-5 .daily-hourly-sync .daily-combo-hour > small {
+  position: absolute !important;
+  inset: auto 0 0;
+  height: 16px;
+  line-height: 1 !important;
+  display: grid;
+  place-items: center;
+  font-size: 8.5px !important;
+  font-weight: 800 !important;
+}
+app-report #daily-page-5 .daily-hourly-sync .daily-axis-chart--combo .daily-chart-y-axis {
+  height: 220px !important;
+  padding: 12px 4px 26px 2px;
+}
+app-report #daily-page-5 .daily-hourly-sync .daily-chart-y-axis > b,
+app-report #daily-page-5 .daily-hourly-sync .daily-chart-y-axis > div > span {
+  font-size: 8px;
+}
+
+/* Match the existing Main Engine Fuel Consumption matrix, not the legacy
+   heavier PDF-combo typography. Preserve colors, units and actual values. */
+body app-report #daily-page-5 .daily-hourly-sync .hourly-matrix thead th {
+  font-size: 8px !important;
+  font-weight: 850 !important;
+}
+body app-report #daily-page-5 .daily-hourly-sync .hourly-matrix tbody th {
+  font-weight: 800 !important;
+}
+body app-report #daily-page-5 .daily-hourly-sync .hourly-matrix tbody td {
+  font-weight: 700 !important;
+}
+body app-report #daily-page-5 .daily-hourly-sync .hourly-matrix tbody :is(th, td) {
+  font-size: 8.5px !important;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+body app-report #daily-page-5 .daily-chart-legend--engineering span :is(b, strong, small, em) {
+  font-weight: 700 !important;
+}
+@container report-dashboard (max-width: 1120px) {
+  body app-report #daily-page-5 .daily-hourly-sync .hourly-matrix tbody :is(th, td) {
+    font-size: 9px !important;
+  }
+}
+@container report-dashboard (max-width: 600px) {
+  html body app-report #daily-page-5 .daily-hourly-sync .daily-combo-hour > small {
+    font-size: 9px !important;
+  }
+  app-report #daily-page-5 .daily-hourly-sync .daily-chart-y-axis > b,
+  app-report #daily-page-5 .daily-hourly-sync .daily-chart-y-axis > div > span {
+    font-size: 7px;
+  }
+}
+@media print {
+  body app-report #daily-page-5 .daily-hourly-sync .hourly-matrix :is(th, td):not(:first-child) {
+    font-size: 7px !important;
+  }
 }

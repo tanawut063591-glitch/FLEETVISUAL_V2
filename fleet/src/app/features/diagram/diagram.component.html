@@ -1,29 +1,30 @@
 <div class="diagram-page">
   <div class="diagram-header">
     <div class="diagram-title-block">
-      <div class="diagram-eyebrow">SYSTEM DIAGRAM</div>
+
       <h1>Vessel Network Diagram</h1>
       <p>{{ vesselName }}</p>
     </div>
 
-    <div class="diagram-stats" *ngIf="hasDiagramData">
+    <div class="diagram-stats" [class.diagram-stats--unavailable]="!hasDiagramData"
+      [attr.aria-hidden]="hasDiagramData ? null : 'true'">
       <div class="stat-card online">
         <span class="stat-dot"></span>
-        <strong>{{ getSummary('online') }}</strong>
+        <strong>{{ hasDiagramData ? getSummary('online') : '—' }}</strong>
         <small>Online</small>
       </div>
       <div class="stat-card offline">
         <span class="stat-dot"></span>
-        <strong>{{ getSummary('offline') }}</strong>
+        <strong>{{ hasDiagramData ? getSummary('offline') : '—' }}</strong>
         <small>Offline</small>
       </div>
       <div class="stat-card unknown">
         <span class="stat-dot"></span>
-        <strong>{{ getSummary('unknown') }}</strong>
+        <strong>{{ hasDiagramData ? getSummary('unknown') : '—' }}</strong>
         <small>No Data</small>
       </div>
       <div class="stat-card update">
-        <strong>{{ lastUpdated }}</strong>
+        <strong>{{ hasDiagramData ? lastUpdated : '—' }}</strong>
         <small>Last Update</small>
       </div>
     </div>

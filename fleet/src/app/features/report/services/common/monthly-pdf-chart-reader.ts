@@ -16,7 +16,7 @@ export interface PdfTextCell {
 }
 
 const CODE = /^(?:V\.D\.|V\.S\.|T\.F\.U\.|(?:ME|AE|DG|PM|CM|SM|PS|CS|SS|PA|CA|SA|DG[1-4]|AE[1-4]|EG)\.\.(?:F\.|RH\.?|ES|EL))$/;
-const VALUE = /^(?:NaN|[-+]?\d[\d,]*(?:\.\d+)?|[-+]?\d+\.)$/;
+const VALUE = /^(?:-|NaN|[-+]?\d[\d,]*(?:\.\d+)?|[-+]?\d+\.)$/;
 const COMPLETE_VALUE = /^(?:NaN|[-+]?\d[\d,]*(?:\.\d+)?)$/;
 
 function midpoint(part: PdfTextCell): number {

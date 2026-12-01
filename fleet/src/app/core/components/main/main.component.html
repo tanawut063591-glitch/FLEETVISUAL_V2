@@ -1,8 +1,9 @@
-<div class="main">
+<div class="main" [class.sidebar-collapsed]="sidebarCollapsed">
   <div id="fullscreen_bg" class="fullscreen_bg"></div>
 
   <div class="grid-header">
-    <app-header></app-header>
+    <app-header [showSidebarToggle]="showSidebar" [sidebarCollapsed]="sidebarCollapsed"
+      (sidebarToggle)="toggleDesktopSidebar()"></app-header>
   </div>
 
   <div class="grid-sidenav" id="sidebar" role="navigation" *ngIf="showSidebar" app-sidebar [vessels]="vessels"

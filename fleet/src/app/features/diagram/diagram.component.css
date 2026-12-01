@@ -26,7 +26,7 @@
     padding: 18px 20px;
     background: rgba(255, 255, 255, 0.94);
     border: 1px solid #e2eaf4;
-    border-radius: 18px;
+    border-radius: var(--fleet-radius-standard);
     box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
     display: flex;
     align-items: center;
@@ -39,7 +39,7 @@
     align-items: center;
     height: 26px;
     padding: 0 10px;
-    border-radius: 999px;
+    border-radius: var(--fleet-radius-standard);
     background: #ecf4ff;
     color: #0f6bff;
     font-size: 11px;
@@ -64,7 +64,8 @@
 
 .diagram-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(112px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(180px, 1fr);
+    flex: 0 1 64%;
     gap: 10px;
     min-width: 500px;
 }
@@ -75,7 +76,7 @@
     padding: 12px 12px 10px 34px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
-    border-radius: 14px;
+    border-radius: var(--fleet-radius-standard);
 }
 
 .stat-card strong {
@@ -126,15 +127,24 @@
     padding-left: 14px;
 }
 
-.diagram-scroll {
-    flex: 1 1 auto;
+.diagram-scroll,
+.diagram-empty {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
     margin: 18px 24px 24px;
     padding: 28px;
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
     border: 1px solid #e2eaf4;
-    border-radius: 22px;
+    border-radius: var(--fleet-radius-standard);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 18px 48px rgba(15, 23, 42, 0.06);
     overflow: auto;
+}
+
+/* Keep header dimensions stable when switching to a vessel without a diagram. */
+.diagram-stats--unavailable {
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .diagram-stage {
@@ -193,7 +203,7 @@
     height: 92px;
     background: #ffffff;
     border: 1px solid #dce6f2;
-    border-radius: 10px;
+    border-radius: var(--fleet-radius-standard);
     box-shadow: 0 14px 30px rgba(15, 23, 42, 0.07);
     display: flex;
     flex-direction: column;
@@ -385,11 +395,11 @@
     }
 
     .diagram-stats {
-        grid-template-columns: repeat(4, minmax(96px, 1fr));
         min-width: 430px;
     }
 
-    .diagram-scroll {
+    .diagram-scroll,
+    .diagram-empty {
         margin: 14px 16px 16px;
         padding: 22px;
     }
@@ -407,11 +417,14 @@
     }
 
     .diagram-stats {
+        flex: 0 0 auto;
         min-width: 0;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .diagram-scroll {
+    .diagram-scroll,
+    .diagram-empty {
+        min-height: 300px;
         overflow: auto;
     }
 
@@ -429,11 +442,15 @@
         margin: 10px;
         padding: 14px;
         gap: 14px;
-        border-radius: 16px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-title-block h1 {
         font-size: 20px;
+    }
+
+    .diagram-stats--unavailable {
+        display: none;
     }
 
     .diagram-stats {
@@ -459,7 +476,7 @@
         margin: 0 10px 8px;
         padding: 8px 9px 8px 12px;
         border: 1px solid #dce7f5;
-        border-radius: 14px;
+        border-radius: var(--fleet-radius-standard);
         background: rgba(255, 255, 255, 0.96);
         box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
     }
@@ -481,7 +498,7 @@
         place-items: center;
         width: 24px;
         height: 24px;
-        border-radius: 8px;
+        border-radius: var(--fleet-radius-standard);
         background: #edf5ff;
         color: #0f6bff;
         font-size: 16px;
@@ -493,7 +510,7 @@
         grid-template-columns: repeat(2, auto);
         padding: 3px;
         border: 1px solid #dce7f5;
-        border-radius: 10px;
+        border-radius: var(--fleet-radius-standard);
         background: #f7f9fc;
     }
 
@@ -502,7 +519,7 @@
         height: 28px;
         padding: 0 9px;
         border: 0;
-        border-radius: 7px;
+        border-radius: var(--fleet-radius-standard);
         background: transparent;
         color: #52637a;
         font: inherit;
@@ -525,7 +542,7 @@
         max-height: none;
         margin: 0 10px 10px;
         padding: 14px 14px 22px;
-        border-radius: 16px;
+        border-radius: var(--fleet-radius-standard);
 
 
 
@@ -569,7 +586,7 @@
         margin: 0 auto 4px;
         padding: 7px 12px;
         border: 1px solid #dce7f5;
-        border-radius: 999px;
+        border-radius: var(--fleet-radius-standard);
         background: rgba(255, 255, 255, 0.94);
         color: #64748b;
         font-size: 10px;
@@ -626,16 +643,16 @@
 
 :host-context([data-theme='dark']) .diagram-page {
     background:
-        radial-gradient(circle at 18% -8%, rgba(37, 99, 235, 0.15), transparent 28%),
-        linear-gradient(180deg, #000000 0%, #03050a 45%, #000000 100%) !important;
+        #0e0f12 !important;
     color: #f8fafc !important;
 }
 
 :host-context([data-theme='dark']) .diagram-header,
 :host-context([data-theme='dark']) .diagram-scroll,
+:host-context([data-theme='dark']) .diagram-empty,
 :host-context([data-theme='dark']) .stat-card,
 :host-context([data-theme='dark']) .device-card {
-    background: linear-gradient(180deg, #0d121b 0%, #080c12 100%) !important;
+    background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
     color: #f8fafc !important;
     box-shadow:
@@ -643,10 +660,11 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.035) !important;
 }
 
-:host-context([data-theme='dark']) .diagram-scroll {
+:host-context([data-theme='dark']) .diagram-scroll,
+:host-context([data-theme='dark']) .diagram-empty {
     background:
         radial-gradient(circle at 50% 8%, rgba(37, 99, 235, 0.08), transparent 36%),
-        linear-gradient(180deg, #05070d 0%, #02040a 100%) !important;
+        linear-gradient(180deg, #0e0f12 0%, #0e0f12 100%) !important;
 }
 
 :host-context([data-theme='dark']) .diagram-eyebrow {
@@ -705,7 +723,7 @@
 
 @media screen and (max-width: 560px) {
     :host-context([data-theme='dark']) .diagram-mobile-tools {
-        background: linear-gradient(180deg, #0d121b 0%, #080c12 100%) !important;
+        background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
         border-color: rgba(148, 163, 184, 0.22) !important;
         box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38) !important;
     }
@@ -720,7 +738,7 @@
     }
 
     :host-context([data-theme='dark']) .diagram-zoom-toggle {
-        background: #05080e !important;
+        background: #0e0f12 !important;
         border-color: rgba(148, 163, 184, 0.22) !important;
     }
 
@@ -734,7 +752,7 @@
     }
 
     :host-context([data-theme='dark']) .diagram-mobile-end {
-        background: linear-gradient(180deg, #0d121b 0%, #080c12 100%) !important;
+        background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
         border-color: rgba(148, 163, 184, 0.22) !important;
         color: #cbd5e1 !important;
         box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32) !important;
@@ -746,12 +764,12 @@
     }
 
     :host-context([data-theme='dark']) .diagram-scroll::-webkit-scrollbar-track {
-        background: #090d14;
+        background: #15181d;
     }
 
     :host-context([data-theme='dark']) .diagram-scroll::-webkit-scrollbar-thumb {
         background: #40506a;
-        border-color: #090d14;
+        border-color: #34383f;
     }
 }
 /* ================================================================
@@ -759,50 +777,51 @@
    Keep the actual network diagram/device cards unchanged.
    ================================================================ */
 .diagram-header {
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .diagram-eyebrow {
-    border-radius: 6px;
+    border-radius: var(--fleet-radius-standard);
 }
 
 .stat-card {
-    border-radius: 7px;
+    border-radius: var(--fleet-radius-standard);
 }
 
-.diagram-scroll {
-    border-radius: 8px;
+.diagram-scroll,
+.diagram-empty {
+    border-radius: var(--fleet-radius-standard);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px rgba(15, 23, 42, 0.05);
 }
 
 @media screen and (max-width: 560px) {
     .diagram-header {
-        border-radius: 8px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-mobile-tools {
-        border-radius: 8px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-pan-icon {
-        border-radius: 6px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-zoom-toggle {
-        border-radius: 7px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-zoom-toggle button {
-        border-radius: 5px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-scroll {
-        border-radius: 8px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .diagram-mobile-end {
-        border-radius: 7px;
+        border-radius: var(--fleet-radius-standard);
     }
 }
 
@@ -832,17 +851,10 @@
 
 
 .diagram-empty {
-    flex: 1 1 auto;
-    min-height: 360px;
-    margin: 18px 24px 24px;
-    padding: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 18px;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    border: 1px dashed #cbd8e8;
-    border-radius: 8px;
     color: #061226;
 }
 
@@ -852,7 +864,7 @@
     height: 58px;
     display: grid;
     place-items: center;
-    border-radius: 12px;
+    border-radius: var(--fleet-radius-standard);
     background: #edf5ff;
     color: #3976d8;
 }
@@ -896,12 +908,6 @@
     font-weight: 600;
 }
 
-:host-context([data-theme='dark']) .diagram-empty {
-    background: linear-gradient(180deg, #0d121b 0%, #080c12 100%);
-    border-color: rgba(148, 163, 184, 0.26);
-    color: #f8fafc;
-}
-
 :host-context([data-theme='dark']) .diagram-empty-icon {
     background: rgba(59, 130, 246, 0.14);
     color: #79aaf8;
@@ -919,15 +925,9 @@
     color: #aebbd0;
 }
 
-@media screen and (max-width: 980px) {
-    .diagram-empty {
-        min-height: 320px;
-        margin: 14px 16px 16px;
-    }
-}
-
 @media screen and (max-width: 560px) {
     .diagram-empty {
+        flex: 1 0 auto;
         min-height: 300px;
         margin: 0 10px 10px;
         padding: 24px 18px;

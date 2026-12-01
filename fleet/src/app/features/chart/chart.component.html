@@ -1,9 +1,9 @@
 <div class="chart-page">
 
     <app-datetime-control [loading]="loading" [selectAll]="false" [display]="true" [maxSelection]="10"
-        [dialogSubtitle]="'Select sensor parameters for Chart'" [searchTitle]="'Export'" [pageTitle]="'CHART'"
-        [pageSubtitle]="'Visualize and compare vessel sensor trends over time.'"
-        [parameterText]="'Choose the sensor tags you want to display on the chart.'"
+        [dialogSubtitle]="'Chart · Up to 10 tags'" [searchTitle]="'Export'" [pageTitle]="'CHART'"
+        [pageSubtitle]="''"
+        [parameterText]="''"
         (showLoggerEmit)="showLogger($event)" (selectedTimer)="exportChartCsv($event)">
     </app-datetime-control>
 
@@ -100,7 +100,7 @@
                 <div class="state-card loading-state" *ngIf="loading">
                     <i class="fa fa-circle-o-notch fa-spin"></i>
                     <strong>Loading chart data...</strong>
-                    <span>Please wait while the historian values are loading.</span>
+
                 </div>
 
                 <div class="state-card error-state" *ngIf="!loading && errorMessage">
@@ -112,8 +112,7 @@
                 <div class="state-card empty-state" *ngIf="!loading && !errorMessage && selectedSeries.length == 0">
                     <i class="fa fa-line-chart"></i>
                     <strong>Select tags and click Apply</strong>
-                    <span>Choose parameters, select a time range and visualize data as line, area, step or column
-                        charts.</span>
+                    <span class="empty-hint">Choose a date range to compare sensor trends.</span>
                 </div>
 
                 <div class="chart-card" data-chart-target="main"
@@ -121,7 +120,7 @@
                     <div class="chart-card-head">
                         <div>
                             <h3>All selected parameters</h3>
-                            <p>{{ getMainChartDescription() }}</p>
+                            <p *ngIf="getMainChartDescription() as description">{{ description }}</p>
                         </div>
                         <div class="card-tools">
                             <button type="button" class="card-tool-btn" title="Zoom in" aria-label="Zoom in chart"

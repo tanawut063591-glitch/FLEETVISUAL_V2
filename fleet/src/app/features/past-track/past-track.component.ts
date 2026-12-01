@@ -1,3 +1,5 @@
+import { MAP_PROVIDER } from '../../shared/map/map-provider.config';
+import { isMapCoordinate } from '../../shared/map/fleet-map';
 import { escapeSpreadsheetCsv } from '../../shared/utils/spreadsheet-csv.util';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -377,12 +379,12 @@ export class PastTrackComponent implements OnInit, OnDestroy {
     this.exportingMap = true;
 
     try {
-      const staticMap = await this.loadStaticMapImage();
+      const staticMap = this.routeMapComponent?.captureRouteCanvas() ?? null;
       const canvas = this.buildVectorMapCanvas(staticMap);
       await this.downloadCanvas(canvas, this.getMapExportFileName());
     } catch (error) {
       console.warn(
-        '[PastTrackComponent] Static map export unavailable. Using coordinate fallback.',
+        '[PastTrackComponent] Map export unavailable. Using coordinate fallback.',
         error,
       );
       const fallback = this.buildVectorMapCanvas(null);
@@ -392,121 +394,7 @@ export class PastTrackComponent implements OnInit, OnDestroy {
     }
   }
 
-  private async loadStaticMapImage(): Promise<HTMLImageElement | null> {
-    const url = this.buildStaticMapUrl();
-
-    if (!url) {
-      return null;
-    }
-
-    try {
-      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image();
-        const timeoutId = window.setTimeout(() => {
-          img.src = '';
-          reject(new Error('Static map image timed out'));
-        }, 10_000);
-
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          window.clearTimeout(timeoutId);
-          resolve(img);
-        };
-        img.onerror = () => {
-          window.clearTimeout(timeoutId);
-          reject(new Error('Static map image failed to load'));
-        };
-        img.src = url;
-      });
-
-      const probe = document.createElement('canvas');
-      probe.width = 2;
-      probe.height = 2;
-      const probeContext = probe.getContext('2d');
-      probeContext?.drawImage(image, 0, 0, 2, 2);
-      probeContext?.getImageData(0, 0, 1, 1);
-
-      return image;
-    } catch (error) {
-      console.info(
-        '[PastTrackComponent] Google Static Maps is not available for this export.',
-        error,
-      );
-      return null;
-    }
-  }
-
-  private buildStaticMapUrl(): string | null {
-    const key = this.getGoogleMapsApiKey();
-    const valid = this.getValidExportPoints();
-
-    if (!key || valid.length === 0) {
-      return null;
-    }
-
-    const url = new URL('https://maps.googleapis.com/maps/api/staticmap');
-    url.searchParams.set('size', '640x320');
-    url.searchParams.set('scale', '2');
-    url.searchParams.set('format', 'png32');
-    url.searchParams.set('maptype', this.routeMapComponent?.mapType || 'roadmap');
-    url.searchParams.set('language', 'en');
-    url.searchParams.set('key', key);
-    url.searchParams.append('style', 'feature:poi|visibility:off');
-    url.searchParams.append('style', 'feature:transit|visibility:off');
-
-    for (const segment of this.buildExportRouteSegments(valid)) {
-      const sampled = this.downsampleExportPoints(segment.points, 90);
-      const encoded = this.encodeGooglePolyline(sampled);
-
-      if (!encoded) {
-        continue;
-      }
-
-      url.searchParams.append('path', `color:0xffffffff|weight:8|enc:${encoded}`);
-      url.searchParams.append('path', `color:${segment.color}|weight:4|enc:${encoded}`);
-    }
-
-    const first = valid[0];
-    const last = valid[valid.length - 1];
-    url.searchParams.append('markers', `color:0x10b981|label:S|${first.lat},${first.lng}`);
-    url.searchParams.append('markers', `color:0xef4444|label:E|${last.lat},${last.lng}`);
-
-    if (
-      this.selectedPoint &&
-      Number.isFinite(this.selectedPoint.lat) &&
-      Number.isFinite(this.selectedPoint.lng)
-    ) {
-      url.searchParams.append(
-        'markers',
-        `color:0x2563eb|label:P|${this.selectedPoint.lat},${this.selectedPoint.lng}`,
-      );
-    }
-
-    return url.toString();
-  }
-
-  private getGoogleMapsApiKey(): string {
-    const scripts = Array.from(
-      document.querySelectorAll<HTMLScriptElement>(
-        'script[src*="maps.googleapis.com/maps/api/js"]',
-      ),
-    );
-
-    for (const script of scripts) {
-      try {
-        const key = new URL(script.src, window.location.href).searchParams.get('key');
-        if (key) {
-          return key;
-        }
-      } catch {
-        // Ignore malformed script URLs and continue looking for the Maps loader.
-      }
-    }
-
-    return '';
-  }
-
-  private buildVectorMapCanvas(baseMap: HTMLImageElement | null = null): HTMLCanvasElement {
+  private buildVectorMapCanvas(baseMap: HTMLCanvasElement | null = null): HTMLCanvasElement {
     const width = 1600;
     const height = 1000;
     const canvas = document.createElement('canvas');
@@ -556,7 +444,7 @@ export class PastTrackComponent implements OnInit, OnDestroy {
     );
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 14px Segoe UI, Arial, sans-serif';
-    ctx.fillText(baseMap ? 'Google basemap export' : 'Coordinate route fallback', 48, 110);
+    ctx.fillText(baseMap ? 'OpenStreetMap · current map view' : 'Coordinate route plot · no basemap', 48, 110);
 
     this.drawExportLegend(ctx, width - 520, 32);
 
@@ -570,7 +458,13 @@ export class PastTrackComponent implements OnInit, OnDestroy {
     ctx.clip();
 
     if (baseMap) {
-      ctx.drawImage(baseMap, mapX, mapY, mapWidth, mapHeight);
+      // Preserve aspect ratio; stretching changes the displayed map geometry.
+      const ratio = Math.min(mapWidth / baseMap.width, mapHeight / baseMap.height);
+      const w = baseMap.width * ratio;
+      const h = baseMap.height * ratio;
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(mapX, mapY, mapWidth, mapHeight);
+      ctx.drawImage(baseMap, mapX + (mapWidth - w) / 2, mapY + (mapHeight - h) / 2, w, h);
       const softOverlay = ctx.createLinearGradient(mapX, mapY, mapX, mapY + mapHeight);
       softOverlay.addColorStop(0, 'rgba(255,255,255,0.02)');
       softOverlay.addColorStop(1, 'rgba(15,23,42,0.05)');
@@ -610,6 +504,15 @@ export class PastTrackComponent implements OnInit, OnDestroy {
       ctx.textBaseline = 'alphabetic';
     }
 
+    if (baseMap) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mapX, height - 30, mapWidth, 25);
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 15px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(MAP_PROVIDER.exportAttribution, mapX + mapWidth - 12, height - 11);
+      ctx.textAlign = 'left';
+    }
     return canvas;
   }
 
@@ -806,7 +709,7 @@ export class PastTrackComponent implements OnInit, OnDestroy {
 
   private getValidExportPoints(): PastTrackPoint[] {
     return (this.trackPoints || []).filter(
-      (point) => Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng)),
+      (point) => isMapCoordinate(Number(point.lat), Number(point.lng)),
     );
   }
 
@@ -865,51 +768,6 @@ export class PastTrackComponent implements OnInit, OnDestroy {
 
   private staticMapColorToCss(color: string): string {
     return `#${color.replace(/^0x/, '').slice(0, 6)}`;
-  }
-
-  private downsampleExportPoints(points: PastTrackPoint[], maxPoints: number): PastTrackPoint[] {
-    if (points.length <= maxPoints) {
-      return points;
-    }
-
-    const result: PastTrackPoint[] = [];
-    const step = (points.length - 1) / (maxPoints - 1);
-
-    for (let index = 0; index < maxPoints; index += 1) {
-      result.push(points[Math.round(index * step)]);
-    }
-
-    return result;
-  }
-
-  private encodeGooglePolyline(points: PastTrackPoint[]): string {
-    let previousLat = 0;
-    let previousLng = 0;
-    let encoded = '';
-
-    for (const point of points) {
-      const lat = Math.round(Number(point.lat) * 1e5);
-      const lng = Math.round(Number(point.lng) * 1e5);
-      encoded += this.encodePolylineValue(lat - previousLat);
-      encoded += this.encodePolylineValue(lng - previousLng);
-      previousLat = lat;
-      previousLng = lng;
-    }
-
-    return encoded;
-  }
-
-  private encodePolylineValue(value: number): string {
-    let encodedValue = value < 0 ? ~(value << 1) : value << 1;
-    let output = '';
-
-    while (encodedValue >= 0x20) {
-      output += String.fromCharCode((0x20 | (encodedValue & 0x1f)) + 63);
-      encodedValue >>= 5;
-    }
-
-    output += String.fromCharCode(encodedValue + 63);
-    return output;
   }
 
   private roundedRectPath(

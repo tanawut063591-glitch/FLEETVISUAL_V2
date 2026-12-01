@@ -163,8 +163,8 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
 
   get feedDescription(): string {
     return this.sourceType === 'database'
-      ? 'Persisted audit and activity records returned by the database API'
-      : 'Verified server events derived from the current alert source';
+      ? 'Source: Database'
+      : 'Source: Alert fallback';
   }
 
   get rangeLabel(): string {

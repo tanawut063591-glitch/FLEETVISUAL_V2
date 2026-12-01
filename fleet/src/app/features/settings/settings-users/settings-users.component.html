@@ -1,9 +1,12 @@
 <div class="settings-page settings-section-scope">
     <section class="users-panel">
-      <div class="panel-heading user-management-heading">
-        <div>
-          <h2>User Access Management</h2>
-          <p>Control which vessel groups, individual vessels and modules each account can access.</p>
+      <div class="panel-heading settings-heading-uniform user-management-heading">
+        <div class="settings-heading-main">
+          <span class="settings-heading-icon" aria-hidden="true"><i class="fa fa-users"></i></span>
+          <div class="settings-heading-text">
+            <h2>User Access Management</h2>
+
+          </div>
         </div>
         <div class="heading-actions">
           <button type="button" class="ghost-btn" (click)="loadUserAccessRecords(true)">
@@ -19,46 +22,46 @@
         <article>
           <span class="summary-icon total"><i class="fa fa-users"></i></span>
           <div><small>Managed Users</small><strong>{{ userAccessRecords.length }}</strong>
-            <p>Access profiles in this environment</p>
+
           </div>
         </article>
         <article>
           <span class="summary-icon admin"><i class="fa fa-shield"></i></span>
           <div><small>Administrators</small><strong>{{ userAccessAdministratorCount }}</strong>
-            <p>Full fleet and system access</p>
+
           </div>
         </article>
         <article>
           <span class="summary-icon restricted"><i class="fa fa-object-group"></i></span>
           <div><small>Restricted Access</small><strong>{{ userAccessRestrictedCount }}</strong>
-            <p>Assigned groups or selected vessels</p>
+
           </div>
         </article>
         <article>
           <span class="summary-icon offline"><i class="fa fa-ban"></i></span>
           <div><small>Suspended</small><strong>{{ userAccessSuspendedCount }}</strong>
-            <p>Accounts blocked from the application</p>
+
           </div>
         </article>
       </div>
 
       <div class="table-tools user-access-tools">
         <label class="table-search">
-          <i class="fa fa-search"></i>
-          <input type="search" aria-label="Search access profiles"
-            placeholder="Search user, role, group or vessel access..." [(ngModel)]="userAccessSearchTerm" />
+          <i class="fa fa-search" aria-hidden="true"></i>
+          <input type="search" aria-label="Search users, roles, groups or vessels"
+            placeholder="Search users, roles, groups or vessels..." [(ngModel)]="userAccessSearchTerm" />
         </label>
         <div class="tool-actions">
           <label class="filter-select">
             <span>Role</span>
-            <select [(ngModel)]="userRoleFilter">
+            <select aria-label="Filter users by role" [(ngModel)]="userRoleFilter">
               <option value="all">All Roles</option>
               <option *ngFor="let role of userRoleOptions" [value]="role.value">{{ role.label }}</option>
             </select>
           </label>
           <label class="filter-select">
             <span>Status</span>
-            <select [(ngModel)]="userAccountStatusFilter">
+            <select aria-label="Filter users by status" [(ngModel)]="userAccountStatusFilter">
               <option value="all">All Status</option>
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
@@ -78,7 +81,7 @@
         <button type="button" (click)="loadUserAccessRecords(true)">Retry</button>
       </div>
 
-      <div class="user-table-wrap access-table-wrap" *ngIf="!userAccessLoading && !userAccessError">
+      <div class="user-table-wrap access-table-wrap" role="region" aria-label="User access profiles" *ngIf="!userAccessLoading && !userAccessError">
         <table class="user-table user-access-table">
           <thead>
             <tr>
@@ -95,7 +98,7 @@
           <tbody>
             <tr *ngFor="let user of filteredUserAccessRecords; trackBy: trackByUserAccess">
               <td data-label="User">
-                <div class="user-identity">
+                <div class="user-identity" [attr.title]="user.displayName + ' · ' + user.username">
                   <span class="avatar small">{{ user.displayName.charAt(0).toUpperCase() }}</span>
                   <span>
                     <strong>{{ user.displayName }}</strong>
@@ -113,7 +116,7 @@
                 <span class="role-chip" [attr.data-role]="user.role">{{ userRoleLabel(user.role) }}</span>
               </td>
               <td data-label="Vessel Access">
-                <div class="access-scope-cell">
+                <div class="access-scope-cell" [attr.title]="effectiveVesselPreview(user)">
                   <strong>{{ userAccessSummary(user) }}</strong>
                   <small>{{ effectiveVesselPreview(user) }}</small>
                 </div>
@@ -140,7 +143,7 @@
                   <i></i>{{ user.status === 'active' ? 'Active' : 'Suspended' }}
                 </span>
               </td>
-              <td data-label="Updated">{{ formatDateTime(user.updatedAt || user.createdAt) }}</td>
+              <td data-label="Updated" [attr.title]="formatDateTime(user.updatedAt || user.createdAt)">{{ formatDateTime(user.updatedAt || user.createdAt) }}</td>
               <td data-label="Actions">
                 <div class="row-actions access-actions">
                   <button type="button" class="edit" title="Edit user access" (click)="openEditUserAccess(user)">
@@ -160,26 +163,6 @@
         </table>
       </div>
 
-      <div class="integration-note" [class.backend-ready]="userAccessDatabaseEnabled && userAccessIsBackend"
-        [class.strict-warning]="userAccessDatabaseEnabled && !userAccessIsBackend">
-        <i class="fa" [class.fa-check-circle]="userAccessDatabaseEnabled && userAccessIsBackend"
-          [class.fa-exclamation-triangle]="userAccessDatabaseEnabled && !userAccessIsBackend"
-          [class.fa-info-circle]="!userAccessDatabaseEnabled"></i>
-        <span *ngIf="userAccessDatabaseEnabled && userAccessIsBackend">
-          User Access is database-backed. Permission writes are strict: if the database is unavailable, the change is
-          rejected instead of silently falling back to this browser.
-        </span>
-        <span *ngIf="userAccessDatabaseEnabled && !userAccessIsBackend">
-          User Access database mode is enabled, but this view currently has no backend-sourced access record. Local
-          records may be shown for recovery, but permission saves/deletes will not fall back locally if the database
-          request fails.
-        </span>
-        <span *ngIf="!userAccessDatabaseEnabled">
-          <strong>LOCAL ONLY:</strong> Access profiles persist only in this browser because <code>userAccess</code> is
-          disabled in <code>public/database-api.config.json</code>. Create Login is disabled in this mode to prevent an
-          account/permission mismatch.
-        </span>
-      </div>
     </section>
 
 
@@ -190,8 +173,7 @@
       <header>
         <div>
           <h2 id="user-access-drawer-title">{{ editingUserAccessId ? 'Edit User' : 'Create User' }}</h2>
-          <p>{{ editingUserAccessId ? 'Manage account details, password and permissions.' : 'Create or link a login
-            account, then assign permissions.' }}</p>
+
         </div>
         <button type="button" aria-label="Close user access editor" (click)="closeUserAccessDrawer()"><i
             class="fa fa-times"></i></button>
@@ -203,7 +185,7 @@
             <span><i class="fa fa-user-o"></i></span>
             <div>
               <h3>Login Account</h3>
-              <p>Set the username and securely create or reset the password.</p>
+
             </div>
             <span class="identity-api-status" [class.ready]="userAccountApiEnabled && userAccountApiSecure"
               [class.blocked]="userAccountApiEnabled && !userAccountApiSecure">
@@ -217,8 +199,7 @@
             [class.warning]="!userAccountApiEnabled || !userAccountApiSecure">
             <i class="fa" [class.fa-check-circle]="userAccountApiEnabled && userAccountApiSecure"
               [class.fa-info-circle]="!userAccountApiEnabled || !userAccountApiSecure"></i>
-            <span>{{ userAccountApiNotice }} Password values are sent only to the identity backend and are never stored in
-              Local Storage or the access profile.</span>
+            <span>{{ userAccountApiNotice }} Passwords are not stored in the access profile.</span>
           </div>
 
           <div class="account-setup-options" *ngIf="!editingUserAccessId">
@@ -226,15 +207,13 @@
               [disabled]="!userAccountApiEnabled || !userAccountApiSecure || !userAccessDatabaseEnabled"
               (click)="setUserAccountSetupMode('create')">
               <i class="fa fa-user-plus"></i>
-              <span><strong>Create login account</strong><small>Create a new username and password in the
-                  backend.</small></span>
+              <span><strong>Create login account</strong></span>
               <i class="fa fa-check-circle"></i>
             </button>
             <button type="button" [class.selected]="userAccountSetupMode === 'link'"
               (click)="setUserAccountSetupMode('link')">
               <i class="fa fa-link"></i>
-              <span><strong>Link existing username</strong><small>Use an account that already exists in the login
-                  system.</small></span>
+              <span><strong>Link existing username</strong></span>
               <i class="fa fa-check-circle"></i>
             </button>
           </div>
@@ -298,15 +277,14 @@
 
           <div class="password-editor reset-password-editor" *ngIf="editingUserAccessId && resetPasswordPanelOpen">
             <div class="password-editor-head">
-              <div><strong>Reset Password</strong><small>The existing password is never displayed or returned by the
-                  server.</small></div><i class="fa fa-lock"></i>
+              <div><strong>Reset Password</strong><small>Current password is not displayed.</small></div><i class="fa fa-lock"></i>
             </div>
             <div class="password-field-grid">
               <label>New Password <em>*</em>
                 <span class="password-input-wrap">
                   <input [type]="showResetPassword ? 'text' : 'password'" autocomplete="new-password"
                     [(ngModel)]="resetPassword" [disabled]="resetPasswordSaving" placeholder="Minimum 10 characters" />
-                  <button type="button" (click)="showResetPassword = !showResetPassword"><i class="fa"
+                  <button type="button" [attr.aria-label]="showResetPassword ? 'Hide password' : 'Show password'" (click)="showResetPassword = !showResetPassword"><i class="fa"
                       [class.fa-eye]="!showResetPassword" [class.fa-eye-slash]="showResetPassword"></i></button>
                 </span>
               </label>
@@ -334,7 +312,7 @@
             <span><i class="fa fa-shield"></i></span>
             <div>
               <h3>Permission Profile</h3>
-              <p>Start from a role preset, then customise individual modules.</p>
+
             </div>
           </div>
           <div class="role-option-grid">
@@ -355,24 +333,21 @@
             <span><i class="fa fa-ship"></i></span>
             <div>
               <h3>Vessel Access Scope</h3>
-              <p>Choose exactly which fleet data this user can open.</p>
+
             </div>
           </div>
           <div class="access-scope-options">
             <button type="button" [class.selected]="userAccessForm.accessScope === 'all'"
               (click)="setUserAccessScope('all')">
-              <i class="fa fa-globe"></i><span><strong>All vessels</strong><small>Full access to the entire
-                  fleet</small></span><b>{{ vessels.length }}</b>
+              <i class="fa fa-globe"></i><span><strong>All vessels</strong></span><b>{{ vessels.length }}</b>
             </button>
             <button type="button" [class.selected]="userAccessForm.accessScope === 'groups'"
               (click)="setUserAccessScope('groups')">
-              <i class="fa fa-object-group"></i><span><strong>Selected groups</strong><small>Access follows vessel group
-                  membership</small></span><b>{{ userAccessForm.groupIds.length }}</b>
+              <i class="fa fa-object-group"></i><span><strong>Selected groups</strong><small>Follows group membership</small></span><b>{{ userAccessForm.groupIds.length }}</b>
             </button>
             <button type="button" [class.selected]="userAccessForm.accessScope === 'vessels'"
               (click)="setUserAccessScope('vessels')">
-              <i class="fa fa-anchor"></i><span><strong>Selected vessels</strong><small>Choose individual vessels
-                  directly</small></span><b>{{ userAccessForm.vesselIds.length }}</b>
+              <i class="fa fa-anchor"></i><span><strong>Selected vessels</strong></span><b>{{ userAccessForm.vesselIds.length }}</b>
             </button>
           </div>
 
@@ -409,8 +384,7 @@
                 [class.selected]="userVesselSelected(vessel.id)">
                 <input type="checkbox" [checked]="userVesselSelected(vessel.id)"
                   (change)="toggleUserVessel(vessel.id, $any($event.target).checked)" />
-                <span class="mini-vessel-image"><img *ngIf="vessel.image" [src]="vessel.image" alt="" /><i
-                    *ngIf="!vessel.image" class="fa fa-ship"></i></span>
+                <span class="mini-vessel-image"><img [src]="getSettingsVesselImage(vessel)" [alt]="vessel.name" (error)="onSettingsVesselImageError($event, vessel)" (load)="$any($event.target).style.visibility='visible'" /></span>
                 <span><strong>{{ vessel.name }}</strong><small>{{ vessel.prefix }} · {{ statusLabel(vessel.status)
                     }}</small></span>
                 <i class="fa fa-check"></i>
@@ -427,12 +401,11 @@
           </div>
 
           <details class="access-exceptions" *ngIf="userAccessForm.accessScope !== 'all'">
-            <summary><span><i class="fa fa-sliders"></i> Access Exceptions</span><small>Add or exclude individual vessels
-                without changing the group.</small></summary>
+            <summary><span><i class="fa fa-sliders"></i> Access Exceptions</span></summary>
             <div class="exception-columns">
               <div>
                 <h4><i class="fa fa-plus-circle"></i> Additional Vessels</h4>
-                <p>Grant extra access outside the selected scope.</p>
+
                 <label *ngFor="let vessel of vessels; trackBy: trackByVessel">
                   <input type="checkbox" [checked]="userAdditionalVesselSelected(vessel.id)"
                     (change)="toggleAdditionalVessel(vessel.id, $any($event.target).checked)" />
@@ -441,7 +414,7 @@
               </div>
               <div>
                 <h4><i class="fa fa-minus-circle"></i> Excluded Vessels</h4>
-                <p>Block selected vessels even when a group includes them.</p>
+                <p>Overrides group access.</p>
                 <label *ngFor="let vessel of vessels; trackBy: trackByVessel">
                   <input type="checkbox" [checked]="userExcludedVesselSelected(vessel.id)"
                     (change)="toggleExcludedVessel(vessel.id, $any($event.target).checked)" />
@@ -457,7 +430,7 @@
             <span><i class="fa fa-th-large"></i></span>
             <div>
               <h3>Module Permissions</h3>
-              <p>View controls navigation; Export and Manage apply only where supported.</p>
+              <p>Export and Manage require View access and module support.</p>
             </div>
           </div>
           <div class="module-permission-table">

@@ -7,7 +7,7 @@ import { bindSettingsSectionViewModel } from '../settings-section-view-model.bri
   selector: 'app-settings-users',
   standalone: false,
   templateUrl: './settings-users.component.html',
-  styleUrls: ['../settings.shared.css', './settings-users.component.css'],
+  styleUrls: ['./settings-users.component.scss'],
 })
 export class SettingsUsersComponent {
   declare accountProvisioningLabel: any;
@@ -16,6 +16,8 @@ export class SettingsUsersComponent {
   declare deleteUserAccess: any;
   declare editingUserAccessId: any;
   declare effectiveVesselPreview: any;
+  declare getSettingsVesselImage: any;
+  declare onSettingsVesselImageError: any;
   declare filteredUserAccessGroups: any;
   declare filteredUserAccessRecords: any;
   declare filteredUserAccessVessels: any;

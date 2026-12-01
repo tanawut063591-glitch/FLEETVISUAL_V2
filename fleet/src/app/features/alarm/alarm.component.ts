@@ -220,8 +220,8 @@ export class AlarmComponent implements OnInit, OnDestroy {
 
   get feedDescription(): string {
     return this.sourceType === 'database'
-      ? 'Persisted alert records returned by the server database API'
-      : 'Verified alarms calculated from live vessel status and telemetry returned by the server';
+      ? 'Source: Database'
+      : 'Source: Live telemetry';
   }
 
   get connectedHost(): string {

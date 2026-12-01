@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { CardConfiguration } from '../../features/realtime/card-config';
+import { physicalGeneratorNumber, normalizeLegacyEngineCards } from '../../features/realtime/config/engine-layout.config';
 import { CardDetail, CardInfo } from '../../features/realtime/models/card-info.model';
 import {
   EngineProfileCategory,
@@ -32,9 +33,8 @@ export class RealtimeMachineryService {
     );
     if (!config) return [];
 
-    return config.details
+    return normalizeLegacyEngineCards(config.details)
       .filter((detail) => this.isMachinery(detail))
-      .sort((a, b) => a.row - b.row || a.col - b.col)
       .map((detail) => this.toPosition(config.prefix, detail));
   }
 
@@ -66,13 +66,17 @@ export class RealtimeMachineryService {
     const realtimeAssignments = positions.map((position) => {
       const match = existing.find((assignment) => {
         if (usedIds.has(assignment.id)) return false;
-        if (assignment.realtimeKey && assignment.realtimeKey === position.key) return true;
-        if (
-          Number(assignment.realtimeRow) === position.row &&
-          Number(assignment.realtimeCol) === position.col
-        )
-          return true;
-        return this.normalizeLabel(assignment.position) === this.normalizeLabel(position.title);
+        // Physical equipment identity wins over a stale screen slot. In the
+        // old 2x3 configuration DG4 occupied 2:1; after migrating to 2x2,
+        // DG3 occupies 2:1. Matching by slot first would copy DG4 settings
+        // into DG3 and could display data from the wrong physical engine.
+        const physicalName = assignment.position || assignment.displayName;
+        if (this.normalizeLabel(physicalName) === this.normalizeLabel(position.title)) return true;
+        if (position.type.startsWith('DG_NO_RPM')) {
+          const previousGenerator = physicalGeneratorNumber(physicalName);
+          return previousGenerator !== null && previousGenerator === physicalGeneratorNumber(position.title);
+        }
+        return false;
       });
 
       if (match) usedIds.add(match.id);
@@ -92,6 +96,9 @@ export class RealtimeMachineryService {
   ): VesselEngineAssignment {
     const profileId = existing?.profileId || position.suggestedProfileId;
     return {
+      // Retain vessel-specific API mapping and visibility choices when updating
+      // display positions. NEVER replace a saved physical tag mapping by slot.
+      ...(existing || {}),
       id: existing?.id || `rt-${position.key}`,
       profileId,
       displayName: existing?.displayName || position.title,

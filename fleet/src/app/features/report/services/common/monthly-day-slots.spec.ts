@@ -40,4 +40,14 @@ describe('Monthly 31-day chart timeline', () => {
     expect(rows[28].totalFuel).toBe(0);
     expect(rows[29].active).toBeFalse();
   });
+  it('keeps legacy default chart values out of days with no historian samples', () => {
+    const rows = buildMonthlyDailySlots([
+      { ...period(2026, 10, 10, 50), hasHistorianSamples: true },
+      { ...period(2026, 10, 11, 0), hasHistorianSamples: false },
+    ], new Date(2026, 10, 1));
+    expect(rows.length).toBe(31);
+    expect(rows[9].totalFuel).toBe(100);
+    expect(rows[10].active).toBeFalse();
+    expect(rows[10].totalFuel).toBeNull();
+  });
 });

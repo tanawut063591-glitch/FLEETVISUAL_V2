@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, defer, of } from 'rxjs';
 import { finalize, shareReplay, tap } from 'rxjs/operators';
 import {
   MONTHLY_AUTO_CACHE_MAX_ENTRIES,
@@ -34,11 +34,18 @@ export class MonthlyAutoSnapshotCacheService {
     end: Date,
     source$: Observable<T>,
     forceRefresh: boolean,
-    cacheable: (result: T) => boolean,
+    resultTtlMs: (result: T) => number,
+  ): Observable<T> {
+    return defer(() => this.load(vesselIdentity, start, end, source$, forceRefresh, resultTtlMs));
+  }
+
+  private load<T>(
+    vesselIdentity: string, start: Date, end: Date, source$: Observable<T>,
+    forceRefresh: boolean, resultTtlMs: (result: T) => number,
   ): Observable<T> {
     this.checkAuthSession();
-    if (!vesselIdentity.trim() || !Number.isFinite(start.getTime()) ||
-        !Number.isFinite(end.getTime())) return source$;
+    if (!this.authMarker || !vesselIdentity.trim() || !Number.isFinite(start.getTime()) ||
+        !Number.isFinite(end.getTime()) || end < start) return source$;
 
     const key = monthlyAutoCacheKey(vesselIdentity, start, end);
     if (forceRefresh) {
@@ -61,8 +68,11 @@ export class MonthlyAutoSnapshotCacheService {
     let shared$: Observable<T>;
     shared$ = source$.pipe(
       tap((result: T) => {
-        if (this.inFlight.get(key) !== shared$ || !cacheable(result)) return;
-        const ttl = monthlyAutoCacheTtlMs(start, end);
+        // A logout or token change while a request runs must not populate the new session.
+        this.checkAuthSession();
+        if (this.inFlight.get(key) !== shared$) return;
+        const ttl = Math.min(monthlyAutoCacheTtlMs(start, end), resultTtlMs(result));
+        if (!Number.isFinite(ttl) || ttl <= 0) return;
         this.results.delete(key);
         this.results.set(key, { value: result, expiresAt: Date.now() + ttl });
         while (this.results.size > MONTHLY_AUTO_CACHE_MAX_ENTRIES) {

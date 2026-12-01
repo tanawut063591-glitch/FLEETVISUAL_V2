@@ -2,9 +2,8 @@
   <div class="panel-heading">
     <div>
       <h3>PLAYBACK CONTROL</h3>
-      <p>Replay vessel movement</p>
     </div>
-    <span class="sample-chip">{{ samplingIntervalMinutes }} MIN</span>
+    <span class="sample-chip" [attr.title]="'Sampling interval: ' + samplingIntervalMinutes + ' minutes'">{{ samplingIntervalMinutes }} MIN</span>
   </div>
 
   <div class="selected-time-row">
@@ -52,7 +51,6 @@
   <div class="speed-row">
     <div>
       <span>Playback Speed</span>
-      <small>1 step = {{ samplingIntervalMinutes }} minutes</small>
     </div>
 
     <select [ngModel]="playbackSpeed" (change)="onSpeedSelect($event)">

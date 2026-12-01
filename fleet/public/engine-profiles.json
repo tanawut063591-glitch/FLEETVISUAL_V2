@@ -1,0 +1,65 @@
+[
+  {
+    "id": "generic-main-diesel",
+    "name": "Generic Main Engine Profile",
+    "manufacturer": "",
+    "model": "",
+    "engineType": "Main / Propulsion Engine",
+    "category": "main",
+    "fuelType": "",
+    "ratedPowerKw": null,
+    "ratedRpm": null,
+    "cylinders": null,
+    "formulaPresetId": "telemetry-only-v1",
+    "telemetryMapping": {
+      "rpmTag": "",
+      "powerKwTag": "",
+      "fuelRateKgPerHourTag": "",
+      "runningHoursTag": "",
+      "statusTag": ""
+    },
+    "description": "Uses mapped telemetry from the vessel API."
+  },
+  {
+    "id": "generic-generator-engine",
+    "name": "Generic Aux / Generator Profile",
+    "manufacturer": "",
+    "model": "",
+    "engineType": "Auxiliary Engine",
+    "category": "auxiliary",
+    "fuelType": "",
+    "ratedPowerKw": null,
+    "ratedRpm": null,
+    "cylinders": null,
+    "formulaPresetId": "telemetry-only-v1",
+    "telemetryMapping": {
+      "rpmTag": "",
+      "powerKwTag": "",
+      "fuelRateKgPerHourTag": "",
+      "runningHoursTag": "",
+      "statusTag": ""
+    },
+    "description": "Uses mapped telemetry from the vessel API."
+  },
+  {
+    "id": "telemetry-only-engine",
+    "name": "Direct Telemetry Profile",
+    "manufacturer": "",
+    "model": "",
+    "engineType": "Other / Custom",
+    "category": "other",
+    "fuelType": "",
+    "ratedPowerKw": null,
+    "ratedRpm": null,
+    "cylinders": null,
+    "formulaPresetId": "telemetry-only-v1",
+    "telemetryMapping": {
+      "rpmTag": "",
+      "powerKwTag": "",
+      "fuelRateKgPerHourTag": "",
+      "runningHoursTag": "",
+      "statusTag": ""
+    },
+    "description": "No client-side derived telemetry."
+  }
+]

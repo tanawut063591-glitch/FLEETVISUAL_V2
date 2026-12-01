@@ -51,10 +51,9 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
             { row: 1, col: 2 , title: 'CENTER MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
-            { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 1 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 2, col: 2 , title: 'PORT AUX. ENGINE', type: 'AE1' },
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -63,10 +62,9 @@ export class CardConfiguration{
         details: [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
             { row: 1, col: 2 , title: 'CENTER MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
-            { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 1 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 2, col: 2 , title: 'PORT AUX. ENGINE', type: 'AE1' },
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -75,10 +73,9 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
             { row: 1, col: 2 , title: 'CENTER MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
-            { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 1 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 2, col: 2 , title: 'PORT AUX. ENGINE', type: 'AE1' },
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -87,10 +84,9 @@ export class CardConfiguration{
         details: [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
             { row: 1, col: 2 , title: 'CENTER MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
-            { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 1 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 2, col: 2 , title: 'PORT AUX. ENGINE', type: 'AE1' },
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -98,11 +94,10 @@ export class CardConfiguration{
         prefix: 'SC_DUMMY-',
         details: [
             { row: 1, col: 1, title: 'PORT MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 2, title: '', type: '' },
-            { row: 1, col: 3, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 1, col: 2, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
             { row: 2, col: 1, title: 'PORT AUX. ENGINE', type: 'AE1' },
             { row: 2, col: 2, title: 'CENTER AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 3, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 3, col: 1, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -110,11 +105,10 @@ export class CardConfiguration{
         prefix: 'A05-',
         details: [
             { row: 1, col: 1, title: 'PORT MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 2, title: '', type: '' },
-            { row: 1, col: 3, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 1, col: 2, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
             { row: 2, col: 1, title: 'PORT AUX. ENGINE', type: 'AE1' },
             { row: 2, col: 2, title: 'CENTER AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 3, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 3, col: 1, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -123,10 +117,10 @@ export class CardConfiguration{
         details: [
             { row: 1, col: 1, title: 'DIESEL GENERATOR 1', type: 'DG_RPM' },
             { row: 1, col: 2, title: 'PORT MOTOR', type: 'MOTOR' },
-            { row: 1, col: 3, title: 'DIESEL GENERATOR 2', type: 'DG_RPM' },
-            { row: 2, col: 1, title: 'DIESEL GENERATOR 3', type: 'DG_RPM' },
-            { row: 2, col: 2, title: 'STARBOARD MOTOR', type: 'MOTOR' },
-            { row: 2, col: 3, title: 'DIESEL GENERATOR 4', type: 'DG_RPM' },
+            { row: 2, col: 1, title: 'DIESEL GENERATOR 2', type: 'DG_RPM' },
+            { row: 2, col: 2, title: 'DIESEL GENERATOR 3', type: 'DG_RPM' },
+            { row: 3, col: 1, title: 'STARBOARD MOTOR', type: 'MOTOR' },
+            { row: 3, col: 2, title: 'DIESEL GENERATOR 4', type: 'DG_RPM' },
         ]
     };
 
@@ -134,11 +128,10 @@ export class CardConfiguration{
         prefix: 'A07-',
         details: [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 2 , title: '', type: '' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 1, col: 2 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
             { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
             { row: 2, col: 2 , title: 'CENTER AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -147,10 +140,10 @@ export class CardConfiguration{
         details: [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_RPM' },
             { row: 1, col: 2 , title: 'PORT MOTOR', type: 'MOTOR' },
-            { row: 1, col: 3 , title: 'DIESEL GENERATOR 2', type: 'DG_RPM' },
-            { row: 2, col: 1 , title: 'DIESEL GENERATOR 3', type: 'DG_RPM' },
-            { row: 2, col: 2 , title: 'STARBOARD MOTOR', type: 'MOTOR' },
-            { row: 2, col: 3 , title: 'DIESEL GENERATOR 4', type: 'DG_RPM' },
+            { row: 2, col: 1 , title: 'DIESEL GENERATOR 2', type: 'DG_RPM' },
+            { row: 2, col: 2 , title: 'DIESEL GENERATOR 3', type: 'DG_RPM' },
+            { row: 3, col: 1 , title: 'STARBOARD MOTOR', type: 'MOTOR' },
+            { row: 3, col: 2 , title: 'DIESEL GENERATOR 4', type: 'DG_RPM' },
         ]
     };
 
@@ -159,10 +152,9 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
             { row: 1, col: 2 , title: 'CENTER MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
-            { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 1 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 2, col: 2 , title: 'PORT AUX. ENGINE', type: 'AE1' },
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -171,10 +163,9 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
             { row: 1, col: 2 , title: 'CENTER MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
-            { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 1 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 2, col: 2 , title: 'PORT AUX. ENGINE', type: 'AE1' },
+            { row: 3, col: 1 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -182,11 +173,9 @@ export class CardConfiguration{
         prefix: 'SC_CHOLUEDEE-',
         details:  [
             { row: 1, col: 1 , title: 'PORT MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 2 , title: '', type: '' },
-            { row: 1, col: 3 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 1, col: 2 , title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
             { row: 2, col: 1 , title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2 , title: '', type: '' },
-            { row: 2, col: 3 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 2 , title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -194,11 +183,10 @@ export class CardConfiguration{
         prefix: 'SC_SULTAN-',
         details: [
             { row: 1, col: 1, title: 'PORT MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 2, title: '', type: '' },
-            { row: 1, col: 3, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 1, col: 2, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
             { row: 2, col: 1, title: 'PORT AUX. ENGINE', type: 'AE1' },
             { row: 2, col: 2, title: 'CENTER AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 3, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 3, col: 1, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -206,11 +194,9 @@ export class CardConfiguration{
         prefix: 'SC_RAJA-',
         details: [
             { row: 1, col: 1, title: 'PORT MAIN ENGINE', type: 'ME1' },
-            { row: 1, col: 2, title: '', type: '' },
-            { row: 1, col: 3, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
+            { row: 1, col: 2, title: 'STARBOARD MAIN ENGINE', type: 'ME1' },
             { row: 2, col: 1, title: 'PORT AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 2, title: '', type: '' },
-            { row: 2, col: 3, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 2, col: 2, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 
@@ -219,10 +205,8 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
         ]
     };
 
@@ -231,35 +215,18 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
         ]
     };
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     BB_GOMEN = {
         prefix: 'BB_GOMEN',
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
         ]
     };
 
@@ -268,10 +235,8 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
         ]
     };
 
@@ -280,10 +245,8 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
         ]
     };
 
@@ -291,17 +254,10 @@ export class CardConfiguration{
         prefix: 'BB_INTAN',
         details:  [
 
-
-
-
-
-
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
         ]
     };
 
@@ -311,10 +267,8 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM" },
         ]
     };
 
@@ -322,17 +276,10 @@ export class CardConfiguration{
         prefix: 'BB_LAZURIT',
         details:  [
 
-
-
-
-
-
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
         ]
     };
 
@@ -341,10 +288,8 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM_VTOTAL' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM_VTOTAL" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM_VTOTAL" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
         ]
     };
 
@@ -353,10 +298,8 @@ export class CardConfiguration{
         details:  [
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM_VTOTAL' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM_VTOTAL" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM_VTOTAL" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
         ]
     };
 
@@ -364,17 +307,10 @@ export class CardConfiguration{
         prefix: 'BB_JINDAMANEE',
         details:  [
 
-
-
-
-
-
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
         ]
     };
 
@@ -382,17 +318,10 @@ export class CardConfiguration{
         prefix: 'BB_ZAMRUD',
         details:  [
 
-
-
-
-
-
             { row: 1, col: 1 , title: 'DIESEL GENERATOR 1', type: 'DG_NO_RPM' },
             { row: 1, col: 2 , title: "DIESEL GENERATOR 2", type: "DG_NO_RPM" },
-            { row: 1, col: 3 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
-            { row: 2, col: 1 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
-            { row: 2, col: 2 , title: "", type: "" },
-            { row: 2, col: 3 , title: "", type: "" }
+            { row: 2, col: 1 , title: "DIESEL GENERATOR 3", type: "DG_NO_RPM" },
+            { row: 2, col: 2 , title: "DIESEL GENERATOR 4", type: "DG_NO_RPM_VTOTAL" },
         ]
     };
 
@@ -400,11 +329,10 @@ export class CardConfiguration{
         prefix: 'MV_GEMIA',
         details: [
             { row: 1, col: 1, title: 'PORT MAIN ENGINE', type: 'AE1' },
-            { row: 1, col: 2, title: '', type: '' },
-            { row: 1, col: 3, title: 'STARBOARD MAIN ENGINE', type: 'AE1' },
+            { row: 1, col: 2, title: 'STARBOARD MAIN ENGINE', type: 'AE1' },
             { row: 2, col: 1, title: 'PORT AUX. ENGINE', type: 'AE1' },
             { row: 2, col: 2, title: 'THRUSTER AUX. ENGINE', type: 'AE1' },
-            { row: 2, col: 3, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
+            { row: 3, col: 1, title: 'STARBOARD AUX. ENGINE', type: 'AE1' }
         ]
     };
 

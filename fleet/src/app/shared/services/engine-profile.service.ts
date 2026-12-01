@@ -11,6 +11,7 @@ import {
   EngineTelemetryMapping,
   SettingsPersistenceTarget,
 } from '../models/settings.model';
+import { ENGINE_MAPPING_FIELDS, cleanTagExpression } from '../../features/realtime/config/engine-telemetry.config';
 import { AuthService } from './auth.service';
 import { DatabaseApiConfigService } from './database-api-config.service';
 
@@ -229,6 +230,10 @@ export class EngineProfileService {
         ).trim(),
         runningHoursTag: String(mapping?.runningHoursTag ?? mapping?.RunningHoursTag ?? '').trim(),
         statusTag: String(mapping?.statusTag ?? mapping?.StatusTag ?? '').trim(),
+        ...Object.fromEntries(ENGINE_MAPPING_FIELDS.map(({ key }) => [
+          key,
+          cleanTagExpression(mapping?.[key] ?? mapping?.[key.charAt(0).toUpperCase() + key.slice(1)]),
+        ])),
       },
       description: String(row?.description ?? row?.Description ?? '').trim(),
       createdAt,

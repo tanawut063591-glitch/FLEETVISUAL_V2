@@ -46,7 +46,7 @@ export class DataLoggerComponent implements OnInit, OnDestroy {
   end: Date = new Date();
   tags: any[] = [];
 
-  pageRow: number = 50;
+  pageRow: number = 100;
   rowOptions: number[] = [50, 100, 200];
 
   pages: (string | number)[] = [];

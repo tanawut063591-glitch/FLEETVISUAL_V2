@@ -46,7 +46,7 @@ min-height: 220px;
   justify-content: center;
   gap: 18px;
   padding: 30px;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
   text-align: left;
 }
 
@@ -56,7 +56,7 @@ width: 68px;
   flex: 0 0 68px;
   display: grid;
   place-items: center;
-  border-radius: 20px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 27px;
 }
 
@@ -182,7 +182,7 @@ min-width: 170px;
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pdf-status-box small,
@@ -198,7 +198,7 @@ font-size: 11px;
 
 app-report .pdf-section {
 margin-top: 14px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   overflow: hidden;
 }
 
@@ -394,7 +394,7 @@ app-report .pdf-state {
 display: inline-flex !important;
   margin: 0 !important;
   padding: 4px 6px;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 7px !important;
   font-weight: 900 !important;
 }
@@ -403,7 +403,7 @@ app-report .pdf-engine-notes {
 margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   overflow: hidden;
 }
 
@@ -440,7 +440,7 @@ app-report .pdf-mode-highlight {
 margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   overflow: hidden;
 }
 
@@ -510,7 +510,7 @@ font-size: 7px;
 app-report .live-loading-state {
 min-height: 166px;
   margin-top: 14px;
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .live-loading-state {
@@ -545,13 +545,13 @@ min-width: 0;
 }
 
 app-report .loading-skeleton {
-border-radius: 9px;
+border-radius: var(--fleet-radius-standard);
 }
 
 app-report .loading-skeleton--icon {
 width: 52px;
   height: 52px;
-  border-radius: 15px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .loading-skeleton--title {
@@ -576,7 +576,7 @@ min-height: 62px;
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .period-warning>i {
@@ -584,7 +584,7 @@ width: 34px;
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .period-warning div {
@@ -606,7 +606,7 @@ font-size: 9px;
 app-report .period-warning button {
 min-height: 34px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 9px;
   font-weight: 850;
   cursor: pointer;
@@ -655,14 +655,14 @@ display: grid;
   align-items: stretch;
   gap: 10px;
   padding: 11px;
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .official-control-field,
 app-report .official-load-state {
 min-width: 0;
   min-height: 76px;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .official-control-field {
@@ -715,7 +715,7 @@ app-report .official-select-wrap select {
 width: 100%;
   height: 42px;
   padding: 0 38px 0 35px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 12px;
   font-weight: 850;
   appearance: none;
@@ -756,7 +756,7 @@ margin-bottom: 8px;
 
 app-report .official-control-field--date app-report-date-picker .field-control {
 min-height: 42px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .official-control-field--date app-report-date-picker .field-control input {
@@ -786,7 +786,7 @@ width: 34px;
   flex: 0 0 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 14px;
 }
 
@@ -827,7 +827,7 @@ min-height: 44px;
   justify-content: center;
   gap: 8px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   cursor: pointer;
   font-size: 10.5px;
   font-weight: 900;
@@ -851,7 +851,7 @@ min-width: 0;
 
 app-report .official-pdf-card .pdf-panel {
 min-height: calc(100vh - 390px);
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .official-pdf-card .pdf-header {
@@ -912,7 +912,7 @@ app-report .official-control-bar {
 grid-template-columns: 1fr;
   gap: 8px;
   padding: 8px;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .official-control-field,
@@ -1067,13 +1067,13 @@ gap: 8px;
 app-report .report-page--official .official-control-bar {
 gap: 7px;
   padding: 7px;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-control-field,
 app-report .report-page--official .official-load-state {
 min-height: 62px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-load-state {
@@ -1083,7 +1083,7 @@ gap: 8px;
 
 app-report .report-page--official .official-load-button {
 min-height: 40px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-pdf-card .pdf-header {
@@ -1183,13 +1183,13 @@ app-report .report-page--official .official-control-bar {
 grid-template-columns: 1fr;
   gap: 7px;
   padding: 7px;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-control-field,
 app-report .report-page--official .official-load-state {
 min-height: 60px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-control-field {
@@ -1243,7 +1243,7 @@ font-size: 8px;
 app-report .report-page--official .official-load-button {
 width: 100%;
   min-height: 40px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-pdf-card,
@@ -1277,7 +1277,7 @@ width: 100%;
   min-width: 0;
   height: 34px;
   padding-inline: 2px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-pdf-card .pdf-viewer-wrap,
@@ -1344,7 +1344,7 @@ width: min(1680px, 100%);
 app-report .daily-loading-state,
 app-report .daily-empty-state {
 margin-top: 12px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-segmented-control {
@@ -1352,7 +1352,7 @@ display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: 3px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-segmented-control button {
@@ -1439,7 +1439,7 @@ width: 30px;
   flex: 0 0 30px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-equipment-name>div {
@@ -1471,7 +1471,7 @@ min-height: 24px;
   align-items: center;
   gap: 0;
   padding: 3px 8px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 8.5px;
   font-weight: 850;
 }
@@ -1495,7 +1495,7 @@ app-report .report-dashboard--daily .official-select-wrap,
 app-report .report-dashboard--daily .official-control-bar,
 app-report .report-dashboard--daily .official-pdf-card,
 app-report .report-dashboard--daily .period-warning {
-border-radius: 6px;
+border-radius: var(--fleet-radius-standard);
 }
 
 /* Responsive */
@@ -1584,7 +1584,7 @@ min-height: 116px;
   justify-content: center;
   gap: 9px;
   margin-top: 10px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 9px;
   font-weight: 800;
 }
@@ -1600,7 +1600,7 @@ width: 38px;
   flex: 0 0 38px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 15px;
 }
 
@@ -1652,7 +1652,7 @@ position: relative;
   max-width: 205px;
   flex: 0 0 auto;
   padding: 8px 9px 9px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .mode-segment-list article::before {
@@ -1673,7 +1673,7 @@ display: flex;
 app-report .mode-segment-time i {
 width: 6px;
   height: 6px;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .mode-segment-list article>strong {
@@ -1725,7 +1725,7 @@ app-report .mode-running-copy>span i {
 width: 7px;
   height: 7px;
   flex: 0 0 7px;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .mode-running-copy small,
@@ -1749,7 +1749,7 @@ app-report .mode-running-progress {
 grid-column: 1 / -1;
   height: 3px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .mode-running-progress i {
@@ -1806,7 +1806,7 @@ min-height: 78px;
   justify-content: space-between;
   gap: 18px;
   padding: 13px 16px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-identity {
@@ -1835,7 +1835,7 @@ min-width: 228px;
   align-items: center;
   gap: 9px;
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-period-control>i {
@@ -1844,7 +1844,7 @@ width: 30px;
   flex: 0 0 30px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-period-control>div {
@@ -1885,7 +1885,7 @@ min-height: 38px;
   justify-content: center;
   gap: 7px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   cursor: pointer;
   font-size: 9px;
   font-weight: 850;
@@ -1928,7 +1928,7 @@ min-width: 0;
   align-items: center;
   gap: 9px;
   padding: 10px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-kpi-icon {
@@ -1936,7 +1936,7 @@ width: 38px;
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 15px;
 }
 
@@ -1984,7 +1984,7 @@ display: block;
 app-report .pro-panel {
 min-width: 0;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-panel-header {
@@ -2023,7 +2023,7 @@ min-height: 23px;
   display: inline-flex;
   align-items: center;
   padding: 3px 7px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 8.5px;
   font-style: normal;
   font-weight: 850;
@@ -2035,7 +2035,7 @@ min-height: 52px;
 }
 
 app-report .pro-segmented {
-border-radius: 6px;
+border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-segmented button {
@@ -2128,7 +2128,7 @@ min-width: 0;
 app-report .pro-fuel-legend i {
 width: 7px;
   height: 7px;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-fuel-legend span {
@@ -2194,12 +2194,12 @@ padding: 10px 12px 12px;
 app-report .pro-mode-segments article {
 min-height: 78px;
   padding: 9px 10px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-mode-message {
 margin: 8px 12px 12px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-running-list>div {
@@ -2213,7 +2213,7 @@ min-width: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: center;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-footer>div {
@@ -2279,7 +2279,7 @@ grid-column: 1 / -1;
 app-report .pro-report-topbar {
 min-height: 0;
   padding: 11px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-identity>p {
@@ -2425,7 +2425,7 @@ height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-running-panel .pro-running-list {
@@ -2484,7 +2484,7 @@ position: relative;
   min-height: 98px;
   overflow: hidden;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   isolation: isolate;
 }
 
@@ -2515,7 +2515,7 @@ position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-vessel-hero-image::after {
@@ -2577,7 +2577,7 @@ position: relative;
   min-height: 88px;
   overflow: hidden;
   padding: 11px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-kpi-card::after {
@@ -2621,7 +2621,7 @@ min-height: 0;
 }
 
 app-report .pro-panel {
-border-radius: 7px;
+border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-panel-header {
@@ -2701,7 +2701,7 @@ app-report .pro-timeline-panel .pro-mode-segments article {
 min-height: 90px;
   height: auto;
   padding: 9px 9px 8px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-timeline-panel .pro-mode-segments article strong {
@@ -2728,7 +2728,7 @@ min-height: 58px;
 app-report .pro-report-footer {
 margin-top: 10px;
   min-height: 50px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 /* Responsive -------------------------------------------------------------- */
@@ -2914,7 +2914,7 @@ position: relative;
   gap: 0;
   padding: 3px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-segmented--switch::before {
@@ -2925,7 +2925,7 @@ content: "";
   bottom: 3px;
   left: 3px;
   width: calc((100% - 6px) / 3);
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   transform: translateX(0);
   transition: transform 220ms cubic-bezier(.2, .75, .25, 1), background 180ms ease;
   pointer-events: none;
@@ -2946,7 +2946,7 @@ position: relative;
   min-width: 0;
   min-height: 30px;
   padding: 0 7px;
-  border-radius: 5px !important;
+  border-radius: var(--fleet-radius-standard) !important;
   font-size: 8px;
   font-weight: 900;
   transition: color 180ms ease, transform 180ms ease;
@@ -3100,7 +3100,7 @@ width: 100%;
   object-fit: contain !important;
   object-position: center center !important;
   transform: none !important;
-  border-radius: 3px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 /* Fuel Mix hierarchy */
@@ -3157,7 +3157,7 @@ grid-template-columns: 10px minmax(0, 1fr) auto auto;
 app-report .pro-fuel-legend i {
 width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-fuel-legend span,
@@ -3221,7 +3221,7 @@ app-report .pro-vessel-hero-image {
 width: 148px;
   height: 102px;
   padding: 5px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-vessel-hero-image img {
@@ -3234,7 +3234,7 @@ display: block;
   object-position: center center !important;
   transform: none !important;
   margin: auto;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 /* Premium context tabs below vessel name ---------------------------------- */
@@ -3417,7 +3417,7 @@ width: 100px;
 app-report .pro-report-topbar--v5 {
 min-height: 112px;
   padding: 12px 16px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-identity--vessel {
@@ -3432,7 +3432,7 @@ position: relative;
   height: 92px;
   padding: 5px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-vessel-hero-image::after,
@@ -3450,7 +3450,7 @@ display: block !important;
   object-fit: contain !important;
   object-position: center center !important;
   transform: none !important;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-hero-copy--v8 {
@@ -3488,7 +3488,7 @@ content: "";
   top: 2px;
   bottom: 2px;
   width: 5px;
-  border-radius: 3px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-vessel-name-v8 {
@@ -3512,7 +3512,7 @@ gap: 8px;
 app-report .pro-period-control,
 app-report .pro-action-button {
 min-height: 42px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-action-button {
@@ -3880,7 +3880,7 @@ width: 32px;
   flex: 0 0 32px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 14px;
 }
 
@@ -3982,7 +3982,7 @@ width: 132px;
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-topbar--v5 .pro-vessel-hero-image img {
@@ -4156,7 +4156,7 @@ padding: 8px 8px max(92px, calc(76px + env(safe-area-inset-bottom)));
 app-report .pro-report-topbar--v5 {
 gap: 9px;
   padding: 9px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-topbar--v5 .pro-report-identity--vessel {
@@ -4167,7 +4167,7 @@ grid-template-columns: 92px minmax(0, 1fr);
 app-report .pro-report-topbar--v5 .pro-vessel-hero-image {
 width: 92px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-page-icon-v9 {
@@ -4448,7 +4448,7 @@ grid-template-columns: 96px minmax(0, 1fr);
 
 app-report .pro-report-topbar--v5 .pro-vessel-hero-image {
 width: 96px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-topbar--v5 .pro-vessel-hero-image img {
@@ -4528,7 +4528,7 @@ min-width: 188px;
   align-items: stretch;
   gap: 3px;
   padding: 3px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .pro-report-view-switch button {
@@ -4539,7 +4539,7 @@ min-width: 0;
   justify-content: center;
   gap: 6px;
   padding: 0 9px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   cursor: pointer;
   font: inherit;
   font-size: 8.5px;
@@ -4864,7 +4864,7 @@ min-width: 0;
   align-items: center;
   gap: 5px;
   padding: 3px 7px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 8.5px;
   font-style: normal;
   font-weight: 800;
@@ -4903,7 +4903,7 @@ width: 30px;
   display: grid;
   place-items: center;
   padding: 0;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 13px;
 }
 
@@ -4994,7 +4994,7 @@ app-report .pro-quality-list-v16 {
 min-width: 0;
   display: grid;
   gap: 0;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   overflow: hidden;
 }
 
@@ -5119,7 +5119,7 @@ display: grid;
 app-report .report-table-panel {
 min-width: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-table-panel__header {
@@ -5164,7 +5164,7 @@ app-report .report-table-panel__meta {
 flex: 0 0 auto;
   min-width: 210px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   text-align: right;
 }
 
@@ -5192,7 +5192,7 @@ display: grid;
 app-report .report-book-section {
 min-width: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-book-section__title {
@@ -5350,7 +5350,7 @@ app-report .report-mode-name i {
 width: 7px;
   height: 7px;
   flex: 0 0 7px;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-mode-empty {
@@ -5458,7 +5458,7 @@ display: flex;
   justify-content: space-between;
   gap: 18px;
   padding: 15px 16px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-ui-master-header > div:first-child {
@@ -5497,7 +5497,7 @@ display: grid;
   gap: 1px;
   min-width: 130px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   text-align: right;
 }
 
@@ -5522,7 +5522,7 @@ display: flex;
   align-items: center;
   gap: 12px;
   padding: 16px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-ui-loading > i,
@@ -5532,7 +5532,7 @@ width: 36px;
   flex: 0 0 36px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-ui-loading > div,
@@ -5553,7 +5553,7 @@ font-size: 10px;
 
 app-report .daily-report-section {
 overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-report-section .report-table-panel__header {
@@ -5641,7 +5641,7 @@ position: relative;
   margin: 12px;
   min-height: 250px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-line-chart {
@@ -5695,7 +5695,7 @@ height: 210px;
   margin: 12px 12px 8px;
   padding: 12px 10px 4px;
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-hour-bars,
@@ -5756,7 +5756,7 @@ width: 58%;
   min-height: 1px;
   align-self: end;
   justify-self: center;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .daily-chart-legend {
@@ -5775,14 +5775,14 @@ content: "";
   width: 8px;
   height: 8px;
   margin-right: 5px;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
   vertical-align: -1px;
 }
 
 app-report .hourly-table-wrap {
 margin: 0 12px 12px;
   overflow-x: auto;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .hourly-matrix {
@@ -5865,7 +5865,7 @@ display: grid;
 app-report .daily-pie-card {
 min-width: 0;
   padding: 14px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-pie-card h3 {
@@ -5936,7 +5936,7 @@ font-size: 9px;
 
 app-report .daily-mode-table-wrap {
 margin: 10px 12px 12px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-mode-full-table tbody th {
@@ -5958,7 +5958,7 @@ display: grid;
 app-report .daily-map-card {
 min-width: 0;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-map-card__title {
@@ -6025,7 +6025,7 @@ position: absolute;
   flex-wrap: wrap;
   gap: 5px;
   padding: 5px 6px;
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
   backdrop-filter: blur(5px);
   font-size: 8px;
   font-weight: 800;
@@ -6103,7 +6103,7 @@ app-report .daily-ui-master-header {
 position: relative;
   overflow: hidden;
   padding: 18px 20px;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-ui-master-header::before {
@@ -6144,7 +6144,7 @@ max-width: 720px;
 app-report .daily-ui-sync-meta {
 min-width: 138px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 /* Executive visual overview */
@@ -6161,7 +6161,7 @@ position: relative;
   min-height: 190px;
   overflow: hidden;
   padding: 15px;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-overview-card::before {
@@ -6184,7 +6184,7 @@ width: 34px;
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 14px;
 }
 
@@ -6204,7 +6204,7 @@ margin: 2px 0 0;
 
 app-report .daily-overview-card__header em {
 padding: 4px 7px;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 7px;
   font-style: normal;
   font-weight: 800;
@@ -6276,13 +6276,13 @@ display: grid;
   gap: 6px;
   align-items: center;
   padding: 7px 8px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-overview-legend i {
 width: 7px;
   height: 7px;
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-overview-legend span {
@@ -6342,7 +6342,7 @@ display: grid;
 app-report .daily-overview-metric-grid > div {
 min-width: 0;
   padding: 9px 9px 8px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-overview-metric-grid small {
@@ -6422,7 +6422,7 @@ display: flex;
   gap: 7px;
   padding: 8px;
   overflow-x: auto;
-  border-radius: 11px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-section-nav a {
@@ -6431,7 +6431,7 @@ min-width: max-content;
   align-items: center;
   gap: 6px;
   padding: 7px 9px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   text-decoration: none;
   font-size: 8px;
   font-weight: 800;
@@ -6441,7 +6441,7 @@ min-width: max-content;
 app-report .daily-section-nav a b {
 min-width: 22px;
   padding: 3px 4px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   text-align: center;
   font-size: 7px;
 }
@@ -6457,7 +6457,7 @@ transform: translateY(-1px);
 app-report .premium-daily-card {
 scroll-margin-top: 90px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .premium-daily-card > .report-table-panel__header {
@@ -6479,7 +6479,7 @@ app-report .premium-daily-card .report-table-panel__header > div > span {
 display: inline-flex;
   align-items: center;
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 7px;
   letter-spacing: .09em;
 }
@@ -6498,7 +6498,7 @@ app-report .daily-chart-header-stat {
 flex: 0 0 auto;
   min-width: 110px;
   padding: 7px 9px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   text-align: right;
 }
 
@@ -6534,7 +6534,7 @@ transition: background .13s ease;
 }
 
 app-report .premium-daily-card .daily-utilization-table {
-border-radius: 9px;
+border-radius: var(--fleet-radius-standard);
 }
 
 /* Mode visual cards -> true donut UI */
@@ -6548,7 +6548,7 @@ app-report .daily-pie-card {
 position: relative;
   overflow: hidden;
   padding: 15px;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-pie-card h3 {
@@ -6613,7 +6613,7 @@ app-report .daily-pie-legend > div {
 grid-template-columns: 8px minmax(0, 1fr) auto;
   gap: 6px;
   padding: 6px 7px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 8px;
 }
 
@@ -6635,7 +6635,7 @@ gap: 13px;
 }
 
 app-report .daily-map-card {
-border-radius: 12px;
+border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-map-card__title {
@@ -6662,7 +6662,7 @@ stroke-width: 3.2;
 }
 
 app-report .daily-map-key {
-border-radius: 8px;
+border-radius: var(--fleet-radius-standard);
   font-size: 7px;
 }
 
@@ -6676,7 +6676,7 @@ position: relative;
   height: 230px;
   margin: 13px 13px 9px;
   padding: 15px 12px 5px;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .premium-chart-section .daily-line-chart {
@@ -6738,7 +6738,7 @@ width: 64%;
 
 app-report .premium-chart-section .single-column > i {
 width: 56%;
-  border-radius: 5px 5px 1px 1px;
+  border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) var(--fleet-radius-standard) var(--fleet-radius-standard);
   transition: filter .15s ease, width .15s ease;
 }
 
@@ -6750,7 +6750,7 @@ justify-content: flex-start;
 
 app-report .premium-chart-section .daily-chart-legend span {
 padding: 4px 7px;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 7px;
 }
 
@@ -6764,7 +6764,7 @@ width: 6px;
 
 app-report .premium-daily-card .hourly-table-wrap {
 margin: 0 13px 13px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .premium-daily-card .hourly-matrix th,
@@ -6847,7 +6847,7 @@ display: grid;
   gap: 0;
   margin: 0 14px 13px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-mode-chart-summary > div {
@@ -6917,7 +6917,7 @@ min-height: 30px;
   justify-content: center;
   gap: 7px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   font: inherit;
   font-size: 8px;
   font-weight: 850;
@@ -6938,7 +6938,7 @@ display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-compact-note > i {
@@ -6947,7 +6947,7 @@ flex: 0 0 28px;
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-compact-note div {
@@ -7021,7 +7021,7 @@ display: grid;
   align-items: center;
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-ui-toolbar__intro {
@@ -7067,7 +7067,7 @@ app-report .historical-ui-yesterday,
 app-report .historical-ui-load {
 height: 38px;
   padding: 0 13px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 10.5px;
   font-weight: 850;
   white-space: nowrap;
@@ -7095,7 +7095,7 @@ grid-column: 1 / -1;
   align-items: center;
   gap: 7px;
   padding: 7px 10px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 10px;
   font-weight: 750;
 }
@@ -7130,7 +7130,7 @@ width: 100%;
 app-report .historical-daily-trend {
 margin: 0 0 16px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-daily-trend > header {
@@ -7160,7 +7160,7 @@ margin: 3px 0 0;
 
 app-report .historical-daily-trend > header > strong {
 padding: 7px 10px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 10px;
   white-space: nowrap;
 }
@@ -7172,7 +7172,7 @@ display: flex;
   height: 126px;
   padding: 10px 10px 4px;
   overflow-x: auto;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-daily-trend__bar {
@@ -7197,7 +7197,7 @@ app-report .historical-daily-trend__column i {
 display: block;
   width: 100%;
   min-height: 2px;
-  border-radius: 4px 4px 1px 1px;
+  border-radius: 4px 4px var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 
 app-report .historical-daily-trend__bar small {
@@ -7227,7 +7227,7 @@ display: flex;
   gap: 10px;
   margin: 12px 12px 0;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -7319,7 +7319,7 @@ min-width: 0;
   flex-direction: column;
   justify-content: center;
   padding: 6px 9px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-report-type > label {
@@ -7365,7 +7365,7 @@ app-report .historical-report-type__select select {
 width: 100%;
   height: 32px;
   padding: 0 30px 0 31px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   appearance: none;
   font-size: 11.5px;
   font-weight: 850;
@@ -7508,7 +7508,7 @@ min-height: 92px;
   gap: 12px;
   margin: 0 0 12px;
   padding: 16px 18px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   text-align: left;
 }
 
@@ -7518,7 +7518,7 @@ width: 38px;
   flex: 0 0 38px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 15px;
 }
 
@@ -7551,7 +7551,7 @@ position: fixed;
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 10px;
   line-height: 1.35;
   backdrop-filter: blur(10px);
@@ -7745,7 +7745,7 @@ padding-inline: 8px;
 
 app-report .report-page:not(.report-page--official) .pro-report-topbar--v5 {
 margin-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .report-page:not(.report-page--official) .historical-ui-toolbar {
@@ -7753,7 +7753,7 @@ position: relative;
   margin-top: 0;
   margin-bottom: 12px;
   border-left-width: 1px;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 
 /* A quiet divider communicates hierarchy without making the two rows look
@@ -7774,22 +7774,22 @@ content: "";
 
 @container report-dashboard (max-width: 1120px) {
 app-report .report-page:not(.report-page--official) .pro-report-topbar--v5 {
-border-radius: 9px 9px 0 0;
+border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .report-page:not(.report-page--official) .historical-ui-toolbar {
-border-radius: 0 0 9px 9px;
+border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 }
 
 @container report-dashboard (max-width: 620px) {
 app-report .report-page:not(.report-page--official) .pro-report-topbar--v5 {
-border-radius: 8px 8px 0 0;
+border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .report-page:not(.report-page--official) .historical-ui-toolbar {
 margin-bottom: 10px;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 
 app-report .report-page:not(.report-page--official) .historical-ui-toolbar::before {
@@ -7801,22 +7801,22 @@ left: 8px;
 @supports not (container-type: inline-size) {
 @media (max-width: 1120px) {
 app-report .report-page:not(.report-page--official) .pro-report-topbar--v5 {
-border-radius: 9px 9px 0 0;
+border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .report-page:not(.report-page--official) .historical-ui-toolbar {
-border-radius: 0 0 9px 9px;
+border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 }
 
 @media (max-width: 620px) {
 app-report .report-page:not(.report-page--official) .pro-report-topbar--v5 {
-border-radius: 8px 8px 0 0;
+border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .report-page:not(.report-page--official) .historical-ui-toolbar {
 margin-bottom: 10px;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 }
 }
@@ -7960,7 +7960,7 @@ width: auto;
   margin: 0 13px;
   overflow-x: auto;
   overflow-y: hidden;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-tracking-table-wrap .daily-tracking-table {
@@ -8342,7 +8342,7 @@ grid-template-columns: 1fr !important;
 
 app-report .daily-overview-card {
 padding: 12px;
-  border-radius: 11px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-overview-card__header {
@@ -8380,7 +8380,7 @@ min-height: 38px;
 app-report .historical-daily-trend {
 margin-bottom: 10px;
   padding: 9px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-daily-trend > header {
@@ -8398,7 +8398,7 @@ justify-self: stretch;
 
 app-report .historical-daily-trend__chart {
 height: 112px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-daily-trend__bar {
@@ -8415,7 +8415,7 @@ min-width: 680px;
 }
 
 app-report .premium-daily-card {
-border-radius: 11px;
+border-radius: var(--fleet-radius-standard);
 }
 
 app-report .premium-daily-card > .report-table-panel__header {
@@ -8467,7 +8467,7 @@ padding-top: 7px;
 
 app-report .daily-tracking-table-wrap {
 margin-inline: 7px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-tracking-table-wrap .daily-tracking-table {
@@ -8480,7 +8480,7 @@ padding: 7px;
 }
 
 app-report .daily-map-card {
-border-radius: 8px;
+border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-map-card__title {
@@ -8507,7 +8507,7 @@ app-report .premium-chart-section .daily-line-chart {
 height: 196px;
   margin: 8px 7px 7px;
   padding: 10px 8px 4px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .premium-chart-section .daily-line-chart {
@@ -9081,7 +9081,7 @@ width: auto;
   margin: 8px 8px 10px;
   overflow-x: auto;
   overflow-y: hidden;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   scrollbar-gutter: stable;
   overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
@@ -9280,7 +9280,7 @@ app-report .daily-speed-axis-frame {
   grid-template-columns: 56px minmax(0, 1fr);
   margin: 10px 10px 12px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-speed-axis-frame .daily-chart-y-axis {
@@ -9413,7 +9413,7 @@ app-report .historical-daily-trend__axis-frame {
 display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .historical-daily-trend__axis-frame .daily-chart-y-axis {
@@ -9478,7 +9478,7 @@ grid-template-columns: 1fr !important;
 app-report .daily-hourly-sync,
 app-report .daily-speed-axis-frame {
 margin: 8px 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-hourly-sync .daily-multi-bar-chart,
@@ -9743,7 +9743,7 @@ min-height: 23px;
   display: inline-flex;
   align-items: center;
   padding: 3px 7px;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 8.2px !important;
   font-weight: 800;
   letter-spacing: .005em;
@@ -9764,7 +9764,7 @@ display: inline-flex;
   align-items: center;
   min-height: 20px;
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 7.7px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -9893,7 +9893,7 @@ min-height: 38px !important;
   column-gap: 4px;
   row-gap: 1px;
   padding: 6px 8px !important;
-  border-radius: 7px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 app-report #daily-page-5 .daily-combo-scale-summary span small {
@@ -10105,7 +10105,7 @@ min-width: 0;
   align-items: center;
   gap: 1px 5px !important;
   padding: 5px 7px !important;
-  border-radius: 7px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 app-report #daily-page-5 .daily-chart-legend--engineering span::before {
@@ -10306,7 +10306,7 @@ display: inline-flex;
   align-items: center;
   min-height: 22px;
   padding: 3px 7px;
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 7.7px;
   font-weight: 750;
   line-height: 1.2;
@@ -10613,7 +10613,7 @@ display: flex;
   min-height: 82px;
   margin: 0 13px 13px;
   padding: 14px 16px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .daily-section-empty > i {
@@ -10685,7 +10685,7 @@ app-report .daily-tracking-visual-grid .daily-route-plot > svg {
 /* REPORT PRO V31 — clean pre-load state and mirrored PDF header */
 app-report .report-page--official .pro-report-topbar--v5 {
   margin-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
 }
 
 app-report .report-page--official .official-report-workspace {
@@ -10697,7 +10697,7 @@ app-report .report-page--official .official-mirrored-toolbar {
   position: relative;
   margin-top: 0;
   margin-bottom: 12px;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
 }
 
 app-report .report-page--official .official-mirrored-toolbar::before {
@@ -10763,11 +10763,11 @@ app-report .report-page--official .official-pdf-card .empty-state {
 
 @container report-dashboard (max-width: 520px) {
   app-report .report-page--official .pro-report-topbar--v5 {
-    border-radius: 8px 8px 0 0;
+    border-radius: var(--fleet-radius-standard) var(--fleet-radius-standard) 0 0;
   }
 
   app-report .report-page--official .official-mirrored-toolbar {
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 var(--fleet-radius-standard) var(--fleet-radius-standard);
   }
 
   app-report .report-page--official .official-mirrored-toolbar .historical-ui-fields {
@@ -10892,7 +10892,7 @@ app-report .report-abbreviation-note {
   margin-top: 8px;
   padding: 9px 11px;
   border: 1px solid;
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 app-report .report-abbreviation-note__title {
@@ -10944,7 +10944,7 @@ app-report .report-abbreviation-note__items b {
   height: 22px;
   padding: 0 6px;
   border: 1px solid;
-  border-radius: 5px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 9.5px;
   font-weight: 850;
   letter-spacing: 0.01em;
@@ -11025,7 +11025,7 @@ app-report .daily-ui-empty {
   gap: 14px;
   padding: 18px 20px;
   border: 1px solid rgba(91, 126, 168, .28);
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--report-card-bg, #fff);
   box-shadow: 0 8px 24px rgba(21, 49, 84, .06);
 }
@@ -11036,7 +11036,7 @@ app-report .daily-ui-empty > i {
   flex: 0 0 38px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   background: rgba(70, 119, 180, .10);
   font-size: 17px;
 }
@@ -11072,7 +11072,7 @@ app-report .pdf-mode-detail-page {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--report-mode-detail-border, var(--fv-border, #dbe5f1));
-  border-radius: 3px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--report-mode-detail-surface, var(--fv-surface, #ffffff));
   color: var(--report-mode-detail-text, var(--fv-text, #0f172a));
   box-shadow: none;
@@ -11109,7 +11109,7 @@ app-report .pdf-mode-detail-page .report-book-table-wrap {
   margin: 0;
   overflow: auto;
   border: 1px solid var(--report-mode-detail-table-border, var(--fv-border, #dbe5f1));
-  border-radius: 2px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--report-mode-detail-table-surface, var(--fv-surface, #ffffff));
   box-shadow: none;
 }
@@ -11309,7 +11309,7 @@ app-report .report-table-frame {
   overflow-x: auto;
   overflow-y: hidden;
   border: 1px solid var(--report-table-frame-border, var(--fv-border, #dbe5f1));
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--fv-surface, #ffffff);
   background-clip: padding-box;
   box-shadow: none;
@@ -11457,7 +11457,7 @@ app-report .daily-engine-grid > .report-book-table-wrap {
   overflow-x: auto;
   overflow-y: hidden;
   border: 1px solid var(--report-table-frame-border, var(--fv-border, #dbe5f1));
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--fv-surface, #ffffff);
   background-clip: padding-box;
   -webkit-overflow-scrolling: touch;
@@ -11465,7 +11465,7 @@ app-report .daily-engine-grid > .report-book-table-wrap {
 }
 
 html[data-theme='dark'] app-report .daily-engine-grid > .report-book-table-wrap {
-  background: #0b0e12;
+  background: #15181d;
 }
 
 /* ========================================================================== */
@@ -11506,7 +11506,7 @@ app-report .daily-tracking-table-wrap {
 /* In two-column mode pages each table owns its frame. This prevents the
    Summary column on the right from visually merging into the card boundary. */
 app-report .pdf-mode-detail-grid > .report-book-table-wrap {
-  border-radius: 8px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 /* PDF headers are centered; row labels remain left aligned and numbers retain
@@ -11537,7 +11537,7 @@ html[data-theme='dark'] app-report .daily-mode-table-wrap,
 html[data-theme='dark'] app-report .hourly-table-wrap,
 html[data-theme='dark'] app-report .historical-daily-trend__table,
 html[data-theme='dark'] app-report .daily-tracking-table-wrap {
-  background: #0b0e12;
+  background: #15181d;
 }
 
 @container report-dashboard (max-width: 760px) {
@@ -11558,8 +11558,8 @@ html[data-theme='dark'] app-report .daily-tracking-table-wrap {
 
 /* A single geometry system keeps every vessel report visually consistent. */
 app-report .report-dashboard--daily {
-  --report-ui-radius-lg: 8px;
-  --report-ui-radius-md: 6px;
+  --report-ui-radius-lg: 4px;
+  --report-ui-radius-md: 4px;
   --report-ui-radius-sm: 4px;
   --report-ui-section-gap: 12px;
   --report-ui-cell-x: 10px;
@@ -11781,7 +11781,7 @@ app-report button:focus-visible {
   }
 
   app-report .premium-daily-card {
-    border-radius: 12px;
+    border-radius: var(--fleet-radius-standard);
   }
 
   app-report .premium-daily-card > .report-table-panel__header {
@@ -11839,7 +11839,7 @@ app-report button:focus-visible {
   }
 
   app-report .premium-daily-card {
-    border-radius: 10px;
+    border-radius: var(--fleet-radius-standard);
   }
 
   app-report .premium-daily-card > .report-table-panel__header {
@@ -11878,7 +11878,7 @@ app-report button:focus-visible {
   app-report .daily-tracking-table-wrap,
   app-report .hourly-table-wrap {
     margin-inline: 7px !important;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
   }
 
   app-report .daily-mode-full-table {
@@ -12334,7 +12334,7 @@ app-report .historical-daily-trend__expand {
   min-height: 32px;
   padding: 6px 11px;
   border: 1px solid var(--fv-border, #c8d9eb);
-  border-radius: 7px;
+  border-radius: var(--fleet-radius-standard);
   color: inherit;
   background: var(--fv-surface, transparent);
   font-weight: 700;
@@ -12385,4 +12385,99 @@ app-report .historical-daily-trend__source-note {
   app-report .historical-daily-trend__table:not(.is-expanded) { max-height: 350px; }
   app-report .historical-daily-trend__table-caption,
   app-report .historical-daily-trend__table-actions { width: 100%; }
+}
+
+/* Monthly Vessel Tracking: show the map even when PDF daily chart series exist.
+   With only PDF begin/end points, use full width instead of an empty route plot. */
+app-report .daily-tracking-visual-grid--map-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+app-report .daily-tracking-visual-grid--map-only .daily-google-map,
+app-report .daily-tracking-visual-grid--map-only .daily-google-map-shell {
+  min-height: 330px;
+  height: 330px;
+}
+app-report .daily-map-source-note {
+  padding: 6px 12px 9px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--report-text-muted, #63748e);
+}
+@media (max-width: 760px) {
+  app-report .daily-tracking-visual-grid--map-only .daily-google-map,
+  app-report .daily-tracking-visual-grid--map-only .daily-google-map-shell {
+    min-height: 280px;
+    height: 280px;
+  }
+}
+
+
+/* SIGNED BAR DISPLAY — use exactly the same width/center as the original
+   positive-only bars. The negative dimension changes only the vertical origin.
+   Ordinary charts do not enter this branch, so they keep their old appearance. */
+app-report .premium-chart-section .signed-bar-plot {
+  grid-row: 1;
+  width: 100%;
+  height: 166px; /* .daily-hourly-sync .stack-bar / chart content area */
+  position: relative;
+  align-self: end;
+  justify-self: stretch;
+  overflow: visible;
+}
+app-report .premium-chart-section .signed-bar-plot::before,
+app-report #daily-page-5 .combo-distance-slot.signed-mode::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--chart-zero, 0%);
+  border-top: 1px solid rgba(95, 125, 163, .65);
+  z-index: 2;
+  pointer-events: none;
+}
+app-report .premium-chart-section .signed-bar-plot > i {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(68%, 30px); /* same as the original .single-column > i */
+  max-width: 100%;
+  min-height: 0 !important;
+  border-radius: 2px 2px 0 0;
+  background: var(--report-series-port-end, #2563eb);
+  box-shadow: none;
+  z-index: 1;
+}
+app-report .premium-chart-section .signed-bar-plot > i.is-negative {
+  border-radius: 0 0 2px 2px;
+  /* On single-series charts, orange identifies a negative counter delta. */
+  background: #e27051 !important;
+}
+/* One wide stacked bar per day, rather than the thin grouped columns. */
+app-report .premium-chart-section .signed-bar-plot--stack > i {
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(72%, 32px) !important; /* matches .stack-bar .segment */
+  max-width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Preserve original engine colors above AND below 0; stacked segments remain
+   visually distinguishable with sign shown by their vertical direction. */
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.port,
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.port.is-negative {
+  background: var(--report-series-port-end, #2563eb) !important;
+}
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.starboard,
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.starboard.is-negative {
+  background: var(--report-series-starboard-end, #14b8a6) !important;
+}
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.center,
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.center.is-negative {
+  background: var(--report-series-center-end, #7c3aed) !important;
+}
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.fourth,
+app-report .premium-chart-section .signed-bar-plot--stack > .segment.fourth.is-negative {
+  background: #4f9c80 !important;
+}
+app-report #daily-page-5 .combo-distance-slot.signed-mode::before {
+  z-index: 5;
 }

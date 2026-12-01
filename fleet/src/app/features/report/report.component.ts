@@ -1,3 +1,5 @@
+import { countPdfFuelChartDays, historianCoverageLabel, hasReportPeriodData } from './services/common/historian-coverage';
+import { getVesselImageSource, recoverVesselImage } from '../../shared/utils/vessel-image.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -11,7 +13,7 @@ import {
   ViewChildren,
 } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { BehaviorSubject, Observable, Subject, Subscription, combineLatest, from, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, Subscription, combineLatest, defer, from, of, throwError } from 'rxjs';
 import {
   auditTime,
   catchError,
@@ -33,6 +35,8 @@ import { NewHttpClientService } from '../../shared/services/http-client1.service
 import { FvRealtimeService } from '../../shared/services/fv-realtime.service';
 import { DateFormatService } from '../../shared/services/date-format.service';
 import { PdfFileService } from '../../shared/services/pdf-file.service';
+import { FleetVesselDataService, OverviewPayloadRow } from '../../shared/services/fleet-vessel-data.service';
+import { assessReportAvailability, reportPeriodBounds, ReportAvailability } from './services/common/report-availability';
 import { VesselStorageService } from '../../shared/services/vessel-storage.service';
 import * as fvInfoReducer from '../../store/reducers/fv-info.reducer';
 import {
@@ -58,11 +62,14 @@ import {
   VesselReportAdapter,
 } from './services/common/vessel-report-adapter';
 import { ReportVesselServiceResolver } from './services/report-vessel-service-resolver.service';
-import { buildReportChartAxis, chartBarPercent, hourlyPolyline, maxActiveValue, summarizeHourlyValues, ReportChartAxis } from './services/common/report-chart-math';
+import { buildReportChartAxis, buildSignedReportChartAxis, chartBarPercent, hourlyPolyline, maxActiveValue, peakMeasuredRow, signedAxisZeroPercent, signedBarGeometry, signedStackBarBottom, signedStackExtents, signedChartY, summarizeHourlyValues, ReportChartAxis } from './services/common/report-chart-math';
 import { MachineryChartConfig, AuxiliaryChartConfig, MACHINERY_CHART_CONFIGS, AUXILIARY_CHART_CONFIGS, NUMBERED_AUXILIARY_CHART_CONFIGS } from './config/report-chart.config';
-import { buildFuelQualityNotice, FuelQualitySnapshot, ReportFuelQualityNotice } from './services/common/report-fuel-quality';
-import { MonthlyPdfReferenceService } from './services/common/monthly-pdf-reference.service';
+import { buildFuelQualityNotice, reportFuelSplit, reportFuelRingBackground, reportFuelTotalDifference, FuelQualitySnapshot, ReportFuelQualityNotice } from './services/common/report-fuel-quality';
+import { MonthlyPdfReferenceService, type MonthlyParityResult } from './services/common/monthly-pdf-reference.service';
+import { resolveReportMapTrack } from './services/common/report-tracking-map.util';
 import { MonthlyAutoSnapshotCacheService } from './services/common/monthly-auto-snapshot-cache.service';
+import { monthlyReportSnapshotTtlMs, MONTHLY_RETRY_TTL_MS } from './services/common/monthly-auto-snapshot-policy';
+import { suppliedOctoberPdfReferenceUrl } from './services/common/supplied-october-pdf-reference';
 import { getVesselPdfLayout, VesselPdfLayoutSpec } from './services/common/pdf-report-layout.registry';
 import { PremiumPieChartPoint } from './components/premium-pie-chart/premium-pie-chart.component';
 import {
@@ -92,11 +99,13 @@ import { BahteraLazuritReportService } from './services/vessels/bahtera-lazurit/
 import { BahteraZamrudReportService } from './services/vessels/bahtera-zamrud/bahtera-zamrud-report.service';
 import { BbLiberty233ReportService } from './services/vessels/bb-liberty-233/bb-liberty-233-report.service';
 
-declare const google: any;
+import * as L from 'leaflet';
+import { createFleetMap, endpointIcon, vesselArrowIcon } from '../../shared/map/fleet-map';
 
 type ReportType = 'd' | 'm';
 type HistoricalUiPeriodMode = 'day' | 'range' | 'month';
 type FileReportView = 'history' | 'pdf';
+type HistoricalUiLoadResult = Pick<MonthlyParityResult<ScGlory1PeriodUiReport>, 'report' | 'sourceFile' | 'alignedFields'>;
 
 interface ReportOption {
   value: ReportType;
@@ -233,7 +242,7 @@ const FUEL_GROUPS: ReadonlyArray<Omit<FuelBreakdownItem, 'value' | 'percent'>> =
 })
 export class ReportComponent implements OnInit, OnDestroy {
   @ViewChildren('pdfPage') private pdfPages!: QueryList<ElementRef<HTMLElement>>;
-  @ViewChild('dailyGoogleMap') private dailyGoogleMapElement?: ElementRef<HTMLDivElement>;
+  @ViewChild('dailyLeafletMap') private dailyLeafletMapElement?: ElementRef<HTMLDivElement>;
   readonly reportOptions: ReportOption[] = [
     {
       value: 'd',
@@ -380,8 +389,8 @@ export class ReportComponent implements OnInit, OnDestroy {
     speed: { max: 1, ticks: [1, 0.75, 0.5, 0.25, 0] },
   };
   speedAxisLabels: ReportAxisLabel[] = [];
-  machineryLinePolylines: Record<string, { meRun: string; shaftRun: string; shaftRpm: string; engineLoad: string }> = {};
-  machineryLineMaxima: Record<string, { meRun: number; shaftRun: number; shaftRpm: number; engineLoad: number }> = {};
+  machineryLinePolylines: Record<string, { meRun: string; meRpm: string; shaftRun: string; shaftRpm: string; engineLoad: string }> = {};
+  machineryLineMaxima: Record<string, { meRun: number; meRpm: number; shaftRun: number; shaftRpm: number; engineLoad: number }> = {};
   auxiliaryRunPolylines: Record<string, string> = {};
   auxiliaryRunMaxima: Record<string, number> = {};
   hourlyReferenceStats: Record<string, { max: number; avg: number; min: number }> = {};
@@ -420,14 +429,31 @@ export class ReportComponent implements OnInit, OnDestroy {
   modeRunningPieBackground = EMPTY_FUEL_DONUT_BACKGROUND;
   modeFuelPieData: PremiumPieChartPoint[] = [];
   modeRunningPieData: PremiumPieChartPoint[] = [];
-  dailyFuelSplitBackground = EMPTY_FUEL_DONUT_BACKGROUND;
-  dailyMainFuelShare = 0;
-  dailyAuxFuelShare = 0;
+  // Derive the visual from the currently displayed report, not mutable chart
+  // state. A late PDF overlay or a failure in another chart must not leave an
+  // otherwise valid fuel split grey or keep the previous vessel's percentages.
+  private get dailyFuelSplit(): ReturnType<typeof reportFuelSplit> {
+    const report = this.scGlory1DailyReport;
+    return report ? reportFuelSplit(report.mainEngineFuelTotal, report.auxiliaryFuelTotal) : null;
+  }
+  get dailyFuelSplitBackground(): string {
+    return reportFuelRingBackground(this.dailyFuelSplit);
+  }
+  get dailyFuelMixAccessibleLabel(): string {
+    const report = this.scGlory1DailyReport;
+    if (!report) return 'Fuel mix unavailable';
+    const split = this.dailyFuelSplit;
+    const difference = reportFuelTotalDifference(report.mainEngineFuelTotal, report.auxiliaryFuelTotal, report.totalFuelUsed);
+    const shares = split ? `Main engine ${split.main.toFixed(1)}%, auxiliary engine ${split.aux.toFixed(1)}%` : 'Fuel distribution unavailable';
+    return `${shares}. Reported total ${this.formatDailyValue(report.totalFuelUsed, 2)} L${difference === null ? '' : `. Category sum differs from reported total by ${difference.toFixed(2)} L`}`;
+  }
+  get dailyMainFuelShare(): number | null { return this.dailyFuelSplit?.main ?? null; }
+  get dailyAuxFuelShare(): number | null { return this.dailyFuelSplit?.aux ?? null; }
   dailyTotalModeRunningHours = 0;
   dailyAverageEngineUtilization = 0;
   dailyAverageShaftUtilization = 0;
   dailyPeakFuelHour = -1;
-  dailyPeakFuelValue = 0;
+  dailyPeakFuelValue: number | null = null;
   dailyEquipmentWithDataCount = 0;
   dailyHasCenterMainEngine = false;
   dailyHasCenterAuxiliary = false;
@@ -436,13 +462,13 @@ export class ReportComponent implements OnInit, OnDestroy {
   dailyDominantModeLabel = '—';
   dailyMapReady = false;
   dailyMapError = '';
+  dailyMapSourceNote = '';
   dailyVisibleHourlyRows: ScGlory1HourlyRow[] = [];
   /** QA is evaluated when a report arrives; the template does no repeated math. */
   dailyFuelQualityNotice: ReportFuelQualityNotice | null = null;
 
-  private dailyGoogleMap: any = null;
-  private dailyGoogleRoute: any = null;
-  private dailyGoogleMarkers: any[] = [];
+  private dailyLeafletMap: L.Map | null = null;
+  private dailyMapGeneration = 0;
   private dailyMapRenderTimer: ReturnType<typeof setTimeout> | null = null;
   private dailyMapObserver: IntersectionObserver | null = null;
   private pendingDailyMapReport: ScGlory1PeriodUiReport | null = null;
@@ -458,6 +484,78 @@ export class ReportComponent implements OnInit, OnDestroy {
   private readonly liveDisplayDataCache = new Map<string, Record<string, any>>();
 
   private selectedVessel: any = null;
+  private reportSidebarRows: OverviewPayloadRow[] = [];
+  private reportSidebarChecked = false;
+  private lastReportAvailabilityBlocked = true;
+
+  get reportAvailability(): ReportAvailability {
+    const identity = this.getVesselIdentity(this.selectedVessel);
+    const row = identity ? this.reportSidebarRows.find(item => this.getVesselIdentity(item) === identity) : undefined;
+    const kind = this.isOfficialPdfView ? (this.selectedReportType === 'm' ? 'month' : 'day') : this.historicalUiPeriodMode;
+    const date = this.isOfficialPdfView ? (kind === 'month' ? this.selectedMonth : this.selectedDate)
+      : kind === 'month' ? this.historicalMonth : kind === 'range' ? this.historicalRangeStart : this.historicalDate;
+    return assessReportAvailability(row, this.reportSidebarChecked,
+      reportPeriodBounds(kind, date, this.historicalRangeEnd));
+  }
+
+  get reportPeriodBlocked(): boolean {
+    return !!this.reportAvailability.reason;
+  }
+
+  get reportAvailabilityTitle(): string {
+    switch (this.reportAvailability.reason) {
+      case 'checking': return 'Checking vessel telemetry';
+      case 'unverified': return 'Vessel unavailable';
+      case 'invalid-period': return 'Select a completed report period';
+      default: return '';
+    }
+  }
+
+  get reportAvailabilityMessage(): string {
+    switch (this.reportAvailability.reason) {
+      case 'checking': return 'Waiting for the fleet status update.';
+      case 'unverified': return 'Vessel access could not be verified. Refresh the fleet and try again.';
+      case 'invalid-period': return 'Only completed days or months can be displayed.';
+      default: return '';
+    }
+  }
+
+  get reportLastTelemetryLabel(): string {
+    const last = this.reportAvailability.lastSeen;
+    return last ? this.formatDateTime(last) : '—';
+  }
+
+  private watchReportAvailability(): void {
+    // Passive feed from Main/Sidebar after access verification; never starts an API request.
+    this.fleetVesselData.watchSidebarSnapshot().pipe(takeUntil(this.destroy$)).subscribe({
+      next: rows => {
+        this.reportSidebarRows = rows || [];
+        this.reportSidebarChecked = rows !== null;
+        this.reconcileReportAvailability();
+      },
+      error: () => {
+        this.reportSidebarRows = [];
+        this.reportSidebarChecked = true;
+        this.reconcileReportAvailability();
+      },
+    });
+  }
+
+  private reconcileReportAvailability(): void {
+    const blocked = this.reportPeriodBlocked;
+    const wasBlocked = this.lastReportAvailabilityBlocked;
+    this.lastReportAvailabilityBlocked = blocked;
+    if (blocked) {
+      if (this.scGlory1DailyReport || this.scGlory1DailyLoading) this.resetScGlory1DailyReport();
+      if (this.hasPdf || this.loading || this.historicalPdfDownloading) this.resetPreviewState();
+      this.localArchiveEntry = null;
+    } else if (wasBlocked) {
+      if (this.isHistoricalUiView) this.requestHistoricalAutoLoad();
+      else if (this.isOfficialPdfView) this.refreshLocalArchiveAvailability(true);
+    }
+    this.changeDetector.markForCheck();
+  }
+
   private readonly selectedVesselSource = new BehaviorSubject<any>(null);
   private readonly historicalAutoLoadRequest$ = new Subject<void>();
   private readonly historicalUiStateStorageKey = 'fleet.report.historical-ui-state.v1';
@@ -478,6 +576,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     private dateFormat: DateFormatService,
     private pdfFile: PdfFileService,
     private vesselStorage: VesselStorageService,
+    private fleetVesselData: FleetVesselDataService,
     private liveReportService: LiveReportService,
     private reportPdfCache: ReportPdfCacheService,
     private clientPdfExport: ClientPdfExportService,
@@ -524,6 +623,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     // Realtime report rendering/polling is intentionally not started on the Report page.
     // Historical UI and official PDF loading are isolated from live telemetry to reduce server load.
     this.watchLocalArchiveAvailability();
+    this.watchReportAvailability();
     this.syncRealtimePolling();
     // Do not query the official-PDF archive on Web Report startup.
     // The Historian report uses a separate data path; archive discovery is
@@ -536,7 +636,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.clearDailyGoogleMap();
+    this.clearDailyLeafletMap();
     this.reportRequestCancel$.next();
     this.realtimeService.stop();
     this.modeHistorySubscription?.unsubscribe();
@@ -582,40 +682,14 @@ export class ReportComponent implements OnInit, OnDestroy {
   get selectedVesselImage(): string {
     const vessel = this.selectedVessel || {};
     const fvInfo = vessel?.fvInfo || vessel?.fv || vessel || {};
-    const identity = [
-      fvInfo?.name,
-      fvInfo?.prefix,
-      fvInfo?.id,
-      vessel?.name,
-      vessel?.prefix,
-      vessel?.id,
-      this.selectedVesselName,
-    ]
-      .map((value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))
-      .join(' ');
-
-    if (identity.includes('mvgemia')) {
-      return 'assets/images/vessel/mv_gemia.jpg';
-    }
-
-    // Keep the report hero on the exact same vessel artwork priority as the
-    // sidebar. Some vessel payloads expose more than one image field; the old
-    // report-specific priority could therefore pick a close-up asset while the
-    // sidebar showed the normal vessel thumbnail.
-    const image =
-      fvInfo?.img ||
-      fvInfo?.image ||
-      vessel?.img ||
-      vessel?.image ||
-      vessel?.imageUrl;
-
-    if (image) {
-      return String(image);
-    }
-
-    return this.resolveReportVesselFallbackImage(
-      fvInfo?.name || vessel?.name || fvInfo?.prefix || vessel?.prefix || this.selectedVesselName || '',
+    return getVesselImageSource(
+      { ...vessel, fvInfo, name: this.selectedVesselName || fvInfo?.name || vessel?.name },
+      fvInfo?.img || fvInfo?.image || vessel?.img || vessel?.image || vessel?.imageUrl,
     );
+  }
+
+  onReportVesselImageError(event: Event): void {
+    recoverVesselImage(event, this.selectedVessel || this.selectedVesselName);
   }
 
   get selectedVesselCardStatus(): 'online' | 'offline' | 'idle' | 'empty' {
@@ -681,6 +755,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     return (
       !this.loading &&
       !this.selectedPeriodIsFuture &&
+      !this.reportPeriodBlocked &&
       !!this.selectedVesselName &&
       !!this.selectedTimestamp
     );
@@ -772,11 +847,19 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   get historicalReportTitle(): string {
     return this.historicalUiPeriodMode === 'month'
-      ? 'Completed monthly report'
-      : 'Completed daily report';
+      ? 'Monthly report'
+      : 'Daily report';
   }
 
   get historicalReportDescription(): string {
+    const report = this.scGlory1DailyReport;
+    if (report && (report as ScGlory1PeriodUiReport & { historianFailedDays?: number }).historianFailedDays) {
+      const failed = (report as ScGlory1PeriodUiReport & { historianFailedDays?: number }).historianFailedDays;
+      return `Historian: ${failed} day(s) unavailable · ${this.monthlyOfficialSource ? 'PDF reference applied' : 'Available data'}`;
+    }
+    if (report && this.detailedReportHasHistorianData(report) && report.coveragePercent < 100) {
+      return 'Historian coverage: ' + historianCoverageLabel(report.coveragePercent) + ' · Available data';
+    }
     return this.historicalUiPeriodMode === 'month'
       ? 'Defaults to the previous completed month. Vessel and period changes load automatically.'
       : 'Defaults to yesterday, 00:00–23:59. Vessel and date changes load automatically.';
@@ -973,6 +1056,20 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   get isMvGemiaReport(): boolean {
     return this.activeVesselReportAdapter?.id === 'mv-gemia';
+  }
+
+  /** MV GEMIA's monthly PDF has PM..ES / SM..ES lines, not shaft speed lines. */
+  get showMvGemiaMonthlyEngineSpeed(): boolean {
+    return this.isMvGemiaReport && this.monthlyDaySeriesActive;
+  }
+
+  machineryMainEngineSpeedField(config: MachineryChartConfig): string {
+    return config.key === 'port' ? 'portMainEngineRpm'
+      : config.key === 'starboard' ? 'starboardMainEngineRpm' : 'centerMainEngineRpm';
+  }
+
+  machineryMainEngineSpeedCode(config: MachineryChartConfig): string {
+    return config.key === 'port' ? 'PM..ES' : config.key === 'starboard' ? 'SM..ES' : 'CM..ES';
   }
 
   get isScPailinReport(): boolean {
@@ -1498,6 +1595,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.syncRealtimePolling();
 
     if (!alreadyOpen || !this.scGlory1DailyReport) {
+      this.resetScGlory1DailyReport();
       this.requestHistoricalAutoLoad();
     }
 
@@ -1505,6 +1603,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   openOfficialPdfReport(): void {
+    if (this.reportPeriodBlocked) return;
     // Keep the original PDF workspace on the exact same completed web-report period.
     if (this.isHistoricalUiView) {
       if (this.historicalUiPeriodMode === 'month' && this.historicalMonth) {
@@ -1585,6 +1684,7 @@ export class ReportComponent implements OnInit, OnDestroy {
       const now = new Date();
       const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       this.historicalMonth = this.dateFormat.formatMonthInput(previousMonth);
+      this.resetScGlory1DailyReport();
       this.historicalValidationError = '';
       this.persistHistoricalUiState();
       this.requestHistoricalAutoLoad();
@@ -1595,7 +1695,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   downloadHistoricalOfficialPdf(): void {
-    if (this.historicalPdfDownloading || this.scGlory1DailyLoading) {
+    if (this.reportPeriodBlocked || this.historicalPdfDownloading || this.scGlory1DailyLoading) {
       return;
     }
 
@@ -1655,6 +1755,7 @@ export class ReportComponent implements OnInit, OnDestroy {
       .pipe(
         take(1),
         timeout(30_000),
+        takeUntil(this.reportRequestCancel$),
         finalize(() => {
           this.historicalPdfDownloading = false;
           this.changeDetector.markForCheck();
@@ -1663,6 +1764,8 @@ export class ReportComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (result) => {
+          if (this.reportPeriodBlocked || vessel !== this.selectedVesselName.trim() ||
+              reportType !== this.historicalReportType || period !== (reportType === 'm' ? this.historicalMonth : this.historicalDate)) return;
           const url = this.pdfFile.createObjectUrl(result.blob);
           const fileName =
             result.archiveEntry?.fileName ||
@@ -1766,7 +1869,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   refreshHistoricalUiReport(): void {
-    if (!this.selectedVesselName || !this.isHistoricalUiView) {
+    if (!this.selectedVesselName || !this.isHistoricalUiView || this.reportPeriodBlocked) {
       return;
     }
 
@@ -1775,6 +1878,12 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   loadHistoricalUiReport(force = false): void {
     const dedicatedService = this.activeHistoricalReportService;
+    this.lastReportAvailabilityBlocked = this.reportPeriodBlocked;
+    if (this.lastReportAvailabilityBlocked) {
+      this.resetScGlory1DailyReport();
+      this.changeDetector.markForCheck();
+      return;
+    }
     if (!dedicatedService || (this.scGlory1DailyLoading && !force)) {
       return;
     }
@@ -1786,6 +1895,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     }
 
     const requestVesselIdentity = this.getVesselIdentity(this.selectedVessel);
+    const requestVesselName = this.selectedVesselName;
     const requestPeriodKey = this.buildHistoricalPeriodKey(period.start, period.end, period.kind);
 
     this.scGlory1DailySubscription?.unsubscribe();
@@ -1797,47 +1907,39 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.historicalValidationError = '';
     this.changeDetector.markForCheck();
 
-    // UNIFORM MONTHLY SOURCE POLICY (all vessels, all months, all years):
-    // 1. Fetch the completed report from the same Historian adapter used for
-    //    September, including October. No special bundled PDF replacement.
-    // 2. Optionally align against the official monthly PDF served by the same
-    //    report backend. If it is missing/unreachable, keep Historian values.
-    // 3. Reuse the *completed* 31-slot UI result in the session-level cache.
-    // A PDF bundled into public/assets is reference material only, never the
-    // runtime data source. This policy intentionally also removes the special
-    // September SC GLORY 1 snapshot path, so both months behave identically.
+    // Start both independent reads on a cache miss. Keep all Historian samples,
+    // the existing adapter, timeouts, verified PDF overlay and UI model intact.
+    // defer prevents constructing/invalidation of adapter requests on a cache hit.
     const sourceMonthKey = `${period.start.getFullYear()}-${String(period.start.getMonth() + 1).padStart(2, '0')}`;
-    const report$ = dedicatedService.loadPeriodReport(period.start, period.end, period.kind, force).pipe(
+    const historian$: Observable<ScGlory1PeriodUiReport> = defer(() => dedicatedService.loadPeriodReport(period.start, period.end, period.kind, force)).pipe(
       take(1),
-      timeout(period.kind === 'day' ? 120000 : 300000),
-      switchMap((report) => {
-        if (!report) return of(null);
-        if (period.kind !== 'month') return of({ report, sourceFile: null, alignedFields: 0 });
-        return this.monthlyPdfReference.apply(this.selectedVesselName, sourceMonthKey, report)
-          .pipe(
-            timeout(45000),
-            catchError((error) => {
-              console.warn('[Report] PDF alignment unavailable; retaining Historian values.', error);
-              return of({ report, sourceFile: null, alignedFields: 0 });
-            }),
-          );
-      }),
+      timeout(period.kind === 'day' ? 120000 : this.isMvGemiaReport ? 600000 : 300000),
     );
+    const report$: Observable<HistoricalUiLoadResult | null> = period.kind === 'month'
+      ? this.monthlyPdfReference.applyWhileLoading<ScGlory1PeriodUiReport>(
+          requestVesselName, sourceMonthKey, historian$,
+          ['sc-choluedee', 'sc-raja', 'sc-sultan'].includes(requestVesselName.toLowerCase().replace(/[^a-z0-9]+/g, '-')) ? 75000 : 45000,
+          force,
+        )
+      : historian$.pipe(map(report => report ? { report, sourceFile: null, alignedFields: 0 } : null));
 
-    // Same Historian -> optional backend PDF alignment -> 31-slot Auto Cache
-    // for September, October, November, December and subsequent years.
+    // Same validated October benchmark (3 vessels) or backend PDF overlay,
+    // then the same 31-slot Auto Cache.
     // Refresh invalidates the client cache and reloads the source.
-    const autoMonthlyReport$ = period.kind === 'month'
-      ? this.monthlyAutoCache.getOrLoad(
+    const autoMonthlyReport$: Observable<HistoricalUiLoadResult | null> = period.kind === 'month'
+      ? this.monthlyAutoCache.getOrLoad<HistoricalUiLoadResult | null>(
           requestVesselIdentity,
           period.start,
           period.end,
           report$,
           force,
-          (loaded: unknown) => {
-            if (!loaded || typeof loaded !== 'object' || !('report' in loaded)) return false;
-            const result = (loaded as { report?: ScGlory1PeriodUiReport | null }).report;
-            return !!result && Array.isArray(result.hourly) && result.hourly.length === 31;
+          (loaded) => {
+            const ttl = monthlyReportSnapshotTtlMs(period.start, period.end, loaded?.report);
+            // A missing audited October reference must remain eligible for a retry.
+            const slug = requestVesselName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
+              .replace(/^scena-/, 'sc-').replace(/^sc-cholruedee$/, 'sc-choluedee');
+            return !loaded?.sourceFile && suppliedOctoberPdfReferenceUrl(slug, sourceMonthKey)
+              ? Math.min(ttl, MONTHLY_RETRY_TTL_MS) : ttl;
           },
         )
       : report$;
@@ -1859,7 +1961,12 @@ export class ReportComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
       )
       .subscribe((result) => {
-        if (!result?.report || !this.isHistoricalUiView) return;
+        if (!this.isHistoricalUiView || this.reportPeriodBlocked) return;
+        if (!result?.report) {
+          if (!this.scGlory1DailyError) this.scGlory1DailyError = 'No report data was returned for the selected period.';
+          this.changeDetector.markForCheck();
+          return;
+        }
         const currentPeriod = this.resolveHistoricalUiPeriod();
         const currentPeriodKey = currentPeriod
           ? this.buildHistoricalPeriodKey(currentPeriod.start, currentPeriod.end, currentPeriod.kind)
@@ -1876,34 +1983,18 @@ export class ReportComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Financially sensitive customer benchmark: never silently display a mismatched
+   * or unavailable PDF alignment for the three supplied October 2026 reports. */
+  get missingSuppliedOctoberPdfAlignment(): boolean {
+    return this.historicalUiPeriodMode === 'month' && this.historicalMonth === '2026-10' &&
+      ['sc-choluedee', 'sc-raja', 'sc-sultan'].includes(
+        String(this.selectedVesselName || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
+          .replace(/^scena-/, 'sc-').replace(/^sc-cholruedee$/, 'sc-choluedee'),
+      ) && !!this.scGlory1DailyReport && !this.monthlyOfficialSource;
+  }
+
   detailedReportHasHistorianData(report: ScGlory1PeriodUiReport | null | undefined): boolean {
-    if (!report) return false;
-
-    if ((Number(report.coveragePercent) || 0) > 0) return true;
-    if ((Number(report.totalFuelUsed) || 0) > 0) return true;
-    if (report.tracking?.begin || report.tracking?.end || (Number(report.tracking?.distanceNm) || 0) > 0) {
-      return true;
-    }
-    if (report.hourly?.some((row) => !!row.active)) return true;
-    if (report.modeSummary?.some((row) =>
-      (Number(row.fuelUsed) || 0) > 0 ||
-      (Number(row.runningHours) || 0) > 0 ||
-      (Number(row.distanceNm) || 0) > 0
-    )) return true;
-    if (report.engineSummary?.some((row) =>
-      row.averageRpm !== null ||
-      row.maximumRpm !== null ||
-      (Number(row.runningHours) || 0) > 0 ||
-      (Number(row.fuelUsed) || 0) > 0
-    )) return true;
-    if (report.auxSummary?.some((row) =>
-      (Number(row.runningHours) || 0) > 0 ||
-      (Number(row.fuelUsed) || 0) > 0 ||
-      (Number.isFinite(Number((row as any).engineLoadKw)) && Number((row as any).engineLoadKw) > 0) ||
-      (row.averageRpm !== null && Number.isFinite(Number(row.averageRpm)) && Number(row.averageRpm) > 0)
-    )) return true;
-
-    return false;
+    return hasReportPeriodData(report);
   }
 
   trackByHourlyRow(_index: number, row: ScGlory1HourlyRow): number {
@@ -1919,11 +2010,19 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   showFuelMixOverviewTooltip(event: MouseEvent, report: ScGlory1PeriodUiReport): void {
-    this.openChartTooltip(event, report.dayCount > 1 ? 'Period Fuel Mix' : 'Daily Fuel Mix', [
-      `Main Engine: ${this.formatDailyValue(report.mainEngineFuelTotal, 2)} L (${this.formatDailyValue(this.dailyMainFuelShare, 1)}%)`,
-      `Auxiliary Engine: ${this.formatDailyValue(report.auxiliaryFuelTotal, 2)} L (${this.formatDailyValue(this.dailyAuxFuelShare, 1)}%)`,
+    const lines = [
+      `Main Engine: ${this.formatDailyValue(report.mainEngineFuelTotal, 2)} L (${this.dailyMainFuelShare === null ? '—' : this.formatDailyValue(this.dailyMainFuelShare, 1) + '%'})`,
+      `Auxiliary Engine: ${this.formatDailyValue(report.auxiliaryFuelTotal, 2)} L (${this.dailyAuxFuelShare === null ? '—' : this.formatDailyValue(this.dailyAuxFuelShare, 1) + '%'})`,
       `Total Fuel: ${this.formatDailyValue(report.totalFuelUsed, 2)} L`,
-    ]);
+    ];
+    const difference = reportFuelTotalDifference(report.mainEngineFuelTotal, report.auxiliaryFuelTotal, report.totalFuelUsed);
+    if (this.dailyMainFuelShare !== null && this.dailyAuxFuelShare !== null) {
+      lines.push('Shares based on M/E + A/E subtotal.');
+    }
+    if (difference !== null) {
+      lines.push(`Subtotal − reported total: ${this.formatDailyValue(difference, 2)} L`);
+    }
+    this.openChartTooltip(event, report.dayCount > 1 ? 'Period Fuel Mix' : 'Daily Fuel Mix', lines);
   }
 
   showUtilizationOverviewTooltip(event: MouseEvent): void {
@@ -1935,7 +2034,7 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   showCoverageOverviewTooltip(event: MouseEvent, report: ScGlory1PeriodUiReport): void {
     this.openChartTooltip(event, 'Historian Coverage', [
-      `Coverage: ${this.formatDailyValue(report.coveragePercent, 0)}%`,
+      `Coverage: ${this.historianCoverageLabel(report.coveragePercent)}`,
       `Mode Hours: ${this.formatDailyValue(this.dailyTotalModeRunningHours, 1)} h`,
       `Equipment With Data: ${this.dailyEquipmentWithDataCount}/${report.engineSummary.length + report.auxSummary.length}`,
       `Last Sync: ${this.scGlory1DetailedSyncedLabel}`,
@@ -1944,7 +2043,7 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   showHourlyPerformanceTooltip(event: MouseEvent, row: ScGlory1HourlyRow): void {
     if (!row.active) {
-      this.openChartTooltip(event, this.chartTimeLabel(row), [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : 'No historian data for this hour']);
+      this.openChartTooltip(event, this.chartTimeLabel(row), [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : (this.monthlyDaySeriesActive ? 'No historian data for this day' : 'No historian data for this hour')]);
       return;
     }
     const lines = [
@@ -1974,19 +2073,25 @@ export class ReportComponent implements OnInit, OnDestroy {
     const meRun = Number((row as any)[machinery.meRun]);
     const shaftRun = Number((row as any)[machinery.shaftRun]);
     const shaftRpm = Number((row as any)[machinery.shaftRpm]);
+    const engineSpeedRaw = (row as any)[this.machineryMainEngineSpeedField(machinery)];
+    const engineSpeed = engineSpeedRaw == null ? null : Number(engineSpeedRaw);
     const lines = this.usesNumberedAuxiliaryReport
       ? [`M/E Running: ${this.formatDailyValue(Number.isFinite(meRun) ? meRun : null, 1)} h`]
       : [
           `Fuel: ${this.formatDailyValue(Number.isFinite(fuel) ? fuel : null, 1)} L`,
           `M/E Running: ${this.formatDailyValue(Number.isFinite(meRun) ? meRun : null, 1)} h`,
-          `Shaft Running: ${this.formatDailyValue(Number.isFinite(shaftRun) ? shaftRun : null, 1)} h`,
-          `Shaft RPM: ${this.formatDailyValue(Number.isFinite(shaftRpm) ? shaftRpm : null, 1)}`,
+          ...(this.showMvGemiaMonthlyEngineSpeed
+            ? [`M/E Speed: ${this.formatDailyValue(engineSpeed !== null && Number.isFinite(engineSpeed) ? engineSpeed : null, 1)} RPM`]
+            : [
+                `Shaft Running: ${this.formatDailyValue(Number.isFinite(shaftRun) ? shaftRun : null, 1)} h`,
+                `Shaft RPM: ${this.formatDailyValue(Number.isFinite(shaftRpm) ? shaftRpm : null, 1)}`,
+              ]),
         ];
     if (this.hasEngineLoadReport && machinery.engineLoad) {
       const engineLoad = Number((row as any)[machinery.engineLoad]);
       lines.push(`M/E Load: ${this.formatDailyValue(Number.isFinite(engineLoad) ? engineLoad : null, 1)}%`);
     }
-    this.openChartTooltip(event, `${this.machineryChartTitle(machinery)} · ${this.chartTimeLabel(row)}`, row.active ? lines : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : 'No historian data for this hour']);
+    this.openChartTooltip(event, `${this.machineryChartTitle(machinery)} · ${this.chartTimeLabel(row)}`, row.active ? lines : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : (this.monthlyDaySeriesActive ? 'No historian data for this day' : 'No historian data for this hour')]);
   }
 
   showAuxFuelTooltip(event: MouseEvent, row: ScGlory1HourlyRow): void {
@@ -2017,7 +2122,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.openChartTooltip(event, `${auxiliary.title} · ${this.padHour(row.hour)}:00`, row.active ? [
       `Fuel: ${this.formatDailyValue(Number.isFinite(fuel) ? fuel : null, 1)} L`,
       `Running Hours: ${this.formatDailyValue(Number.isFinite(running) ? running : null, 1)} h`,
-    ] : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : 'No historian data for this hour']);
+    ] : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : (this.monthlyDaySeriesActive ? 'No historian data for this day' : 'No historian data for this hour')]);
   }
 
   showTotalFuelTooltip(event: MouseEvent, row: ScGlory1HourlyRow): void {
@@ -2031,7 +2136,7 @@ export class ReportComponent implements OnInit, OnDestroy {
           `A/E Fuel: ${this.formatDailyValue(row.auxFuel, 1)} L`,
           `Total Fuel: ${this.formatDailyValue(row.totalFuel, 1)} L`,
         ];
-    this.openChartTooltip(event, `Total Fuel · ${this.chartTimeLabel(row)}`, row.active ? lines : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : 'No historian data for this hour']);
+    this.openChartTooltip(event, `Total Fuel · ${this.chartTimeLabel(row)}`, row.active ? lines : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : (this.monthlyDaySeriesActive ? 'No historian data for this day' : 'No historian data for this hour')]);
   }
 
   /**
@@ -2135,7 +2240,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   ): void {
     const lines = row.active
       ? values.map(([label, value]) => `${label}: ${this.formatDailyValue(value, 1)} L`)
-      : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : 'No historian data for this hour'];
+      : [this.monthlyPdfDaySeriesActive ? 'No PDF chart value for this day' : (this.monthlyDaySeriesActive ? 'No historian data for this day' : 'No historian data for this hour')];
     this.openChartTooltip(event, this.chartTimeLabel(row), lines);
   }
 
@@ -2258,6 +2363,8 @@ export class ReportComponent implements OnInit, OnDestroy {
     return palette[index % palette.length];
   }
 
+  readonly historianCoverageLabel = historianCoverageLabel;
+
   formatDailyValue(value: number | null | undefined, digits = 2): string {
     if (value === null || value === undefined || !Number.isFinite(value)) {
       return '—';
@@ -2289,6 +2396,15 @@ export class ReportComponent implements OnInit, OnDestroy {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
+  }
+
+  /** Generator-only tables use the real measured figure when it is finite.
+   * A literal NaN from a PDF/empty Historian segment is NOT a billable zero.
+   * Keep it unavailable instead of displaying a misleading number. */
+  formatGeneratorValue(value: number | null | undefined, digits = 2): string {
+    return typeof value === 'number' && Number.isFinite(value)
+      ? this.formatPdfValue(value, digits)
+      : '—';
   }
 
   formatChartAxisValue(value: number | null | undefined): string {
@@ -2385,10 +2501,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   get officialMonthlyFuelChartDays(): number {
     if (!this.monthlyPdfDaySeriesActive) return 0;
     const dayCount = this.scGlory1DailyReport?.dayCount || 0;
-    return (this.scGlory1DailyReport?.hourly || []).filter((row) =>
-      row.hour >= 1 && row.hour <= dayCount &&
-      typeof row.totalFuel === 'number' && Number.isFinite(row.totalFuel)
-    ).length;
+    return countPdfFuelChartDays(this.scGlory1DailyReport?.hourly || [], dayCount);
   }
 
   get officialMonthlyChartCoveragePercent(): number {
@@ -2421,7 +2534,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   get officialMonthlyTracking(): any | null {
-    if (!this.monthlyPdfDaySeriesActive) return null;
+    if (!this.monthlyDaySeriesActive) return null;
     return (this.scGlory1DailyReport as any)?.officialTracking || null;
   }
 
@@ -2435,6 +2548,44 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   hourlyBarPercent(value: number | null | undefined, maxValue: number): number {
     return chartBarPercent(value, maxValue);
+  }
+
+  /** Only signed charts use the separate baseline/negative-bar layout. */
+  chartHasNegative(axis: ReportChartAxis | null | undefined): boolean {
+    return (axis?.min ?? 0) < 0;
+  }
+
+  chartZeroPercent(axis: ReportChartAxis): number {
+    return signedAxisZeroPercent(axis);
+  }
+
+  chartSignedBarHeight(value: number | null | undefined, axis: ReportChartAxis): number {
+    return signedBarGeometry(value, axis).height;
+  }
+
+  chartSignedBarBottom(value: number | null | undefined, axis: ReportChartAxis): number {
+    return signedBarGeometry(value, axis).bottom;
+  }
+
+  /** Width matches the original stacked bar; only the vertical sign offset differs. */
+  chartSignedStackBottom(
+    value: number | null | undefined,
+    axis: ReportChartAxis,
+    previous1?: number | null,
+    previous2?: number | null,
+    previous3?: number | null,
+  ): number {
+    return signedStackBarBottom(value, axis, previous1, previous2, previous3);
+  }
+
+  chartReferenceY(value: number | null | undefined, axis: ReportChartAxis): number {
+    return signedChartY(value, axis);
+  }
+
+  /** Avoid reformatting a false 0 when the underlying sample is not present. */
+  chartAxisRange(axis: ReportChartAxis, unit: string): string {
+    const minimum = axis.min ?? 0;
+    return `${this.formatChartAxisValue(minimum)}–${this.formatChartAxisValue(axis.max)} ${unit}`;
   }
 
   get hourlyComboViewBoxWidth(): number {
@@ -2454,7 +2605,7 @@ export class ReportComponent implements OnInit, OnDestroy {
 
   get scGlory1DetailedCoverageLabel(): string {
     return this.scGlory1DailyReport
-      ? `${this.scGlory1DailyReport.coveragePercent.toFixed(0)}%`
+      ? this.historianCoverageLabel(this.scGlory1DailyReport.coveragePercent)
       : '—';
   }
 
@@ -2623,7 +2774,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   loadReport(): void {
-    if (this.loading) {
+    if (this.loading || this.reportPeriodBlocked) {
       return;
     }
 
@@ -2676,6 +2827,7 @@ export class ReportComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (result: ReportLoadResult) => {
+          if (this.reportPeriodBlocked) return;
           const cacheValue: ReportPdfCacheValue = {
             blob: result.blob,
             source: result.source,
@@ -2700,12 +2852,14 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   download(): void {
+    if (this.reportPeriodBlocked) return;
     if (!this.pdfFile.download(this.pdfUrl, this.reportFileName || 'fleet-report.pdf')) {
       this.errorMessage = 'There is no PDF file available to download.';
     }
   }
 
   openPdfNewTab(): void {
+    if (this.reportPeriodBlocked) return;
     if (!this.pdfFile.openNewTab(this.pdfUrl)) {
       this.errorMessage = 'There is no PDF file available to open.';
     }
@@ -2767,23 +2921,35 @@ export class ReportComponent implements OnInit, OnDestroy {
     timestamp: string,
     fvName: string,
   ): Observable<Blob> {
-    return this.newHttp.getReport(reportType, timestamp, fvName).pipe(
+    const fetchForIdentity = (identity: string): Observable<Blob> => this.newHttp.getReport(reportType, timestamp, identity).pipe(
       timeout(15_000),
       switchMap((blob: Blob) => this.validatePdfBlob(blob, 'API2')),
       catchError((firstError: unknown) => {
         if (!this.shouldUseGatewayFallback(firstError)) {
           return throwError(() => firstError);
         }
-
-        console.warn(
-          '[ReportComponent] Direct report API failed; using gateway fallback.',
-          firstError,
-        );
-
-        return this.http.getReport(reportType, timestamp, fvName).pipe(
+        console.warn('[ReportComponent] Direct report API failed; using gateway fallback.', firstError);
+        return this.http.getReport(reportType, timestamp, identity).pipe(
           timeout(20_000),
           switchMap((blob: Blob) => this.validatePdfBlob(blob, 'API1')),
         );
+      }),
+    );
+
+    // C# monthly PDF headers / backend identifiers are different from the UI
+    // vessel names for these THREE ships. Retry only the trusted vessel aliases
+    // when a normal report lookup fails; never retry an authorization failure.
+    const canonicalName = fvName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^scena-/, 'sc-');
+    const alias = reportType === 'm' ? (
+      canonicalName === 'sc-choluedee' ? 'SC CHOLRUEDEE' :
+      canonicalName === 'sc-raja' ? 'SCENA RAJA' :
+      canonicalName === 'sc-sultan' ? 'SCENA SULTAN' : null
+    ) : null;
+    return fetchForIdentity(fvName).pipe(
+      catchError((error: unknown) => {
+        const status = Number((error as {status?: number})?.status || 0);
+        return alias && alias.toLowerCase() !== fvName.trim().toLowerCase() && status !== 401 && status !== 403
+          ? fetchForIdentity(alias) : throwError(() => error);
       }),
     );
   }
@@ -2820,10 +2986,11 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   private refreshLocalArchiveAvailability(autoLoad = false): void {
+    if (this.isOfficialPdfView) this.lastReportAvailabilityBlocked = this.reportPeriodBlocked;
     // An archive lookup is unnecessary on the default Web Report. This is
     // often a remote operation and was running in parallel with every vessel's
     // initial historian load, adding avoidable backend traffic and contention.
-    if (!this.isOfficialPdfView) {
+    if (!this.isOfficialPdfView || this.reportPeriodBlocked) {
       this.localArchiveEntry = null;
       this.changeDetector.markForCheck();
       return;
@@ -2868,6 +3035,8 @@ export class ReportComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
       )
       .subscribe(({ request, entry }) => {
+        if (!this.isOfficialPdfView || this.reportPeriodBlocked || request.vessel !== this.selectedVesselName.trim() ||
+            request.reportType !== this.selectedReportType || request.period !== this.selectedPeriodLabel) return;
         this.localArchiveEntry = entry;
 
         if (
@@ -3134,8 +3303,8 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.engineView = 'all';
     this.resetModeHistory();
 
-    // Resolve the vessel-specific report service immediately. Historical UI must
-    // remain available even when current realtime telemetry is offline. Selecting
+    // Resolve the vessel-specific report service immediately. Older completed
+    // periods may remain available even when current realtime telemetry is offline. Selecting
     // a supported vessel always returns to Web Report, even if the PDF view was open.
     this.activeVesselReportAdapter = this.vesselReportResolver.resolve(vessel);
     if (this.activeVesselReportAdapter) {
@@ -3209,6 +3378,7 @@ export class ReportComponent implements OnInit, OnDestroy {
   }
 
   private resetScGlory1DailyReport(): void {
+    this.reportRequestCancel$.next();
     this.scGlory1DailySubscription?.unsubscribe();
     this.scGlory1DailySubscription = null;
     this.scGlory1DailyReport = null;
@@ -3258,14 +3428,11 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.modeRunningPieBackground = EMPTY_FUEL_DONUT_BACKGROUND;
     this.modeFuelPieData = [];
     this.modeRunningPieData = [];
-    this.dailyFuelSplitBackground = EMPTY_FUEL_DONUT_BACKGROUND;
-    this.dailyMainFuelShare = 0;
-    this.dailyAuxFuelShare = 0;
     this.dailyTotalModeRunningHours = 0;
     this.dailyAverageEngineUtilization = 0;
     this.dailyAverageShaftUtilization = 0;
     this.dailyPeakFuelHour = -1;
-    this.dailyPeakFuelValue = 0;
+    this.dailyPeakFuelValue = null;
     this.dailyEquipmentWithDataCount = 0;
     this.dailyHasCenterMainEngine = false;
     this.dailyHasCenterAuxiliary = false;
@@ -3274,7 +3441,7 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.dailyDominantModeLabel = '—';
     this.dailyVisibleHourlyRows = [];
     this.dailyFuelQualityNotice = null;
-    this.clearDailyGoogleMap();
+    this.clearDailyLeafletMap();
   }
 
   private updateScGlory1DailyChartState(report: ScGlory1PeriodUiReport): void {
@@ -3319,21 +3486,41 @@ export class ReportComponent implements OnInit, OnDestroy {
       ...speedChartSeries.map((point) => Math.max(0, Number(point.speed) || 0)),
     );
 
+    // Signed monthly totalizer deltas must remain negative in the rendered
+    // chart instead of disappearing against a forced 0 baseline. For charts
+    // without any negative reading buildSignedReportChartAxis returns the
+    // original positive axis without changing its appearance.
+    const chartAxis = (field: string, positiveMaximum: number, components: string[] = []): ReportChartAxis =>
+      buildSignedReportChartAxis(
+        active.flatMap((row) => [field, ...components].map((key) => (row as any)[key] as number | null)),
+        positiveMaximum,
+      );
+    // For mixed-sign stacked M/E and A/E columns, size the signed axis for
+    // both sides of the 0 line independently (not just the net fuel total).
+    // This keeps the original ONE thick bar per day without clipping a segment.
+    const stackedChartAxis = (field: string, maximum: number, components: string[]): ReportChartAxis => {
+      const readings: (number | null)[] = [];
+      let positiveMaximum = maximum;
+      for (const row of active) {
+        const parts = components.map((key) => (row as any)[key] as number | null | undefined);
+        const extents = signedStackExtents(parts);
+        readings.push((row as any)[field] as number | null, extents.positive, extents.negative, ...parts.map(value => value ?? null));
+        positiveMaximum = Math.max(positiveMaximum, extents.positive);
+      }
+      return buildSignedReportChartAxis(readings, positiveMaximum);
+    };
     this.hourlyAxes = {
-      distance: this.buildChartAxis(this.hourlyMaxDistance),
-      totalFuel: this.buildChartAxis(this.hourlyMaxTotalFuel),
-      mainFuel: this.buildChartAxis(this.hourlyMaxMainFuel),
-      auxFuel: this.buildChartAxis(this.hourlyMaxAuxFuel),
-      portMainFuel: this.buildChartAxis(this.hourlyMaxPortMainFuel),
-      centerMainFuel: this.buildChartAxis(this.hourlyMaxCenterMainFuel),
-      starboardMainFuel: this.buildChartAxis(this.hourlyMaxStarboardMainFuel),
-      portAuxFuel: this.buildChartAxis(this.hourlyMaxPortAuxFuel),
-      centerAuxFuel: this.buildChartAxis(this.hourlyMaxCenterAuxFuel),
-      starboardAuxFuel: this.buildChartAxis(this.hourlyMaxStarboardAuxFuel),
-      fourthAuxFuel: this.buildChartAxis(hourlyMaxFourthAuxFuel),
-      // DevExpress daily PDFs keep the speed axis tight to the plotted maximum
-      // (for example 11.04 kn => a 12 kn chart ceiling) instead of expanding
-      // to a generic dashboard nice-number ceiling such as 20 kn.
+      distance: chartAxis('distanceNm', this.hourlyMaxDistance),
+      totalFuel: chartAxis('totalFuel', this.hourlyMaxTotalFuel),
+      mainFuel: stackedChartAxis('mainFuel', this.hourlyMaxMainFuel, ['portMainFuel', 'starboardMainFuel', 'centerMainFuel']),
+      auxFuel: stackedChartAxis('auxFuel', this.hourlyMaxAuxFuel, ['portAuxFuel', 'centerAuxFuel', 'starboardAuxFuel', 'fourthAuxFuel']),
+      portMainFuel: chartAxis('portMainFuel', this.hourlyMaxPortMainFuel),
+      centerMainFuel: chartAxis('centerMainFuel', this.hourlyMaxCenterMainFuel),
+      starboardMainFuel: chartAxis('starboardMainFuel', this.hourlyMaxStarboardMainFuel),
+      portAuxFuel: chartAxis('portAuxFuel', this.hourlyMaxPortAuxFuel),
+      centerAuxFuel: chartAxis('centerAuxFuel', this.hourlyMaxCenterAuxFuel),
+      starboardAuxFuel: chartAxis('starboardAuxFuel', this.hourlyMaxStarboardAuxFuel),
+      fourthAuxFuel: chartAxis('fourthAuxFuel', hourlyMaxFourthAuxFuel),
       speed: report.dayCount === 1
         ? this.buildLegacyPdfSpeedAxis(maximumSpeed)
         : this.buildChartAxis(maximumSpeed),
@@ -3355,36 +3542,28 @@ export class ReportComponent implements OnInit, OnDestroy {
     const buildStats = (field: string): { max: number; avg: number; min: number } => {
       const stats = summarizeHourlyValues(active, (row) => fieldValue(row, field));
       if (this.monthlyPdfDaySeriesActive) {
-        // DevExpress monthly charts reserve a 31st zero-valued slot in
-        // September, but their AVG divisor is the actual 30-day month.
         const calendarDays = active.filter((row) => row.hour <= report.dayCount);
         const values = calendarDays.map((row) => fieldValue(row, field))
           .filter((value): value is number => value !== null && Number.isFinite(value));
-        // C# chart tables may contain genuine signed daily totalizer deltas
-        // (SC GLORY 1 has AE..F. = -63.1 on 02-Sep-26). The generic web
-        // histogram clamps negative values to zero, which changes the PDF's
-        // minimum and average. Preserve signed source values for PDF stats.
-        if ((report as any).officialPdfChartDays === true || (report as any).officialPdfSnapshot === true) {
-          // This pilot is deliberately SC GLORY 1 only; all other vessels
-          // retain their existing chart min/max behavior.
-          stats.max = values.length ? Math.max(0, ...values) : 0;
-          stats.min = values.length ? Math.min(0, ...values) : 0;
-        }
+        stats.max = values.length ? Math.max(...values) : 0;
+        stats.min = values.length ? Math.min(...values) : 0;
         stats.avg = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
       }
       return stats;
     };
 
     const machineryFields = {
-      port: { meRun: 'portMainRunningHours', shaftRun: 'portShaftRunningHours', shaftRpm: 'portShaftRpm', engineLoad: 'portMainEngineLoad' },
-      starboard: { meRun: 'starboardMainRunningHours', shaftRun: 'starboardShaftRunningHours', shaftRpm: 'starboardShaftRpm', engineLoad: 'starboardMainEngineLoad' },
-      center: { meRun: 'centerMainRunningHours', shaftRun: 'centerShaftRunningHours', shaftRpm: 'centerShaftRpm', engineLoad: 'centerMainEngineLoad' },
+      port: { meRun: 'portMainRunningHours', meRpm: 'portMainEngineRpm', shaftRun: 'portShaftRunningHours', shaftRpm: 'portShaftRpm', engineLoad: 'portMainEngineLoad' },
+      starboard: { meRun: 'starboardMainRunningHours', meRpm: 'starboardMainEngineRpm', shaftRun: 'starboardShaftRunningHours', shaftRpm: 'starboardShaftRpm', engineLoad: 'starboardMainEngineLoad' },
+      center: { meRun: 'centerMainRunningHours', meRpm: 'centerMainEngineRpm', shaftRun: 'centerShaftRunningHours', shaftRpm: 'centerShaftRpm', engineLoad: 'centerMainEngineLoad' },
     } as const;
     this.machineryLinePolylines = {};
     this.machineryLineMaxima = {};
     Object.entries(machineryFields).forEach(([key, fields]) => {
       const maxima = {
         meRun: fieldMaximum(fields.meRun),
+        // Use a clean 0–800 RPM axis for a ~750 RPM PDF peak (not 0–752).
+        meRpm: this.buildChartAxis(fieldMaximum(fields.meRpm)).max,
         shaftRun: fieldMaximum(fields.shaftRun),
         shaftRpm: fieldMaximum(fields.shaftRpm),
         engineLoad: fieldMaximum(fields.engineLoad),
@@ -3392,6 +3571,7 @@ export class ReportComponent implements OnInit, OnDestroy {
       this.machineryLineMaxima[key] = maxima;
       this.machineryLinePolylines[key] = {
         meRun: fieldPolyline(fields.meRun, maxima.meRun),
+        meRpm: fieldPolyline(fields.meRpm, maxima.meRpm),
         shaftRun: fieldPolyline(fields.shaftRun, maxima.shaftRun),
         shaftRpm: fieldPolyline(fields.shaftRpm, maxima.shaftRpm),
         engineLoad: fieldPolyline(fields.engineLoad, maxima.engineLoad),
@@ -3472,14 +3652,6 @@ export class ReportComponent implements OnInit, OnDestroy {
       }))
       .filter((item) => item.value > 0);
 
-    const totalFuel = Math.max(0, Number(report.totalFuelUsed) || 0);
-    const mainFuel = Math.max(0, Number(report.mainEngineFuelTotal) || 0);
-    const auxFuel = Math.max(0, Number(report.auxiliaryFuelTotal) || 0);
-    this.dailyMainFuelShare = totalFuel > 0 ? (mainFuel / totalFuel) * 100 : 0;
-    this.dailyAuxFuelShare = totalFuel > 0 ? (auxFuel / totalFuel) * 100 : 0;
-    this.dailyFuelSplitBackground = totalFuel > 0
-      ? `conic-gradient(var(--report-fuel-main) 0% ${this.dailyMainFuelShare.toFixed(3)}%, var(--report-fuel-auxiliary) ${this.dailyMainFuelShare.toFixed(3)}% 100%)`
-      : EMPTY_FUEL_DONUT_BACKGROUND;
     this.dailyTotalModeRunningHours = report.modeSummary.reduce(
       (sum, row) => sum + Math.max(0, Number(row.runningHours) || 0),
       0,
@@ -3511,12 +3683,9 @@ export class ReportComponent implements OnInit, OnDestroy {
       ? average([shaftUtil.port, shaftUtil.center, shaftUtil.starboard])
       : 0;
 
-    const peakFuel = active.reduce<ScGlory1HourlyRow | null>((peak, row) => {
-      const value = Number(row.totalFuel) || 0;
-      return !peak || value > (Number(peak.totalFuel) || 0) ? row : peak;
-    }, null);
+    const peakFuel = peakMeasuredRow(active, (row) => row.totalFuel);
     this.dailyPeakFuelHour = peakFuel?.hour ?? -1;
-    this.dailyPeakFuelValue = Math.max(0, Number(peakFuel?.totalFuel) || 0);
+    this.dailyPeakFuelValue = peakFuel?.totalFuel ?? null;
     this.dailyHasCenterMainEngine = report.engineSummary.some((row) => row.key === 'center');
     this.dailyHasCenterAuxiliary = report.auxSummary.some((row) => row.key === 'center');
     this.dailyHasFourthAuxiliary = report.auxSummary.some((row) => (row as any).key === 'fourth');
@@ -3559,7 +3728,7 @@ export class ReportComponent implements OnInit, OnDestroy {
           (row.averageRpm !== null && Number.isFinite(Number(row.averageRpm)) && Number(row.averageRpm) > 0),
       ).length;
 
-    this.scheduleDailyGoogleMap(report);
+    this.scheduleDailyLeafletMap(report);
   }
 
   private buildModePieGradient(
@@ -3582,8 +3751,8 @@ export class ReportComponent implements OnInit, OnDestroy {
     return `conic-gradient(${stops.join(', ')})`;
   }
 
-  private scheduleDailyGoogleMap(report: ScGlory1PeriodUiReport): void {
-    // Google Maps is one of the most expensive widgets on the Report page.
+  private scheduleDailyLeafletMap(report: ScGlory1PeriodUiReport): void {
+    // The interactive map is one of the more expensive widgets on the Report page.
     // Do not initialize it while the operator is still looking at the summary
     // above the fold.  Start it shortly before the map enters the viewport.
     // This reduces first paint / main-thread work without changing report data
@@ -3595,18 +3764,22 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.dailyMapObserver?.disconnect();
     this.dailyMapObserver = null;
     this.pendingDailyMapReport = report;
+    const generation = ++this.dailyMapGeneration;
+    let attachAttempts = 0;
 
     const attachObserver = (): void => {
       this.dailyMapRenderTimer = null;
-      const element = this.dailyGoogleMapElement?.nativeElement;
+      if (generation !== this.dailyMapGeneration) return;
+      const element = this.dailyLeafletMapElement?.nativeElement;
       if (!element) {
         // The map element is created by *ngIf after the report object is bound.
         // Retry once the next render turn has had time to materialize it.
-        this.dailyMapRenderTimer = setTimeout(attachObserver, 120);
+        if (++attachAttempts <= 20) this.dailyMapRenderTimer = setTimeout(attachObserver, 120);
         return;
       }
 
       const renderPending = (): void => {
+        if (generation !== this.dailyMapGeneration) return;
         const pending = this.pendingDailyMapReport;
         this.pendingDailyMapReport = null;
         this.dailyMapObserver?.disconnect();
@@ -3618,12 +3791,12 @@ export class ReportComponent implements OnInit, OnDestroy {
           : null;
         if (typeof idle === 'function') {
           idle(() => {
-            if (this.scGlory1DailyReport === pending) this.renderDailyGoogleMap(pending);
+            if (generation === this.dailyMapGeneration && this.scGlory1DailyReport === pending) this.renderDailyLeafletMap(pending);
           }, { timeout: 900 });
         } else {
           this.dailyMapRenderTimer = setTimeout(() => {
             this.dailyMapRenderTimer = null;
-            if (this.scGlory1DailyReport === pending) this.renderDailyGoogleMap(pending);
+            if (generation === this.dailyMapGeneration && this.scGlory1DailyReport === pending) this.renderDailyLeafletMap(pending);
           }, 16);
         }
       };
@@ -3647,33 +3820,28 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.dailyMapRenderTimer = setTimeout(attachObserver, 0);
   }
 
-  private renderDailyGoogleMap(report: ScGlory1PeriodUiReport): void {
-    this.clearDailyGoogleMap(false);
+  private renderDailyLeafletMap(report: ScGlory1PeriodUiReport): void {
+    this.clearDailyLeafletMap(false);
     this.dailyMapError = '';
+    this.dailyMapSourceNote = '';
 
-    const route = (report.tracking.route || []).filter(
-      (point) =>
-        Number.isFinite(point.latitude) &&
-        Number.isFinite(point.longitude) &&
-        Math.abs(point.latitude) <= 90 &&
-        Math.abs(point.longitude) <= 180,
+    // The PDF supplies begin/end POSITION values, not a GPS route. Keep
+    // the real historian route (if present) and use the official PDF endpoints
+    // only for markers; never invent a straight-line vessel journey.
+    const track = resolveReportMapTrack(
+      report.tracking,
+      this.monthlyDaySeriesActive ? this.officialMonthlyTracking : null,
     );
+    const { route } = track;
 
-    if (route.length === 0) {
+    if (!track.begin && !track.end && route.length === 0) {
       this.dailyMapReady = false;
       this.dailyMapError = 'Map coordinates are not available for this report period.';
       this.changeDetector.markForCheck();
       return;
     }
 
-    if (typeof google === 'undefined' || !google.maps) {
-      this.dailyMapReady = false;
-      this.dailyMapError = 'Google Maps is unavailable. The route plot on the left remains available.';
-      this.changeDetector.markForCheck();
-      return;
-    }
-
-    const element = this.dailyGoogleMapElement?.nativeElement;
+    const element = this.dailyLeafletMapElement?.nativeElement;
     if (!element) {
       this.dailyMapReady = false;
       this.dailyMapError = 'Map view is preparing…';
@@ -3682,7 +3850,6 @@ export class ReportComponent implements OnInit, OnDestroy {
     }
 
     try {
-      const mapBackground = this.readReportToken('--report-map-background');
       const routeHalo = this.readReportToken('--report-map-route-halo');
       const routeLineColor = this.readReportToken('--report-map-route-line');
       const markerLabelColor = this.readReportToken('--report-map-marker-label');
@@ -3690,105 +3857,45 @@ export class ReportComponent implements OnInit, OnDestroy {
       const endMarkerColor = this.readReportToken('--report-map-end');
       const vesselMarkerColor = this.readReportToken('--report-map-vessel');
       const path = route.map((point) => ({ lat: point.latitude, lng: point.longitude }));
-      const bounds = new google.maps.LatLngBounds();
-      path.forEach((position) => bounds.extend(position));
+      const startPoint = track.begin || route[0] || null;
+      const endPoint = track.end || route[route.length - 1] || null;
+      if (!startPoint && !endPoint) return;
+      const start = { lat: (startPoint || endPoint)!.latitude, lng: (startPoint || endPoint)!.longitude };
+      const end = { lat: (endPoint || startPoint)!.latitude, lng: (endPoint || startPoint)!.longitude };
+      const bounds = L.latLngBounds([start, end, ...path]);
+      const map = createFleetMap(element, end, 8, { scrollWheelZoom: false });
+      this.dailyLeafletMap = map;
 
-      this.dailyGoogleMap = new google.maps.Map(element, {
-        center: path[path.length - 1],
-        zoom: 8,
-        mapTypeId: google.maps.MapTypeId.ROADMAP,
-        fullscreenControl: true,
-        zoomControl: true,
-        streetViewControl: false,
-        mapTypeControl: true,
-        gestureHandling: 'cooperative',
-        backgroundColor: mapBackground,
-      });
-
-      const halo = new google.maps.Polyline({
-        path,
-        geodesic: true,
-        strokeColor: routeHalo,
-        strokeOpacity: 0.9,
-        strokeWeight: 7,
-        clickable: false,
-        map: this.dailyGoogleMap,
-        zIndex: 7,
-      });
-      const routeLine = new google.maps.Polyline({
-        path,
-        geodesic: true,
-        strokeColor: routeLineColor,
-        strokeOpacity: 1,
-        strokeWeight: 4,
-        clickable: false,
-        map: this.dailyGoogleMap,
-        zIndex: 8,
-      });
-      this.dailyGoogleRoute = { halo, routeLine };
-
-      const start = path[0];
-      const end = path[path.length - 1];
-      const startMarker = new google.maps.Marker({
-        position: start,
-        map: this.dailyGoogleMap,
-        title: 'Begin position',
-        label: { text: 'S', color: markerLabelColor, fontWeight: '700' },
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 10,
-          fillColor: startMarkerColor,
-          fillOpacity: 1,
-          strokeColor: routeHalo,
-          strokeWeight: 2,
-        },
-        zIndex: 12,
-      });
-      const endMarker = new google.maps.Marker({
-        position: end,
-        map: this.dailyGoogleMap,
-        title: 'End position',
-        label: { text: 'E', color: markerLabelColor, fontWeight: '700' },
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 10,
-          fillColor: endMarkerColor,
-          fillOpacity: 1,
-          strokeColor: routeHalo,
-          strokeWeight: 2,
-        },
-        zIndex: 13,
-      });
-
-      const heading = report.tracking.end?.heading;
-      const vesselMarker = new google.maps.Marker({
-        position: end,
-        map: this.dailyGoogleMap,
-        title: this.selectedVesselName || 'Fleet vessel',
-        icon: {
-          path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-          scale: 7,
-          rotation: Number.isFinite(heading as number) ? Number(heading) : 0,
-          fillColor: vesselMarkerColor,
-          fillOpacity: 1,
-          strokeColor: routeHalo,
-          strokeWeight: 1.5,
-        },
-        zIndex: 14,
-      });
-      this.dailyGoogleMarkers = [startMarker, endMarker, vesselMarker];
-
-      if (path.length > 1) {
-        this.dailyGoogleMap.fitBounds(bounds, 48);
+      // Render only the resolved recorded GPS route. Endpoints alone do not imply a journey.
+      if (track.hasGpsRoute) {
+        L.polyline(path, { color: routeHalo, opacity: 0.9, weight: 7, interactive: false }).addTo(map);
+        L.polyline(path, { color: routeLineColor, opacity: 1, weight: 4, interactive: false }).addTo(map);
+      }
+      L.marker(start, { title: 'Begin position', icon: endpointIcon('S', startMarkerColor, routeHalo, markerLabelColor), zIndexOffset: 12 }).addTo(map);
+      L.marker(end, { title: 'End position', icon: endpointIcon('E', endMarkerColor, routeHalo, markerLabelColor), zIndexOffset: 13 }).addTo(map);
+      if (!this.monthlyDaySeriesActive) {
+        L.marker(end, { title: this.selectedVesselName || 'Fleet vessel',
+          icon: vesselArrowIcon(Number(endPoint?.heading), vesselMarkerColor, routeHalo), zIndexOffset: 14 }).addTo(map);
+      }
+      if (track.hasGpsRoute || (start.lat !== end.lat || start.lng !== end.lng)) {
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16, animate: false });
       } else {
-        this.dailyGoogleMap.setCenter(end);
-        this.dailyGoogleMap.setZoom(12);
+        map.setView(end, 12, { animate: false });
       }
 
       this.dailyMapReady = true;
       this.dailyMapError = '';
+      this.dailyMapSourceNote = this.monthlyDaySeriesActive
+        ? track.hasGpsRoute
+          ? (track.fromOfficialEndpoints ? 'Historian GPS track · PDF begin/end markers' : 'Historian GPS track')
+          : (track.fromOfficialEndpoints
+              ? 'PDF begin/end positions only · no recorded GPS route was supplied'
+              : 'Begin/end positions only · no recorded GPS route was supplied')
+        : '';
     } catch (error) {
-      console.warn('[Report] Daily Google Map initialization failed.', error);
+      console.warn('[Report] Position map initialization failed.', error);
+      this.dailyLeafletMap?.remove();
+      this.dailyLeafletMap = null;
       this.dailyMapReady = false;
       this.dailyMapError = 'Map could not be initialized. The route plot on the left remains available.';
     }
@@ -3802,7 +3909,8 @@ export class ReportComponent implements OnInit, OnDestroy {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'transparent';
   }
 
-  private clearDailyGoogleMap(clearTimer = true): void {
+  private clearDailyLeafletMap(clearTimer = true): void {
+    if (clearTimer) this.dailyMapGeneration++;
     if (clearTimer && this.dailyMapRenderTimer !== null) {
       clearTimeout(this.dailyMapRenderTimer);
       this.dailyMapRenderTimer = null;
@@ -3811,19 +3919,12 @@ export class ReportComponent implements OnInit, OnDestroy {
     this.dailyMapObserver = null;
     this.pendingDailyMapReport = null;
 
-    if (this.dailyGoogleRoute) {
-      this.dailyGoogleRoute.halo?.setMap?.(null);
-      this.dailyGoogleRoute.routeLine?.setMap?.(null);
-      this.dailyGoogleRoute = null;
-    }
-    for (const marker of this.dailyGoogleMarkers) {
-      marker?.setMap?.(null);
-    }
-    this.dailyGoogleMarkers = [];
-    this.dailyGoogleMap = null;
+    this.dailyLeafletMap?.remove();
+    this.dailyLeafletMap = null;
     this.dailyMapReady = false;
     if (clearTimer) {
       this.dailyMapError = '';
+      this.dailyMapSourceNote = '';
     }
   }
 
@@ -4777,20 +4878,6 @@ export class ReportComponent implements OnInit, OnDestroy {
       null;
 
     return value !== null && value !== undefined && value !== '';
-  }
-
-  private resolveReportVesselFallbackImage(name: string): string {
-    const normalized = String(name || '').toLowerCase();
-
-    if (normalized.includes('intan')) return 'assets/images/vessel/bb_intan.jpg';
-    if (normalized.includes('lazurit')) return 'assets/images/vessel/bb_mulia.jpg';
-    if (normalized.includes('zamrud')) return 'assets/images/vessel/bb_zamrud.jpg';
-    if (normalized.includes('liberty')) return 'assets/images/vessel/bb_liberty209.jpg';
-
-    if (normalized.includes('gemia')) return 'assets/images/vessel/mv_gemia.jpg';
-    if (normalized.includes('bongkot')) return 'assets/images/vessel/sc_bongkot.jpg';
-
-    return 'assets/images/vessel/notfound.png';
   }
 
   private getVesselIdentity(vessel: any): string {

@@ -3,8 +3,8 @@
   [class.aux-console--running]="isRunning"
   [class.aux-console--stopped]="!isRunning"
 >
-  <div class="aux-telemetry-bar aux-telemetry-bar--dual" aria-label="Fuel performance">
-    <div
+  <div *ngIf="showSection('fuelPerformance')" class="aux-telemetry-bar aux-telemetry-bar--dual" aria-label="Fuel performance">
+    <div *ngIf="showParameter('fuelRateLitresPerHourTag')"
       class="aux-top-metric aux-top-metric--rate"
       [class.realtime-alert-field]="hasAlarm(cons)"
       [attr.title]="getTooltip(cons)"
@@ -16,7 +16,7 @@
       </span>
     </div>
 
-    <div
+    <div *ngIf="showParameter('dailyConsumptionLitresTag')"
       class="aux-top-metric aux-top-metric--today"
       [class.realtime-alert-field]="hasAlarm(consL)"
       [attr.title]="getTooltip(consL)"
@@ -29,13 +29,13 @@
     </div>
   </div>
 
-  <div class="fuel-panel fuel-panel--supply">
+  <div *ngIf="showSection('fuelSupply')" class="fuel-panel fuel-panel--supply">
     <div class="fuel-panel__head">
       <span><i class="fa fa-long-arrow-right"></i> Fuel supply</span>
       <small>INLET</small>
     </div>
     <div class="fuel-panel__metrics">
-      <div
+      <div *ngIf="showParameter('fuelSupplyFlowTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(flow_supply)"
         [attr.title]="getTooltip(flow_supply)"
@@ -44,7 +44,7 @@
         <strong>{{ displayNumber(flow_supply, 2) }}</strong>
         <small>L/h</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelSupplyTemperatureTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(temp_supply)"
         [attr.title]="getTooltip(temp_supply)"
@@ -53,7 +53,7 @@
         <strong>{{ displayTempSupply || displayNumber(temp_supply, 2) }}</strong>
         <small>°C</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelSupplyDensityTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(dens_supply)"
         [attr.title]="getTooltip(dens_supply)"
@@ -65,7 +65,7 @@
     </div>
   </div>
 
-  <div class="aux-powertrain">
+  <div *ngIf="showSection('engineSpeed')" class="aux-powertrain">
     <div class="aux-machine" aria-hidden="true">
       <span class="aux-machine__glow"></span>
       <i class="fa fa-cog"></i>
@@ -77,7 +77,7 @@
       <small>ENGINE SHAFT</small>
     </div>
 
-    <div
+    <div *ngIf="showParameter('rpmTag')"
       class="speed-card"
       [class.realtime-alert-field]="hasAlarm(speed_eng)"
       [attr.title]="getTooltip(speed_eng)"
@@ -88,13 +88,13 @@
     </div>
   </div>
 
-  <div class="fuel-panel fuel-panel--return">
+  <div *ngIf="showSection('fuelReturn')" class="fuel-panel fuel-panel--return">
     <div class="fuel-panel__head">
       <span><i class="fa fa-long-arrow-left"></i> Fuel return</span>
       <small>OUTLET</small>
     </div>
     <div class="fuel-panel__metrics">
-      <div
+      <div *ngIf="showParameter('fuelReturnFlowTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(flow_return)"
         [attr.title]="getTooltip(flow_return)"
@@ -103,7 +103,7 @@
         <strong>{{ displayNumber(flow_return, 2) }}</strong>
         <small>L/h</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelReturnTemperatureTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(temp_return)"
         [attr.title]="getTooltip(temp_return)"
@@ -112,7 +112,7 @@
         <strong>{{ displayTempReturn || displayNumber(temp_return, 2) }}</strong>
         <small>°C</small>
       </div>
-      <div
+      <div *ngIf="showParameter('fuelReturnDensityTag')"
         class="fuel-metric"
         [class.realtime-alert-field]="hasAlarm(dens_return)"
         [attr.title]="getTooltip(dens_return)"
@@ -125,7 +125,7 @@
   </div>
 
   <div class="aux-footer">
-    <div
+    <div *ngIf="showParameter('rpmTag')"
       class="footer-stat footer-stat--speed"
       [class.realtime-alert-field]="hasAlarm(speed_eng)"
       [attr.title]="getTooltip(speed_eng)"

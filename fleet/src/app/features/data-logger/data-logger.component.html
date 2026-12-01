@@ -2,9 +2,9 @@
 
     <div class="logger-filter">
         <app-datetime-control [loading]="loading" [selectAll]="false" [searchTitle]="'Export'" [maxSelection]="10"
-            [dialogSubtitle]="'Select sensor parameters for Data Logger'"
-            [pageTitle]="'DATA LOGGER'" [pageSubtitle]="'View and analyze historical data from your vessel sensors.'"
-            [parameterText]="'Choose the sensor tags you want to display in the data logger table.'"
+            [dialogSubtitle]="'Data Logger · Up to 10 tags'"
+            [pageTitle]="'DATA LOGGER'" [pageSubtitle]="''"
+            [parameterText]="''"
             (showLoggerEmit)="showLogger($event)" (selectedTimer)="downloadLogger($event)">
         </app-datetime-control>
     </div>
@@ -63,7 +63,7 @@
             </div>
         </div>
 
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Data logger table">
 
             <table class="premium-table">
 
@@ -231,9 +231,9 @@
     </div>
 
     <div class="empty-state" *ngIf="headers.length == 0 && !loading">
-        <div class="empty-icon">📊</div>
-        <h3>No Data Table</h3>
-        <p>Please select date range and tags to display logger data.</p>
+        <div class="empty-icon"><i class="fa fa-table" aria-hidden="true"></i></div>
+        <h3>No data to display</h3>
+        <p>Select tags and a date range, then click Apply.</p>
     </div>
 
     <div class="loading-overlay" *ngIf="loading">

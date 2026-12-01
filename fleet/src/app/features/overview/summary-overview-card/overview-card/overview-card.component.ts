@@ -1,3 +1,4 @@
+import { recoverVesselImage } from '../../../../shared/utils/vessel-image.util';
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FvTimeService } from '../../../../shared/services/fv-time.service';
 
@@ -23,4 +24,8 @@ export class OverviewCardComponent {
   @Input() prefix?: string;
 
   constructor(public fvTimeService: FvTimeService) {}
+
+  onImageError(event: Event): void {
+    recoverVesselImage(event, { name: this.vesselName, prefix: this.prefix });
+  }
 }

@@ -1,9 +1,11 @@
 <div class="settings-page settings-section-scope">
-    <section class="vessel-panel">
-      <div class="panel-heading">
-        <div>
-          <h2>Vessel Management</h2>
-          <p>Manage vessel details and monitor Online, Idle and Offline status.</p>
+    <section class="vessel-panel" aria-label="Vessel management">
+      <div class="panel-heading settings-heading-uniform vessel-panel-heading">
+        <div class="vessel-heading-copy settings-heading-main">
+          <span class="settings-heading-icon" aria-hidden="true"><i class="fa fa-ship"></i></span>
+          <div class="settings-heading-text">
+            <h2>Vessel Management</h2>
+          </div>
         </div>
         <div class="heading-actions">
           <button type="button" class="primary-btn" (click)="openAdd()">
@@ -12,15 +14,41 @@
         </div>
       </div>
 
+      <div class="summary-cards vessel-summary-cards">
+        <article><span class="summary-icon total"><i class="fa fa-ship"></i></span>
+          <div><small>Total Vessels</small><strong>{{ vessels.length }}</strong>
+          </div>
+        </article>
+        <article><span class="summary-icon online"><i class="fa fa-circle"></i></span>
+          <div><small>Online Vessels</small><strong>{{ onlineCount }}</strong>
+            <p>Telemetry within 1 hour</p>
+          </div>
+        </article>
+        <article><span class="summary-icon idle"><i class="fa fa-clock-o"></i></span>
+          <div><small>Idle Vessels</small><strong>{{ idleCount }}</strong>
+            <p>No data for 1–24 hours</p>
+          </div>
+        </article>
+        <article><span class="summary-icon offline"><i class="fa fa-power-off"></i></span>
+          <div><small>Offline Vessels</small><strong>{{ offlineCount }}</strong>
+            <p>No data for over 24 hours</p>
+          </div>
+        </article>
+        <article><span class="summary-icon groups"><i class="fa fa-object-group"></i></span>
+          <div><small>Groups</small><strong>{{ managedGroupCount }}</strong>
+          </div>
+        </article>
+      </div>
+
       <div class="table-tools vessel-tools">
         <label class="table-search">
-          <i class="fa fa-search"></i>
-          <input type="search" placeholder="Search vessel..." [(ngModel)]="searchTerm" (ngModelChange)="page = 1" />
+          <i class="fa fa-search" aria-hidden="true"></i>
+          <input type="search" placeholder="Search by vessel, group, ID or prefix..." aria-label="Search vessels" [(ngModel)]="searchTerm" (ngModelChange)="page = 1" />
         </label>
         <div class="tool-actions">
           <label class="filter-select">
             <span>Status</span>
-            <select [(ngModel)]="vesselStatusFilter" (ngModelChange)="page = 1">
+            <select aria-label="Filter vessels by status" [(ngModel)]="vesselStatusFilter" (ngModelChange)="page = 1">
               <option value="all">All Status</option>
               <option value="online">Online</option>
               <option value="idle">Idle</option>
@@ -45,8 +73,16 @@
         <button type="button" (click)="loadVessels(true)">Retry</button>
       </div>
 
-      <div class="vessel-table-wrap" *ngIf="!loading && !errorMessage">
+      <div class="vessel-table-wrap" tabindex="0" role="region" aria-label="Vessel management table, scroll vertically to see up to 20 vessels per page" *ngIf="!loading && !errorMessage">
         <table class="vessel-table">
+          <colgroup>
+            <col class="vessel-col-id" /><col class="vessel-col-image" />
+            <col class="vessel-col-name" /><col class="vessel-col-prefix" />
+            <col class="vessel-col-nationality" /><col class="vessel-col-customer" />
+            <col class="vessel-col-owner" /><col class="vessel-col-agency" />
+            <col class="vessel-col-engine" /><col class="vessel-col-group" />
+            <col class="vessel-col-action" />
+          </colgroup>
           <thead>
             <tr>
               <th>ID</th>
@@ -67,8 +103,7 @@
               <td data-label="ID">{{ vessel.id }}</td>
               <td data-label="Image">
                 <div class="vessel-thumb">
-                  <img *ngIf="vessel.image" [src]="vessel.image" alt="" />
-                  <i *ngIf="!vessel.image" class="fa fa-ship"></i>
+                  <img [src]="getSettingsVesselImage(vessel)" [alt]="vessel.name" (error)="onSettingsVesselImageError($event, vessel)" (load)="$any($event.target).style.visibility='visible'" />
                 </div>
               </td>
               <td data-label="Name">
@@ -80,19 +115,35 @@
                 </span>
               </td>
               <td data-label="Prefix"><span class="prefix-chip">{{ vessel.prefix }}</span></td>
-              <td data-label="Nationality">{{ vessel.nationality || '—' }}</td>
-              <td data-label="Customer">{{ vessel.customer || '—' }}</td>
-              <td data-label="Owner">{{ vessel.owner || '—' }}</td>
-              <td data-label="Agency">{{ vessel.agency || '—' }}</td>
-              <td data-label="Engine"><span class="engine-count-chip"
-                  [class.unassigned]="vesselEngineCount(vessel) === 0">{{ vesselEngineSummary(vessel) }}</span></td>
-              <td data-label="Group"><span class="group-count">{{ vesselGroupCount(vessel) }}</span></td>
+              <td data-label="Nationality">
+                <span class="vessel-nationality" [title]="vessel.nationality || 'Not specified'">
+                  <img *ngIf="nationalityFlagUrl(vessel.nationality) as flagUrl" class="vessel-nationality-flag" [src]="flagUrl" alt="" aria-hidden="true" loading="lazy" />
+                  <span class="vessel-nationality-name">{{ nationalityLabel(vessel.nationality) }}</span>
+                </span>
+              </td>
+              <td data-label="Customer"><span class="vessel-meta-text" [title]="vessel.customer || 'Not specified'">{{ vessel.customer || '—' }}</span></td>
+              <td data-label="Owner"><span class="vessel-meta-text" [title]="vessel.owner || 'Not specified'">{{ vessel.owner || '—' }}</span></td>
+              <td data-label="Agency"><span class="vessel-meta-text" [title]="vessel.agency || 'Not specified'">{{ vessel.agency || '—' }}</span></td>
+              <td data-label="Engine">
+                <div class="vessel-engine-cell" [class.unassigned]="vesselEngineCount(vessel) === 0" [title]="vesselEngineSummary(vessel)">
+                  <i class="fa fa-cog vessel-engine-icon" aria-hidden="true"></i>
+                  <span class="vessel-engine-type"><strong>{{ vesselEngineCount(vessel) }}</strong> {{ vesselEngineSource(vessel) }}</span>
+                </div>
+              </td>
+              <td data-label="Group">
+                <div class="vessel-group-cell" [attr.aria-label]="vesselGroupCount(vessel) ? getVesselGroupDisplayNames(vessel).join(', ') : 'No vessel group assigned'"
+                  [title]="vesselGroupCount(vessel) ? getVesselGroupDisplayNames(vessel).join(', ') : 'No vessel group assigned'">
+                  <span class="vessel-group-tag" *ngFor="let groupName of getVesselGroupDisplayNames(vessel) | slice:0:2; trackBy: trackByGroupName"><i class="fa fa-ship" aria-hidden="true"></i>{{ groupName }}</span>
+                  <span class="vessel-group-more" *ngIf="getVesselGroupDisplayNames(vessel).length > 2" [title]="getVesselGroupDisplayNames(vessel).join(', ')">+{{ getVesselGroupDisplayNames(vessel).length - 2 }}</span>
+                  <span class="vessel-group-empty" *ngIf="vesselGroupCount(vessel) === 0">Ungrouped</span>
+                </div>
+              </td>
               <td data-label="Action">
                 <div class="row-actions">
-                  <button type="button" class="edit" title="Edit vessel" (click)="openEdit(vessel)">
+                  <button type="button" class="edit" title="Edit vessel" [attr.aria-label]="'Edit '+ vessel.name" (click)="openEdit(vessel)">
                     <i class="fa fa-pencil"></i>
                   </button>
-                  <button type="button" class="delete" title="Remove vessel" (click)="deleteVessel(vessel)">
+                  <button type="button" class="delete" title="Remove vessel" [attr.aria-label]="'Remove '+ vessel.name" (click)="deleteVessel(vessel)">
                     <i class="fa fa-trash-o"></i>
                   </button>
                 </div>
@@ -109,8 +160,7 @@
         <article class="vessel-mobile-card" *ngFor="let vessel of pagedVessels; trackBy: trackByVessel">
           <header class="vessel-mobile-card-head">
             <div class="vessel-mobile-thumb">
-              <img *ngIf="vessel.image" [src]="vessel.image" [alt]="vessel.name" />
-              <i *ngIf="!vessel.image" class="fa fa-ship"></i>
+              <img [src]="getSettingsVesselImage(vessel)" [alt]="vessel.name" (error)="onSettingsVesselImageError($event, vessel)" (load)="$any($event.target).style.visibility='visible'" />
             </div>
             <div class="vessel-mobile-identity">
               <span class="vessel-mobile-id">ID {{ vessel.id }}</span>
@@ -126,7 +176,7 @@
           <dl class="vessel-mobile-meta">
             <div>
               <dt>Nationality</dt>
-              <dd>{{ vessel.nationality || '—' }}</dd>
+              <dd class="vessel-mobile-country"><img *ngIf="nationalityFlagUrl(vessel.nationality) as flagUrl" [src]="flagUrl" alt="" aria-hidden="true" loading="lazy" />{{ nationalityLabel(vessel.nationality) }}</dd>
             </div>
             <div>
               <dt>Customer</dt>
@@ -142,12 +192,14 @@
             </div>
             <div>
               <dt>Engines</dt>
-              <dd><span class="engine-count-chip" [class.unassigned]="vesselEngineCount(vessel) === 0">{{
-                  vesselEngineSummary(vessel) }}</span></dd>
+              <dd><span class="engine-count-chip" [class.unassigned]="vesselEngineCount(vessel) === 0" [title]="vesselEngineSummary(vessel)">{{ vesselEngineCount(vessel) }} {{ vesselEngineCount(vessel) === 1 ? 'Engine' : 'Engines' }}</span></dd>
             </div>
             <div>
               <dt>Groups</dt>
-              <dd><span class="group-count">{{ vesselGroupCount(vessel) }}</span></dd>
+              <dd class="vessel-mobile-groups">
+                <span class="vessel-group-tag" *ngFor="let groupName of getVesselGroupDisplayNames(vessel); trackBy: trackByGroupName"><i class="fa fa-ship" aria-hidden="true"></i>{{ groupName }}</span>
+                <span class="vessel-group-empty" *ngIf="vesselGroupCount(vessel) === 0">Ungrouped</span>
+              </dd>
             </div>
           </dl>
 
@@ -163,7 +215,7 @@
       </div>
 
       <footer class="table-footer" *ngIf="!loading && !errorMessage">
-        <span>Showing {{ pageStart }} to {{ pageEnd }} of {{ filteredVessels.length }} vessels</span>
+        <span class="vessel-footer-count">Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredVessels.length }} vessels</span>
         <div class="pagination">
           <button type="button" (click)="goToPage(page - 1)" [disabled]="page === 1"><i
               class="fa fa-angle-left"></i></button>
@@ -172,40 +224,17 @@
           <button type="button" (click)="goToPage(page + 1)" [disabled]="page === totalPages"><i
               class="fa fa-angle-right"></i></button>
         </div>
-        <select [(ngModel)]="pageSize" (ngModelChange)="page = 1">
-          <option [ngValue]="10">10 / page</option>
-          <option [ngValue]="20">20 / page</option>
-          <option [ngValue]="50">50 / page</option>
-        </select>
+        <label class="vessel-page-size">
+          <span>Vessels per page:</span>
+          <select aria-label="Vessels per page" [(ngModel)]="pageSize" (ngModelChange)="page = 1">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="20">20</option>
+            <option [ngValue]="50">50</option>
+          </select>
+        </label>
       </footer>
 
-      <div class="summary-cards vessel-summary-cards">
-        <article><span class="summary-icon total"><i class="fa fa-ship"></i></span>
-          <div><small>Total Vessels</small><strong>{{ vessels.length }}</strong>
-            <p>Backend and local records</p>
-          </div>
-        </article>
-        <article><span class="summary-icon online"><i class="fa fa-circle"></i></span>
-          <div><small>Online Vessels</small><strong>{{ onlineCount }}</strong>
-            <p>Telemetry within 1 hour</p>
-          </div>
-        </article>
-        <article><span class="summary-icon idle"><i class="fa fa-clock-o"></i></span>
-          <div><small>Idle Vessels</small><strong>{{ idleCount }}</strong>
-            <p>No data for 1–24 hours</p>
-          </div>
-        </article>
-        <article><span class="summary-icon offline"><i class="fa fa-power-off"></i></span>
-          <div><small>Offline Vessels</small><strong>{{ offlineCount }}</strong>
-            <p>No data for over 24 hours</p>
-          </div>
-        </article>
-        <article><span class="summary-icon groups"><i class="fa fa-object-group"></i></span>
-          <div><small>Groups</small><strong>{{ managedGroupCount }}</strong>
-            <p>Vessel groups</p>
-          </div>
-        </article>
-      </div>
+
     </section>
 
 
@@ -214,7 +243,6 @@
       <header>
         <div>
           <h2>{{ editingId ? 'Edit Vessel' : 'Add Vessel' }}</h2>
-          <p>{{ editingId ? 'Update vessel database record' : 'Create a vessel database record' }}</p>
         </div>
         <button type="button" (click)="closeDrawer()" [disabled]="isSavingVessel || vesselGroupSaving || engineProfileSaving"><i class="fa fa-times"></i></button>
       </header>
@@ -227,22 +255,83 @@
         <label>Prefix <em>*</em><input type="text" [(ngModel)]="form.prefix" (change)="onVesselPrefixChanged()"
             placeholder="Enter telemetry prefix" /></label>
 
-        <label class="image-upload">
-          <input type="file" accept="image/png,image/jpeg" (change)="onImageSelected($event)" />
-          <img *ngIf="form.image" [src]="form.image" alt="Vessel preview" />
+        <label class="image-upload" aria-label="Upload vessel image">
+          <input type="file" accept="image/png,image/jpeg" [disabled]="isSavingVessel" (change)="onImageSelected($event)" />
+          <img *ngIf="form.image" [src]="form.image" alt="Vessel preview" (error)="onSettingsVesselImageError($event, form)" (load)="$any($event.target).style.visibility='visible'" />
           <span *ngIf="!form.image"><i class="fa fa-cloud-upload"></i><strong>Click to upload image</strong><small>PNG,
               JPG up to 5 MB</small></span>
         </label>
+        <div class="vessel-image-path-row">
+          <label class="vessel-image-path-field">Image Path / URL
+            <input type="text" [ngModel]="vesselImagePath"
+              [ngModelOptions]="{ updateOn: 'blur' }" (ngModelChange)="onVesselImagePathChange($event)"
+              placeholder="assets/images/vessel/ship.jpg or https://…" [disabled]="isSavingVessel" />
+          </label>
+          <button *ngIf="form.image" type="button" class="ghost-btn vessel-image-remove"
+            aria-label="Remove image" title="Remove image" [disabled]="isSavingVessel" (click)="removeVesselImage()">
+            <i class="fa fa-trash-o" aria-hidden="true"></i>
+          </button>
+        </div>
 
         <label>Description<textarea rows="3" [(ngModel)]="form.description"
             placeholder="Enter vessel description"></textarea></label>
 
         <h3>Additional Information</h3>
         <div class="form-grid">
-          <label>Nationality<select [(ngModel)]="form.nationality">
-              <option value="">Select nationality</option>
-              <option *ngFor="let option of nationalityOptions" [value]="option">{{ option }}</option>
-            </select></label>
+          <div class="nationality-editor-field">
+            <span class="nationality-editor-title" id="vessel-nationality-label">
+              Nationality
+            </span>
+            <div class="nationality-combobox" #nationalityWidget>
+              <button type="button" class="nationality-trigger" #nationalityTrigger
+                aria-labelledby="vessel-nationality-label vessel-nationality-value"
+                aria-haspopup="listbox" [attr.aria-expanded]="nationalityMenuOpen"
+                aria-controls="vessel-nationality-options"
+                [class.is-open]="nationalityMenuOpen"
+                (click)="toggleNationalityMenu()" (keydown)="onNationalityTriggerKeydown($event)">
+                <img *ngIf="nationalityFlagUrl(form.nationality) as flagUrl"
+                  class="nationality-trigger-flag" [src]="flagUrl" alt="" aria-hidden="true" />
+                <span *ngIf="!nationalityFlagUrl(form.nationality)"
+                  class="nationality-trigger-placeholder" aria-hidden="true"><i class="fa fa-flag-o"></i></span>
+                <span class="nationality-trigger-value" id="vessel-nationality-value"
+                  [class.is-placeholder]="!form.nationality">{{ form.nationality ? nationalityLabel(form.nationality) : 'Select ASEAN nationality' }}</span>
+                <i class="fa fa-chevron-down nationality-trigger-chevron" aria-hidden="true"></i>
+              </button>
+              <button *ngIf="form.nationality" type="button" class="nationality-clear-button"
+                aria-label="Clear selected nationality" title="Clear nationality"
+                [disabled]="isSavingVessel" (click)="clearNationality()">
+                <i class="fa fa-times" aria-hidden="true"></i>
+              </button>
+              <div *ngIf="nationalityMenuOpen" class="nationality-options"
+                id="vessel-nationality-options" #nationalityOptionList role="listbox"
+                aria-labelledby="vessel-nationality-label">
+                <button type="button" class="nationality-option nationality-option-empty" role="option"
+                  [attr.aria-selected]="!form.nationality" [class.is-selected]="!form.nationality"
+                  (click)="clearNationality()" (keydown)="onNationalityOptionKeydown($event, 0)">
+                  <i class="fa fa-minus nationality-empty-icon" aria-hidden="true"></i>
+                  <span>Not specified</span>
+                  <span class="nationality-option-code">CLEAR</span>
+                  <i class="fa fa-check nationality-option-check" aria-hidden="true"></i>
+                </button>
+                <div class="nationality-option-separator" aria-hidden="true"></div>
+                <button type="button" class="nationality-option" role="option"
+                  *ngFor="let country of aseanNationalityChoices; let i = index"
+                  [attr.aria-selected]="isSelectedNationality(country.code)"
+                  [class.is-selected]="isSelectedNationality(country.code)"
+                  (click)="selectNationality(country.name)"
+                  (keydown)="onNationalityOptionKeydown($event, i + 1)">
+                  <img class="nationality-option-flag" [src]="'assets/images/flags/' + country.code + '.png'"
+                    alt="" aria-hidden="true" loading="lazy" />
+                  <span>{{ country.name }}</span>
+                  <span class="nationality-option-code">{{ country.code.toUpperCase() }}</span>
+                  <i class="fa fa-check nationality-option-check" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <small class="nationality-legacy-hint" *ngIf="form.nationality && !isASEANNationality(form.nationality)">
+              Existing: {{ nationalityLabel(form.nationality) }}
+            </small>
+          </div>
           <label>Customer<input type="text" [(ngModel)]="form.customer" placeholder="Enter customer" /></label>
           <label>Owner<input type="text" [(ngModel)]="form.owner" placeholder="Enter owner" /></label>
           <label>Agency<input type="text" [(ngModel)]="form.agency" placeholder="Enter agency" /></label>
@@ -252,7 +341,6 @@
           <div class="vessel-subsection-heading">
             <div>
               <h3 id="vessel-groups-heading">Vessel Groups</h3>
-              <p>Select an existing group or create a new group here without leaving Add Vessel.</p>
             </div>
             <div class="vessel-group-heading-actions">
               <span class="vessel-group-selected-count"><strong>{{ vesselGroupIds.length }}</strong> selected</span>
@@ -268,7 +356,6 @@
               <span class="vessel-inline-group-composer-icon"><i class="fa fa-object-group"></i></span>
               <div>
                 <strong>Create Vessel Group</strong>
-                <small>The new group is created and selected for this vessel automatically.</small>
               </div>
               <button type="button" class="vessel-inline-group-close" (click)="closeVesselGroupComposer()"
                 [disabled]="vesselGroupSaving" aria-label="Close group form">
@@ -307,11 +394,11 @@
               [class.selected]="vesselGroupSelected(group.id)">
               <input type="checkbox" [checked]="vesselGroupSelected(group.id)"
                 (change)="toggleVesselGroup(group.id, $any($event.target).checked)" />
-              <span class="vessel-group-check"><i class="fa fa-check"></i></span>
-              <span class="vessel-group-icon"><i class="fa fa-object-group"></i></span>
+              <span class="vessel-group-check" aria-hidden="true"><i class="fa fa-check"></i></span>
+              <span class="vessel-group-icon" aria-hidden="true"><i class="fa fa-object-group"></i></span>
               <span class="vessel-group-copy">
                 <strong>{{ group.name }}</strong>
-                <small>{{ group.description || 'Custom vessel group' }}</small>
+                <small *ngIf="group.description">{{ group.description }}</small>
               </span>
               <span class="vessel-group-size"><strong>{{ vesselGroupMemberCount(group) }}</strong><small>vessels</small></span>
             </label>
@@ -323,18 +410,30 @@
               <span><i class="fa fa-object-group"></i></span>
               <div>
                 <strong>No vessel groups yet</strong>
-                <small>Use <b>Add Group</b> above when this vessel needs to be assigned to a new group.</small>
               </div>
             </div>
           </ng-template>
         </section>
 
+        <section class="engine-profile-section professional-engine-setup today-summary-settings" aria-labelledby="today-summary-heading">
+          <div class="engine-section-heading professional-engine-heading"><h3 id="today-summary-heading">Today Summary</h3></div>
+          <details class="engine-tag-details engine-display-details">
+            <summary>Display Sections</summary>
+            <div class="engine-horizontal-sections">
+              <label class="engine-section-toggle today-summary-option" *ngFor="let section of todaySummarySections">
+                <input type="checkbox" [ngModel]="isTodaySummaryEnabled(section.id)"
+                  (ngModelChange)="setTodaySummaryEnabled(section.id, $event)" [disabled]="isSavingVessel" />
+                <span>{{ section.label }}</span>
+              </label>
+            </div>
+          </details>
+        </section>
+
         <section class="engine-profile-section professional-engine-setup engine-pro-workspace" aria-labelledby="engine-profile-heading">
           <div class="engine-section-heading professional-engine-heading engine-pro-header">
             <div class="engine-pro-heading-copy">
-              <span class="engine-pro-kicker"><i class="fa fa-cogs"></i> Machinery configuration</span>
-              <h3 id="engine-profile-heading">Engine Setup</h3>
-              <p>Configure each physical engine once, then optionally link a reusable profile for model and specification details.</p>
+
+              <h3 id="engine-profile-heading">Engines</h3>
             </div>
             <div class="engine-heading-actions engine-pro-actions">
               <span class="engine-count-chip" [class.unassigned]="assignedEngineCount === 0">
@@ -352,14 +451,48 @@
             </div>
           </div>
 
+          <!-- Add Vessel uses the exact same Engine Assignment editor as Edit Vessel.
+               Reuse an existing layout to pre-populate those editable cards. -->
+          <div class="engine-layout-reuse" *ngIf="!editingId" aria-label="Reuse an engine layout from an existing vessel">
+            <div class="engine-layout-reuse-title">
+              <span class="engine-layout-reuse-icon"><i class="fa fa-clone" aria-hidden="true"></i></span>
+              <div>
+                <strong>Copy Engine Layout</strong>
+              </div>
+            </div>
+            <div class="engine-layout-reuse-grid">
+              <label for="engine-layout-source">
+                <span>Source vessel</span>
+                <select id="engine-layout-source" [(ngModel)]="selectedEngineLayoutSourceId"
+                  [disabled]="isSavingVessel || !reusableEngineLayoutSources.length">
+                  <option value="">Select an existing vessel...</option>
+                  <option *ngFor="let vessel of reusableEngineLayoutSources; trackBy: trackByVessel" [value]="vessel.id">
+                    {{ vessel.name }} ({{ vessel.prefix }})
+                  </option>
+                </select>
+              </label>
+              <button type="button" class="engine-layout-reuse-apply"
+                (click)="copyEngineLayoutFromVessel()"
+                [disabled]="!selectedEngineLayoutSourceId || isSavingVessel || engineProfilesLoading">
+                <i class="fa fa-copy" aria-hidden="true"></i> Copy Layout
+              </button>
+            </div>
+            <p class="engine-layout-reuse-hint">Tag overrides excluded.</p>
+            <p class="engine-layout-reuse-hint" *ngIf="!reusableEngineLayoutSources.length">
+              No layouts available.
+            </p>
+          </div>
+
+          <div class="engine-setup-feedback" role="status" *ngIf="engineSetupNotice && engineSetupNotice !== saveNotice">
+            <i class="fa fa-info-circle" aria-hidden="true"></i><span>{{ engineSetupNotice }}</span>
+          </div>
+
           <div class="engine-quick-entry engine-pro-composer">
             <div class="engine-quick-entry-heading engine-pro-composer-heading">
               <span class="engine-quick-entry-icon"><i class="fa fa-plus"></i></span>
               <div>
-                <strong>Add physical engine</strong>
-                <small>Name the machinery position first. A shared profile is optional and can be linked later.</small>
+                <strong>Add Engine</strong>
               </div>
-              <span class="engine-entry-rule"><i class="fa fa-check-circle"></i> 1 engine = 1 position</span>
             </div>
             <div class="engine-quick-entry-grid simplified engine-pro-entry-grid">
               <label class="engine-name-field">
@@ -381,10 +514,6 @@
                 <i class="fa fa-plus"></i> Add Engine
               </button>
             </div>
-            <div class="engine-quick-entry-footer simplified engine-pro-entry-footer">
-              <span><i class="fa fa-lightbulb-o"></i> Example positions: Main Engine Port, Main Engine Starboard, Generator 1</span>
-              <span class="engine-profile-helper"><i class="fa fa-link"></i> Profiles are reusable across vessels</span>
-            </div>
           </div>
 
       <div class="engine-library-panel engine-library-inline" *ngIf="engineLibraryOpen" aria-label="Engine Profile Library">
@@ -393,7 +522,6 @@
             <span class="engine-library-title-icon"><i class="fa fa-cogs"></i></span>
             <div>
               <strong>Engine Profile Library</strong>
-              <p>Create and manage reusable engine profiles here without leaving the vessel setup. A profile can be linked to multiple vessels.</p>
             </div>
           </div>
           <button type="button" title="Close engine library" (click)="closeEngineLibrary()"
@@ -437,8 +565,7 @@
           <div class="engine-profile-editor-heading">
             <div>
               <strong>{{ editingEngineProfileId ? 'Edit Engine Profile' : 'Create Engine Profile' }}</strong>
-              <p>{{ editingEngineProfileId ? 'Changes are shared by every assigned vessel.' : 'Create a reusable
-                profile for vessels with the same engine model.' }}</p>
+              <p *ngIf="editingEngineProfileId">Affects all linked vessels.</p>
             </div>
             <span *ngIf="editingEngineProfileId">{{ engineProfileUsageCount(editingEngineProfileId) }}
               vessel(s)</span>
@@ -457,7 +584,6 @@
               <datalist id="engine-type-suggestions">
                 <option *ngFor="let option of engineCategoryOptions" [value]="option.label"></option>
               </datalist>
-              <small class="field-help">Type any engine or machinery class. Standard types are suggested, not enforced.</small>
             </label>
             <label class="full"><span>Description</span><textarea rows="2" [(ngModel)]="engineProfileForm.description"
                 placeholder="Operational notes or engine specification source"></textarea></label>
@@ -466,6 +592,18 @@
 
           <div class="engine-profile-save-notice" *ngIf="engineProfileSaveNotice"><i class="fa fa-info-circle"></i>{{
             engineProfileSaveNotice }}</div>
+          <details class="engine-tag-details engine-profile-tag-details">
+            <summary>Telemetry Tags</summary>
+            <p>API tags or &#123;prefix&#125; patterns.</p>
+            <div class="engine-tag-fields">
+              <label *ngFor="let field of engineRealtimeMappingFields">
+                <span>{{ field.label }}</span>
+                <input type="text" [ngModel]="engineProfileForm.telemetryMapping[field.key] || ''"
+                  (ngModelChange)="engineProfileForm.telemetryMapping[field.key] = $event"
+                  [placeholder]="field.example" [disabled]="engineProfileSaving" />
+              </label>
+            </div>
+          </details>
           <div class="engine-profile-editor-actions">
             <button type="button" class="cancel-btn" (click)="startNewEngineProfile()"
               [disabled]="engineProfileSaving">Clear</button>
@@ -483,8 +621,7 @@
             <div class="realtime-detection-preview-head">
               <span><i class="fa fa-search"></i></span>
               <div>
-                <strong>Realtime Detection Preview</strong>
-                <small>No engine assignment has been changed yet. Review the result before applying.</small>
+                <strong>Detected Engines</strong>
               </div>
               <span class="preview-prefix">{{ form.prefix }}</span>
             </div>
@@ -507,8 +644,7 @@
           <div class="engine-connection-summary" *ngIf="hasRealtimeEngineAssignments">
             <span class="engine-connection-icon"><i class="fa fa-link"></i></span>
             <div class="engine-connection-copy">
-              <strong>Realtime machinery applied</strong>
-              <small>{{ realtimeMachineryNotice }}</small>
+              <strong>Realtime Engines</strong>
             </div>
             <span class="engine-source-status">
               <i class="fa fa-circle"></i> Applied
@@ -583,7 +719,7 @@
                   </label>
 
                   <label [class.full]="isRealtimeAssignment(assignment)">
-                    <span>Shared engine profile</span>
+                    <span>Engine profile</span>
                     <select [(ngModel)]="assignment.profileId"
                       (ngModelChange)="onEngineAssignmentProfileChange(assignment)"
                       [disabled]="engineProfilesLoading || isSavingVessel">
@@ -595,30 +731,88 @@
                       </option>
                     </select>
                   </label>
-
                 </div>
 
-                <div class="engine-editor-footer">
-                  <div class="engine-profile-context"
-                    *ngIf="engineProfileForAssignment(assignment) as profile; else noProfileContext">
-                    <i class="fa fa-check-circle"></i>
-                    <span>
-                      <strong>{{ profile.name }}</strong>
-                      <small>{{ engineProfileTypeLabel(profile) }} · Shared profile linked</small>
-                    </span>
-                  </div>
-                  <ng-template #noProfileContext>
-                    <div class="engine-profile-context" [class.warning]="isRealtimeAssignment(assignment)">
-                      <i class="fa" [ngClass]="isRealtimeAssignment(assignment) ? 'fa-exclamation-triangle' : 'fa-pencil'"></i>
-                      <span>
-                        <strong>{{ isRealtimeAssignment(assignment) ? 'Profile required' : 'Manual engine' }}</strong>
-                        <small>{{ isRealtimeAssignment(assignment) ? 'Select a profile to identify this Realtime machinery position.' : 'Engine name is saved. Linking a shared profile is optional.' }}</small>
-                      </span>
+                  <div class="engine-reuse-config" *ngIf="isRealtimeAssignment(assignment)">
+                    <div class="engine-reuse-heading"><i class="fa fa-link"></i>
+                      <strong>Dashboard Configuration</strong>
                     </div>
-                  </ng-template>
+                    <div class="engine-reuse-fields">
+                      <div class="engine-dashboard-position">
+                        <span class="engine-position-label">Dashboard Position</span>
+                        <div class="engine-position-inputs">
+                          <label><span>Row (1–{{ engineMaxRows }})</span>
+                            <input type="number" inputmode="numeric" min="1" [max]="engineMaxRows" step="1" required
+                              [ngModel]="assignment.realtimeRow ?? null"
+                              (ngModelChange)="onEnginePositionChange(assignment, 'row', $event)"
+                              [disabled]="isSavingVessel" [attr.aria-invalid]="!!enginePositionError(assignment, 'row')"
+                              [attr.aria-describedby]="enginePositionError(assignment) ? 'engine-position-error-' + assignment.id : null" />
+                          </label>
+                          <label><span>Column (1–{{ engineMaxColumns }})</span>
+                            <input type="number" inputmode="numeric" min="1" [max]="engineMaxColumns" step="1" required
+                              [ngModel]="assignment.realtimeCol ?? null"
+                              (ngModelChange)="onEnginePositionChange(assignment, 'col', $event)"
+                              [disabled]="isSavingVessel" [attr.aria-invalid]="!!enginePositionError(assignment, 'col')"
+                              [attr.aria-describedby]="enginePositionError(assignment) ? 'engine-position-error-' + assignment.id : null" />
+                          </label>
+                        </div>
+                        <small class="engine-position-error" *ngIf="enginePositionError(assignment) as positionError" [id]="'engine-position-error-' + assignment.id" role="status">{{ positionError }}</small>
+                      </div>
+                      <label><span>Card renderer</span>
+                        <select [(ngModel)]="assignment.realtimeType" [disabled]="isSavingVessel">
+                          <option *ngFor="let option of engineRealtimeRendererOptions" [value]="option.type"
+                            [disabled]="!isRealtimeRendererSupported(option.type, assignment)">
+                            {{ option.label }}
+                          </option>
+                        </select>
+                      </label>
+                      <label><span>Physical telemetry tag prefix</span>
+                        <input type="text" [(ngModel)]="assignment.telemetryPrefix"
+                          placeholder="Auto: PME / DG1 / PPS..." [disabled]="isSavingVessel"
+                          title="If the API uses MAIN1_FIN_RATE instead of PME_FIN_RATE, enter MAIN1" />
+                      </label>
+                    </div>
+                    <details class="engine-tag-details engine-display-details">
+                      <summary>Display Sections</summary>
+                      <div class="engine-horizontal-sections">
+                        <div class="engine-horizontal-section" *ngFor="let section of getEngineHorizontalSections(assignment)">
+                          <label class="engine-section-toggle">
+                            <input type="checkbox"
+                              [ngModel]="isEngineHorizontalSectionEnabled(assignment, section.id)"
+                              (ngModelChange)="setEngineHorizontalSectionEnabled(assignment, section.id, $event)"
+                              [disabled]="isSavingVessel" />
+                            <span>{{ section.label }}</span>
+                          </label>
+                          <div class="engine-section-parameters" *ngIf="isEngineHorizontalSectionEnabled(assignment, section.id) && section.parameters.length">
+                            <label class="engine-parameter-option" *ngFor="let field of section.parameters">
+                              <input type="checkbox" [ngModel]="isEngineParameterEnabled(assignment, field)"
+                                (ngModelChange)="setEngineParameterEnabled(assignment, field, $event)" [disabled]="isSavingVessel" />
+                              <span>{{ engineParameterLabel(field) }}</span>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </details>
+
+                    <details class="engine-tag-details">
+                      <summary>Tag Overrides</summary>
+                      <p>Blank = profile default.</p>
+                      <div class="engine-tag-fields">
+                        <label *ngFor="let field of engineRealtimeMappingFields">
+                          <span>{{ field.label }}</span>
+                          <input type="text" [ngModel]="getEngineTelemetryOverride(assignment, field.key)"
+                            (ngModelChange)="setEngineTelemetryOverride(assignment, field.key, $event)"
+                            [placeholder]="field.example" [disabled]="isSavingVessel" />
+                        </label>
+                      </div>
+                    </details>
+                  </div>
+
+
+                <div class="engine-editor-footer">
 
                   <button type="button" class="remove-engine-btn professional-remove"
-                    *ngIf="!isRealtimeAssignment(assignment)" (click)="removeEngineAssignment(assignment.id)"
+                    (click)="removeEngineAssignment(assignment.id)"
                     [disabled]="isSavingVessel">
                     <i class="fa fa-trash-o"></i> Remove Engine
                   </button>
@@ -631,18 +825,16 @@
             <span class="engine-pro-empty-icon"><i class="fa fa-cog"></i></span>
             <span class="engine-pro-empty-copy">
               <strong>No engines configured</strong>
-              <small>Add an engine manually above or import machinery positions from Realtime.</small>
             </span>
           </div>
 
 
         </section>
 
-        <div class="save-message" *ngIf="saveNotice">{{ saveNotice }}</div>
       </div>
 
-
       <footer>
+        <div class="save-message vessel-save-notice" *ngIf="saveNotice" role="status">{{ saveNotice }}</div>
         <button type="button" class="cancel-btn" (click)="closeDrawer()">Cancel</button>
         <button type="button" class="primary-btn" (click)="saveVessel()" [disabled]="isSavingVessel || engineProfileSaving"><i class="fa"
             [ngClass]="isSavingVessel ? 'fa-spinner fa-spin' : 'fa-save'"></i> {{ isSavingVessel ? 'Saving...' : 'Save Vessel' }}</button>

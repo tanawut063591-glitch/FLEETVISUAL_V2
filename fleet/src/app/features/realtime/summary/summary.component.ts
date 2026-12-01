@@ -57,7 +57,7 @@ export class SummaryComponent {
     }
 
     window.open(
-      `https://www.google.com/maps/?q=${latitude},${longitude}`,
+      `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=15/${latitude}/${longitude}`,
       '_blank',
       'noopener,noreferrer'
     );

@@ -1,3 +1,4 @@
+import { getVesselImageSource } from '../../shared/utils/vessel-image.util';
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
@@ -13,11 +14,17 @@ import {
 import * as fvInfoActions from '../actions/fv-info.action';
 import * as fvInfoReducer from '../reducers/fv-info.reducer';
 
+import { FleetVesselDataService } from '../../shared/services/fleet-vessel-data.service';
 import { NewHttpClientService } from '../../shared/services/http-client1.service';
 import { FV } from '../models/fv.model';
 
 interface ApiVesselInfo {
   id?: string;
+  desc?: string;
+  img?: string;
+  lat?: number | string;
+  long?: number | string;
+  metadataOnly?: boolean;
   name?: string;
   description?: string;
   image?: string;
@@ -40,13 +47,14 @@ export class FvInfoEffects {
   private readonly actions$ = inject(Actions);
   private readonly store = inject(Store<any>);
   private readonly newHttp = inject(NewHttpClientService);
+  private readonly fleetVessels = inject(FleetVesselDataService);
 
   loadFvInfos$ = createEffect(() =>
     this.actions$.pipe(
       ofType(fvInfoActions.INIT_FV_INFO),
       withLatestFrom(this.store.select(fvInfoReducer.getFvInfoState)),
       exhaustMap(([_, storeState]: [any, any]) =>
-        from(this.newHttp.getVesselInfo2()).pipe(
+        from(this.fleetVessels.loadVessels()).pipe(
           map((response: ApiVesselInfo[] = []) => {
             const oldFvState: FV[] =
               storeState && Array.isArray(storeState.fvState)
@@ -69,17 +77,17 @@ export class FvInfoEffects {
               const oldItem = oldFvState.find(
                 (old: FV) =>
                   old.fvInfo &&
-                  old.fvInfo.name === item.name
+                  (item.prefix ? old.fvInfo.prefix === item.prefix : old.fvInfo.name === item.name)
               );
 
-              const lat = item.lattitude ?? item.latitude ?? '';
-              const long = item.longtitude ?? item.longitude ?? '';
-              const timestamp = this.safeDate(item.timestamp);
+              const lat = item.lat ?? item.lattitude ?? item.latitude ?? '';
+              const long = item.long ?? item.longtitude ?? item.longitude ?? '';
+              const timestamp = item.metadataOnly ? undefined : this.safeDate(item.timestamp);
 
               return {
                 fvInfo: {
-                  desc: item.description || '',
-                  img: item.image || '',
+                  desc: item.desc || item.description || '',
+                  img: getVesselImageSource(item, item.img || item.image),
                   lat: String(lat),
                   long: String(long),
                   name: item.name || '',
@@ -95,8 +103,9 @@ export class FvInfoEffects {
               const activeIndex = activeVessel
                 ? nextData.findIndex(
                     (item: FV) =>
-                      item.fvInfo.name === activeVessel.fvInfo.name ||
-                      item.fvInfo.prefix === activeVessel.fvInfo.prefix
+                      activeVessel.fvInfo.prefix
+                        ? item.fvInfo.prefix === activeVessel.fvInfo.prefix
+                        : item.fvInfo.name === activeVessel.fvInfo.name
                   )
                 : -1;
 
@@ -119,7 +128,7 @@ export class FvInfoEffects {
               }
             }
 
-            const finalData = nextData.length > 0 ? nextData : oldFvState;
+            const finalData = nextData;
 
             return new fvInfoActions.GetFvInfoSuccess(finalData);
           }),
@@ -162,8 +171,7 @@ export class FvInfoEffects {
             fvInfo: {
               ...item.fvInfo,
               active:
-                itemName === selectedName ||
-                itemPrefix === selectedPrefix,
+                selectedPrefix ? itemPrefix === selectedPrefix : !!selectedName && itemName === selectedName,
             },
           };
         });

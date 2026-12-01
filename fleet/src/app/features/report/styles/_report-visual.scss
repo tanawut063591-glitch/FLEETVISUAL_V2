@@ -1513,7 +1513,8 @@ app-report .report-book-table td:last-child {
   border-right: 0;
 }
 
-app-report .report-book-table tbody tr:last-child td,
+app-report .report-book-table tbody:last-child tr:last-child th,
+app-report .report-book-table tbody:last-child tr:last-child td,
 app-report .report-book-table tfoot tr:last-child td,
 app-report .report-book-table tfoot tr:last-child th {
   border-bottom: 0;
@@ -3340,6 +3341,11 @@ app-report .engineering-line--shaft-rpm {
   stroke: var(--report-series-shaft-rpm, #3559a8);
 }
 
+/* M/E speed must contrast with the blue Port fuel bars. */
+app-report .engineering-line--me-rpm {
+  stroke: var(--report-series-me-rpm, #8b5cf6);
+}
+
 app-report .engineering-line--engine-load {
   stroke: var(--report-series-engine-load, #c026d3);
 }
@@ -3362,6 +3368,11 @@ app-report .engineering-marker--shaft-run {
 
 app-report .engineering-marker--shaft-rpm {
   stroke: var(--report-series-shaft-rpm, #3559a8);
+}
+
+/* M/E speed must contrast with the blue Port fuel bars. */
+app-report .engineering-marker--me-rpm {
+  stroke: var(--report-series-me-rpm, #8b5cf6);
 }
 
 app-report .engineering-marker--engine-load {
@@ -3417,6 +3428,10 @@ app-report .daily-chart-legend--machinery .shaft-run {
 
 app-report .daily-chart-legend--machinery .shaft-rpm {
   color: var(--report-series-shaft-rpm, #3559a8);
+}
+
+app-report .daily-chart-legend--machinery .me-rpm {
+  color: var(--report-series-me-rpm, #8b5cf6);
 }
 
 app-report .daily-chart-legend--machinery .engine-load {
@@ -3488,6 +3503,10 @@ app-report .daily-chart-legend--machinery .shaft-run {
 
 app-report .daily-chart-legend--machinery .shaft-rpm {
   color: var(--report-series-shaft-rpm, #3559a8) !important;
+}
+
+app-report .daily-chart-legend--machinery .me-rpm {
+  color: var(--report-series-me-rpm, #8b5cf6) !important;
 }
 
 app-report .daily-chart-legend--machinery .engine-load {
@@ -3713,7 +3732,7 @@ app-report .daily-engineering-gate {
   border: 1px solid var(--report-line);
   background: var(--report-card);
   box-shadow: var(--report-shadow);
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   padding: 10px;
 }
 

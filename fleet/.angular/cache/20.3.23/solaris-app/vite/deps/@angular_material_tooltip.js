@@ -1,9 +1,4 @@
 import {
-  BreakpointObserver,
-  MediaMatcher,
-  coerceArray
-} from "./chunk-62WPBZCW.js";
-import {
   CdkScrollableModule,
   ScrollDispatcher,
   ScrollingModule,
@@ -16,6 +11,11 @@ import {
   BidiModule,
   Directionality
 } from "./chunk-YRZJHCMS.js";
+import {
+  BreakpointObserver,
+  MediaMatcher,
+  coerceArray
+} from "./chunk-62WPBZCW.js";
 import {
   Platform
 } from "./chunk-KLEZ3HFY.js";
@@ -80,10 +80,10 @@ import {
   ɵɵtextInterpolate,
   ɵɵviewQuery
 } from "./chunk-M2DAZTYR.js";
-import "./chunk-JRFR6BLO.js";
 import {
   isObservable
 } from "./chunk-HWYXSU2G.js";
+import "./chunk-JRFR6BLO.js";
 import {
   BehaviorSubject,
   Observable,

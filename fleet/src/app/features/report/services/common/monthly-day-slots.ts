@@ -8,7 +8,7 @@
  * monthly chart/table always maintains the same 1..31 reference axis.
  */
 export function buildMonthlyDailySlots<T extends { hour: number; active: boolean }>(
-  reports: readonly { periodStart: Date; hourly: readonly T[] }[],
+  reports: readonly { periodStart: Date; hourly: readonly T[]; hasHistorianSamples?: boolean }[],
   monthStart: Date,
 ): T[] {
   const year = monthStart.getFullYear();
@@ -26,7 +26,7 @@ export function buildMonthlyDailySlots<T extends { hour: number; active: boolean
     const date = report.periodStart;
     if (date.getFullYear() === year && date.getMonth() === month &&
         date.getDate() >= 1 && date.getDate() <= daysInMonth) {
-      days.set(date.getDate(), report.hourly);
+      days.set(date.getDate(), report.hasHistorianSamples === false ? [] : report.hourly);
     }
   }
 

@@ -49,7 +49,7 @@ button:disabled {
   align-items: flex-start;
   justify-content: space-between;
   gap: 22px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .page-heading {
@@ -93,7 +93,7 @@ button:disabled {
 .refresh-btn {
   height: 42px;
   border: 1px solid var(--border-color);
-  border-radius: 11px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--card-bg);
   color: var(--primary-txt);
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease,
@@ -162,8 +162,8 @@ button:disabled {
 
 .connection-strip {
   min-height: 34px;
-  margin-bottom: 12px;
-  padding: 0 3px;
+  margin-bottom: 0;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -266,7 +266,7 @@ button:disabled {
   gap: 14px;
   overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: 15px;
+  border-radius: var(--fleet-radius-standard);
   background: linear-gradient(180deg, var(--card-bg), var(--surface-bg-2));
   box-shadow: var(--shadow-card);
   transition: transform 170ms ease, box-shadow 170ms ease, border-color 170ms ease;
@@ -374,7 +374,7 @@ button:disabled {
   margin-bottom: 12px;
   padding: 13px;
   border: 1px solid var(--border-color);
-  border-radius: 15px;
+  border-radius: var(--fleet-radius-standard);
   background: color-mix(in srgb, var(--card-bg) 96%, transparent);
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
 }
@@ -386,7 +386,7 @@ button:disabled {
   align-items: center;
   gap: 9px;
   border: 1px solid var(--border-color);
-  border-radius: 11px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--surface-bg-2);
 }
 
@@ -410,7 +410,7 @@ button:disabled {
   height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border-color);
-  border-radius: 11px;
+  border-radius: var(--fleet-radius-standard);
   outline: 0;
   background: var(--surface-bg-2);
   color: var(--primary-txt);
@@ -422,7 +422,7 @@ button:disabled {
   height: 44px;
   padding: 0 15px;
   border: 1px solid var(--border-color);
-  border-radius: 11px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--card-bg);
   color: var(--secondary-txt);
   font-size: 11px;
@@ -439,7 +439,7 @@ button:disabled {
   min-height: 400px;
   overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: 17px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--card-bg);
   box-shadow: var(--shadow-card);
 }
@@ -483,7 +483,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 10px;
   font-weight: 900;
   white-space: nowrap;
@@ -541,7 +541,7 @@ button:disabled {
   height: 38px;
   padding: 0 15px;
   border: 1px solid var(--accent-border);
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--accent-soft);
   color: var(--active-txt);
   font-size: 11px;
@@ -562,7 +562,7 @@ button:disabled {
   height: 50px;
   display: grid;
   place-items: center;
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 20px;
 }
 
@@ -722,7 +722,7 @@ tr[data-severity='unknown'] .row-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   font-size: 9px;
   font-weight: 900;
   white-space: nowrap;
@@ -787,7 +787,7 @@ tr[data-severity='unknown'] .row-dot {
 .actions-cell button {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 .actions-cell button:hover {
@@ -848,7 +848,7 @@ tr[data-severity='unknown'] .row-dot {
   width: 32px;
   height: 32px;
   border: 1px solid var(--border-color);
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--card-bg);
   color: var(--secondary-txt);
   font-size: 11px;
@@ -934,7 +934,7 @@ tr[data-severity='unknown'] .row-dot {
 .detail-header button {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--surface-bg-2);
 }
 
@@ -944,7 +944,7 @@ tr[data-severity='unknown'] .row-dot {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--surface-bg-2);
 }
 
@@ -971,7 +971,7 @@ tr[data-severity='unknown'] .row-dot {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
   background: color-mix(in srgb, currentColor 10%, var(--card-bg));
   font-size: 18px;
 }
@@ -1010,7 +1010,7 @@ tr[data-severity='unknown'] .row-dot {
   display: grid;
   gap: 0;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
   overflow: hidden;
 }
 
@@ -1051,7 +1051,7 @@ tr[data-severity='unknown'] .row-dot {
 .raw-payload {
   margin-top: 14px;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
   overflow: hidden;
 }
 
@@ -1086,7 +1086,7 @@ tr[data-severity='unknown'] .row-dot {
   align-items: center;
   gap: 12px;
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
   background: var(--card-bg);
   box-shadow: 0 22px 55px rgba(2, 6, 23, 0.24);
   animation: toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1098,7 +1098,7 @@ tr[data-severity='unknown'] .row-dot {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
   color: var(--alert-info);
   background: var(--alert-info-soft);
 }
@@ -1142,7 +1142,7 @@ tr[data-severity='unknown'] .row-dot {
 .new-alert-toast>button {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 :host-context([data-theme='dark']) .alarm-page {
@@ -1185,15 +1185,6 @@ tr[data-severity='unknown'] .row-dot {
 }
 
 @media (max-width: 1380px) {
-  .page-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .toolbar-actions {
-    justify-content: flex-start;
-  }
-
   .filter-panel {
     grid-template-columns: minmax(260px, 1.5fr) repeat(2, minmax(150px, 1fr)) auto;
   }
@@ -1227,21 +1218,12 @@ tr[data-severity='unknown'] .row-dot {
     padding: 14px 12px 28px;
   }
 
-  .toolbar-actions,
-  .top-search,
-  .toolbar-btn,
-  app-date-range-toolbar {
-    width: 100%;
-  }
-
-  .connection-strip,
   .feed-header,
   .feed-footer {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .connection-actions,
   .feed-header-meta,
   .pagination {
     width: 100%;
@@ -1288,7 +1270,7 @@ tr[data-severity='unknown'] .row-dot {
   align-items: center;
   gap: 11px;
   border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border-color));
-  border-radius: 14px;
+  border-radius: var(--fleet-radius-standard);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--card-bg)), var(--card-bg));
   color: var(--primary-txt);
@@ -1313,7 +1295,7 @@ tr[data-severity='unknown'] .row-dot {
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
   color: #fff;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 25%, transparent);
@@ -1361,9 +1343,9 @@ tr[data-severity='unknown'] .row-dot {
    interactive controls and panels more structured.
    ========================================================= */
 .alarm-page {
-  --alarm-radius-lg: 8px;
-  --alarm-radius-md: 7px;
-  --alarm-radius-sm: 5px;
+  --alarm-radius-lg: 4px;
+  --alarm-radius-md: 4px;
+  --alarm-radius-sm: 4px;
 }
 
 .top-search,
@@ -1385,7 +1367,7 @@ tr[data-severity='unknown'] .row-dot {
 }
 
 .summary-card::after {
-  border-radius: 10px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 .summary-icon,
@@ -1409,7 +1391,7 @@ tr[data-severity='unknown'] .row-dot {
 .pagination button,
 .detail-header button,
 .new-alert-toast > button {
-  border-radius: 6px;
+  border-radius: var(--fleet-radius-standard);
 }
 
 .detail-list,

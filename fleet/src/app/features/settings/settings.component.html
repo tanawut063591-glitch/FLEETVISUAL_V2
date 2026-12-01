@@ -1,13 +1,16 @@
 <div class="settings-page">
   <header class="settings-header">
-    <div>
-      <h1>Settings</h1>
-      <p>Manage system preferences, users and vessel configuration</p>
+    <div class="settings-heading-content">
+      <div class="settings-title-row">
+        <i class="fa fa-cog settings-title-icon" aria-hidden="true"></i>
+        <h1>Settings</h1>
+      </div>
+
     </div>
   </header>
 
   <nav class="settings-tabs" aria-label="Settings sections">
-    <button type="button" *ngFor="let tab of tabs" [class.active]="activeTab === tab.id" (click)="selectTab(tab.id)">
+    <button type="button" *ngFor="let tab of tabs" [class.active]="activeTab === tab.id" [attr.aria-current]="activeTab === tab.id ? 'page' : null" (click)="selectTab(tab.id)">
       <i [class]="tab.icon"></i>
       {{ tab.label }}
     </button>

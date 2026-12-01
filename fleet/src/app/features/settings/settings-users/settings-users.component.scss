@@ -1,0 +1,202 @@
+@use '../settings-shared' as shared;
+@include shared.styles("users");
+
+/*
+ * Section-specific Settings styles.
+ * Shared Settings rules are defined in _settings-shared.scss.
+ * Add overrides for this section here so future UI edits stay easy to find.
+ */
+
+.settings-section-scope {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+
+/* ==========================================================================
+   USER ACCESS — FIT TABLE WITHOUT HORIZONTAL SCROLL (2026-11-23)
+   Desktop: eight readable proportional columns within the panel width.
+   Laptop/mobile: the SAME data becomes accessible stacked cards.
+   Scoped exclusively to User Access (not Vessel Management tables).
+   ========================================================================== */
+.settings-section-scope .access-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.settings-section-scope .access-table-wrap .user-access-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+.settings-section-scope .access-table-wrap .user-access-table :is(th, td) {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px 7px;
+  vertical-align: middle;
+}
+/* Sum: 100%; change one width here only when changing the table structure. */
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(1) { width: 18%; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(2) { width: 11%; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(3) { width: 19%; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(4) { width: 14%; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(5) { width: 8%; text-align: center; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(6) { width: 10%; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(7) { width: 11%; }
+.settings-section-scope .access-table-wrap .user-access-table :is(th,td):nth-child(8) { width: 9%; text-align: center; }
+.settings-section-scope .user-access-table .user-identity,
+.settings-section-scope .user-access-table .access-scope-cell { min-width: 0; max-width: 100%; }
+.settings-section-scope .user-access-table .user-identity > span:last-child { flex: 1 1 0; min-width: 0; }
+.settings-section-scope .user-access-table .access-scope-cell :is(strong,small),
+.settings-section-scope .user-access-table .user-identity :is(strong,small) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section-scope .user-access-table .group-chip-list { min-width: 0; max-width: 100%; }
+.settings-section-scope .user-access-table .group-chip-list span { min-width: 0; max-width: 100%; }
+.settings-section-scope .user-access-table td:nth-child(7) {
+  font-size: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.settings-section-scope .user-access-table .access-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  width: 100%;
+}
+.settings-section-scope .user-access-table .access-actions button {
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+}
+/* Sticky action columns were only needed when horizontal scrolling was enabled. */
+.settings-section-scope .user-access-table th:last-child,
+.settings-section-scope .user-access-table td:last-child {
+  position: static !important;
+  right: auto;
+  box-shadow: none !important;
+}
+.settings-section-scope .access-scroll-hint { display: none !important; }
+
+/* When the main panel becomes narrow, use a legible card layout instead
+   of squeezing eight columns or introducing a horizontal scrollbar. */
+@media (max-width: 1280px) {
+  .settings-section-scope .access-table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  .settings-section-scope .access-table-wrap .user-access-table,
+  .settings-section-scope .access-table-wrap .user-access-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  .settings-section-scope .access-table-wrap .user-access-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .settings-section-scope .access-table-wrap .user-access-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0 0 12px;
+    gap: 0 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--set-border);
+    border-radius: var(--fleet-radius-standard);
+    background: var(--set-surface);
+    box-shadow: var(--set-shadow-soft);
+  }
+  .settings-section-scope .access-table-wrap .user-access-table tbody td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    width: auto !important;
+    min-width: 0;
+    border: 0;
+    border-bottom: 1px solid var(--set-border);
+    padding: 10px 4px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    background: transparent;
+  }
+  .settings-section-scope .access-table-wrap .user-access-table tbody td::before {
+    content: attr(data-label);
+    color: var(--set-muted);
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .045em;
+  }
+  .settings-section-scope .user-access-table td[data-label='User']           { order: 1; grid-column: span 2; }
+  .settings-section-scope .user-access-table td[data-label='Role']           { order: 2; grid-column: span 1; }
+  .settings-section-scope .user-access-table td[data-label='Status']         { order: 3; grid-column: span 1; }
+  .settings-section-scope .user-access-table td[data-label='Vessel Access']  { order: 4; grid-column: span 2; }
+  .settings-section-scope .user-access-table td[data-label='Assigned Scope'] { order: 5; grid-column: span 1; }
+  .settings-section-scope .user-access-table td[data-label='Modules']        { order: 6; grid-column: span 1; }
+  .settings-section-scope .user-access-table td[data-label='Updated']        { order: 7; grid-column: span 2; }
+  .settings-section-scope .user-access-table td[data-label='Actions']        { order: 8; grid-column: span 2; }
+  .settings-section-scope .user-access-table .access-actions { justify-content: flex-start; }
+  .settings-section-scope .user-access-table td.empty-table {
+    grid-column: 1 / -1;
+    width: 100% !important;
+    padding: 20px;
+  }
+  .settings-section-scope .user-access-table td.empty-table::before { content: none; }
+}
+@media (max-width: 680px) {
+  .settings-section-scope .access-table-wrap .user-access-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-section-scope .user-access-table td[data-label='User'],
+  .settings-section-scope .user-access-table td[data-label='Vessel Access'] { grid-column: 1 / -1; }
+  .settings-section-scope .user-access-table td[data-label='Role'],
+  .settings-section-scope .user-access-table td[data-label='Status'],
+  .settings-section-scope .user-access-table td[data-label='Assigned Scope'],
+  .settings-section-scope .user-access-table td[data-label='Modules'],
+  .settings-section-scope .user-access-table td[data-label='Updated'],
+  .settings-section-scope .user-access-table td[data-label='Actions'] { grid-column: span 1; }
+  .settings-section-scope .user-access-table td[data-label='Actions'] .access-actions {
+    display: flex;
+    width: 100%;
+    gap: 7px;
+  }
+  .settings-section-scope .user-access-table td[data-label='Actions'] .access-actions button {
+    flex: 0 0 34px;
+    width: 34px;
+    min-height: 34px;
+  }
+}
+@media (max-width: 410px) {
+  .settings-section-scope .access-table-wrap .user-access-table tbody tr { grid-template-columns: minmax(0, 1fr); }
+  .settings-section-scope .access-table-wrap .user-access-table tbody td { grid-column: 1 / -1 !important; }
+}
+
+@include shared.premium;
+@include shared.section-unified;
+
+@media (max-width: 680px) and (pointer: coarse) {
+  .settings-section-scope .user-access-drawer :is(.primary-btn, .ghost-btn, .close-btn) { min-height: 44px; }
+  .settings-section-scope .user-access-drawer input:not([type='checkbox']):not([type='radio']),
+  .settings-section-scope .user-access-drawer select { font-size: 16px; }
+  .settings-section-scope .user-access-table .access-actions button { min-width: 44px; min-height: 44px; }
+}

@@ -3,14 +3,17 @@
    Keep true circles (avatars, gauges, round status indicators), chart markers,
    switch thumbs and map controls untouched. Update values here for all themes. */
 :root {
-  --fleet-radius-surface: 8px;
-  --fleet-radius-card: 6px;
+  --fleet-radius-standard: 4px; /* Realtime, Past Track and shared navigation */
+  --fleet-radius-square: 0px;
+  --fleet-radius-surface: 4px;
+  --fleet-radius-card: 4px;
   --fleet-radius-field: 4px;
 }
 
 /* Global shell: primary navigation, vessel selector and account menu. */
 .fleet-header :is(
   .settings-action-btn,
+  .settings-action-wrap,
   .settings-dropdown,
   .dropdown-item,
   .dropdown-icon,
@@ -21,7 +24,7 @@
   .user-profile-pill,
   .logout-item
 ) {
-  border-radius: var(--fleet-radius-card) !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 .vessel-sidebar :is(
@@ -33,7 +36,7 @@
   .empty-icon
 ),
 .sidebar-toggle-btn {
-  border-radius: var(--fleet-radius-card) !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 /* Login: structured card and understated rectangular fields/buttons. */
@@ -94,28 +97,141 @@ app-report :is(
   border-radius: var(--fleet-radius-card) !important;
 }
 
-/* Realtime machinery and status surfaces; gauges remain circular. */
-.premium-dashboard :is(
+/* Realtime: industrial monitoring geometry, isolated from the shared shell.
+   All UI surfaces and controls use 4px; meter bars stay square.
+   Both themes use these same tokens. Do not round actual gauges, status
+   dots, map controls, or the physical motor illustration. */
+app-realtime .premium-dashboard {
+  --rt-radius-lg: var(--fleet-radius-standard);
+  --rt-radius-md: var(--fleet-radius-standard);
+  --rt-radius-sm: var(--fleet-radius-standard);
+}
+
+app-realtime .premium-dashboard :is(
   .dash-header,
+  .realtime-vessel-header,
   .kpi-card,
   .premium-card,
   .live-status-card,
   .today-summary-card,
   .dg-card,
   .ship-photo,
-  .realtime-vessel-header,
+  .ship-avatar
+) {
+  border-radius: var(--rt-radius-lg) !important;
+}
+
+app-realtime .premium-dashboard :is(
   .today-summary-pro__hero,
   .today-summary-pro__mini-card,
+  .today-summary-pro__position,
   .today-summary-pro__fuel,
   .today-summary-pro__fuel-primary,
-  .today-summary-pro__fuel-mini
+  .today-summary-pro__fuel-mini,
+  .today-summary-pro__fuel-metric,
+  .today-summary-pro__metric-pair > div,
+  .today-summary-pro__fuel-metrics > div,
+  .today-summary-pro__course-chip,
+  .map-wrapper,
+  .map-component > .map
 ) {
-  border-radius: var(--fleet-radius-card) !important;
+  border-radius: var(--rt-radius-md) !important;
 }
-app-main-engine :is(.fuel-panel, .powertrain, .machine-node, .footer-stat, .load-panel),
-app-aux-engine :is(.fuel-panel, .aux-powertrain, .aux-machine, .speed-card, .footer-stat),
-app-diesel-generator :is(.fuel-block, .fuel-circuit__node, .dg-load, .dg-output) {
-  border-radius: var(--fleet-radius-card) !important;
+
+app-realtime .premium-dashboard :is(
+  .kpi-icon,
+  .dg-header-icon,
+  .today-summary-pro__icon,
+  .today-summary-pro__mini-icon,
+  .today-summary-pro__fuel-icon,
+  .equipment-state-badge,
+  .badge-run,
+  .badge-online,
+  .date-badge,
+  .btn-live
+) {
+  border-radius: var(--rt-radius-sm) !important;
+}
+
+/* Quantitative bars must remain rectangular, independent of card radius. */
+app-realtime .premium-dashboard :is(
+  .today-summary-pro__progress-track,
+  .load-panel__track,
+  .dg-load__track,
+  .motor-rpm__track
+) {
+  border-radius: var(--fleet-radius-square) !important;
+}
+
+/* Machinery renderers: target named surfaces rather than all descendants.
+   Grid/flex rules and parameter visibility stay owned by each renderer. */
+app-realtime .premium-dashboard :is(
+  app-main-engine,
+  app-main-2engine,
+  app-aux-engine,
+  app-diesel-generator-no-rpm,
+  app-diesel-generator-no-rpm-vtotal,
+  app-electric-motor
+) :is(
+  .engine-console,
+  .aux-console,
+  .dg-monitor,
+  .motor-stage,
+  .motor-rpm,
+  .engine-telemetry-bar,
+  .aux-telemetry-bar,
+  .dg-live-strip,
+  .engine-live,
+  .aux-live,
+  .dg-live-metric,
+  .fuel-panel,
+  .fuel-block,
+  .powertrain,
+  .powertrain__metric,
+  .aux-powertrain,
+  .speed-card,
+  .footer-stat,
+  .footer-state,
+  .load-panel,
+  .dg-load,
+  .dg-output
+) {
+  border-radius: var(--rt-radius-md) !important;
+}
+
+app-realtime .premium-dashboard :is(
+  .engine-top-metric__icon,
+  .aux-top-metric__icon,
+  .dg-top-metric__icon,
+  .engine-telemetry-bar__icon,
+  .aux-telemetry-bar__icon,
+  .dg-live-strip__icon,
+  .dg-live-strip__label i,
+  .motor-rpm__icon,
+  .machine-node,
+  .aux-machine,
+  .fuel-circuit__node,
+  .fuel-panel__head > small,
+  .fuel-block__status,
+  .engine-core__ring,
+  .engine-core__icon,
+  .aux-core__ring,
+  .aux-core__icon,
+  .dg-core__orbit,
+  .dg-core__icon
+),
+app-realtime .premium-dashboard app-main-engine-electric :is(#engine, #gear) {
+  border-radius: var(--rt-radius-sm) !important;
+}
+
+app-realtime .premium-dashboard :is(
+  .dg-header-icon:not(.dg-header-icon--motor),
+  .engine-core__ring,
+  .aux-core__ring,
+  .dg-core__orbit
+)::after,
+app-realtime .premium-dashboard .dg-header-icon:not(.dg-header-icon--motor)::before {
+  border-radius: var(--rt-radius-sm) !important;
 }
 
 /* Data logger, historian table and chart workspace. */
@@ -166,12 +282,12 @@ app-diesel-generator :is(.fuel-block, .fuel-circuit__node, .dg-load, .dg-output)
   border-radius: var(--fleet-radius-field) !important;
 }
 /* Both class names are used across past-track variants. */
-.past-track-page :is(.range-toolbar, .route-info-bar, .state-box, .heading-block, .map-panel, .timeline-panel, .playback-panel),
-app-past-track :is(.range-toolbar, .route-info-bar, .state-box, .heading-block, .map-panel, .timeline-panel, .playback-panel) {
-  border-radius: var(--fleet-radius-card) !important;
+.past-track-page :is(.range-toolbar, .route-info-bar, .state-box, .map-panel, .timeline-panel, .playback-panel),
+app-past-track :is(.range-toolbar, .route-info-bar, .state-box, .map-panel, .timeline-panel, .playback-panel) {
+  border-radius: var(--fleet-radius-standard) !important;
 }
 app-past-track :is(.range-preset, .range-display, .inline-custom-range) {
-  border-radius: var(--fleet-radius-field) !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 app-activity-logs :is(.system-map-card, .metric-grid, .feed-card, .status-card),
 .activity-logs-page :is(.system-map-card, .metric-grid, .feed-card, .status-card) {

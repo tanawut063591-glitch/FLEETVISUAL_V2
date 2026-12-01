@@ -137,15 +137,14 @@
 
 
 :host-context([data-theme='dark']) {
-  background: #020305;
+  background: #0e0f12;
 }
 
 :host-context([data-theme='dark']) .main,
 :host-context([data-theme='dark']) .grid-content,
 :host-context([data-theme='dark']) .grid-sidenav {
   background:
-    radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.12), transparent 28%),
-    linear-gradient(180deg, #030407 0%, #020305 100%);
+    #15181d;
 }
 
 :host-context([data-theme='dark']) .grid-sidenav {
@@ -153,7 +152,7 @@
 }
 
 :host-context([data-theme='dark']) .grid-content.is-overview {
-  background: #05070b;
+  background: #0e0f12;
 }
 /* 2026-10: Prevent accidental horizontal scroll after route/zoom changes. */
 .main, .grid-content { max-width: 100%; }
@@ -162,3 +161,18 @@
   .main, .grid-content { scroll-behavior: auto; }
 }
 
+
+/* Desktop-only collapse; mobile keeps its existing vessel drawer. */
+@media (min-width: 1101px) {
+  .main.sidebar-collapsed {
+    grid-template-areas: "grid-header" "grid-content";
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main.sidebar-collapsed > .grid-sidenav { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .grid-content:not(.is-overview) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}

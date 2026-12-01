@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "timeoutMs": 10000,
+  "cacheSeconds": 0,
+  "userAccess": {
+    "enabled": true,
+    "url": "/gateway/settings/user-access",
+    "method": "POST",
+    "timeoutMs": 10000,
+    "cacheSeconds": 0
+  }
+}

@@ -16,7 +16,7 @@
 .data-table-card {
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid #dbe6f3;
-    border-radius: 15px;
+    border-radius: var(--fleet-radius-standard);
     overflow: hidden;
     box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08);
     backdrop-filter: blur(14px);
@@ -68,7 +68,7 @@
 .table-count-badge {
     height: 34px;
     padding: 0 13px;
-    border-radius: 999px;
+    border-radius: var(--fleet-radius-standard);
     border: 1px solid #dbeafe;
     background: #eff6ff;
     color: #2563eb;
@@ -84,7 +84,7 @@
 .logger-auto-btn,
 .logger-icon-btn {
     height: 36px;
-    border-radius: 9px;
+    border-radius: var(--fleet-radius-standard);
     border: 1px solid #d8e3f1;
     background: #ffffff;
     color: #475569;
@@ -220,9 +220,14 @@
     background: #ffffff;
 }
 
-.premium-table thead th {
+.premium-table thead {
     position: sticky;
     top: 0;
+    z-index: 10;
+}
+
+.premium-table thead th {
+    position: relative;
     z-index: 10;
     height: 74px;
     padding: 0;
@@ -236,8 +241,9 @@
 
 .th-sort-btn {
     width: 100%;
-    height: 74px;
-    padding: 8px 12px;
+    min-height: 74px;
+    height: auto;
+    padding: 8px 10px;
     border: none;
     background: transparent;
     display: flex;
@@ -284,10 +290,11 @@
 }
 
 .sensor-name {
-    max-width: 126px;
+    max-width: 170px;
     font-size: 10px;
-    line-height: 1.22;
+    line-height: 1.3;
     font-weight: 850;
+    overflow-wrap: anywhere;
     color: #475569;
     text-transform: uppercase;
     white-space: normal;
@@ -300,8 +307,7 @@
 }
 
 .premium-table thead tr.filter-row th {
-    position: sticky;
-    top: 74px;
+    position: relative;
     z-index: 9;
     height: 44px;
     padding: 7px 10px;
@@ -313,7 +319,7 @@
 .column-filter {
     width: 100%;
     height: 30px;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     border: 1px solid #d7e5f4;
     background: #f9fcff;
     padding: 0 9px;
@@ -372,6 +378,7 @@
     text-align: center;
     font-size: 12px;
     font-weight: 900;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
@@ -393,7 +400,7 @@
     color: #0f172a;
     text-align: left !important;
     font-weight: 950 !important;
-    box-shadow: 8px 0 16px rgba(15, 23, 42, 0.025);
+    box-shadow: none;
 }
 
 .premium-table tbody tr:nth-child(even) .time-cell {
@@ -472,7 +479,7 @@
     display: inline-flex;
     margin-top: 5px;
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--fleet-radius-standard);
     background: #f8fafc;
     color: #64748b;
     font-size: 10px;
@@ -526,7 +533,7 @@
     height: 36px;
     min-width: 70px;
     padding: 0 12px;
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
     border: 1px solid #d8e3f1;
     background: #f8fbff;
     color: #0f172a;
@@ -539,7 +546,7 @@
 .page-number {
     width: 36px;
     height: 36px;
-    border-radius: 9px;
+    border-radius: var(--fleet-radius-standard);
     border: 1px solid transparent;
     background: #ffffff;
     color: #0f172a;
@@ -579,9 +586,10 @@
 }
 
 .empty-state {
-    height: calc(100vh - 190px);
+    min-height: clamp(300px, calc(100dvh - 340px), 600px);
+    height: auto;
     border: 1px dashed #cbd5e1;
-    border-radius: 16px;
+    border-radius: var(--fleet-radius-standard);
     background: rgba(255, 255, 255, 0.92);
     display: flex;
     align-items: center;
@@ -595,13 +603,13 @@
 .empty-icon {
     width: 72px;
     height: 72px;
-    border-radius: 24px;
+    border-radius: var(--fleet-radius-standard);
     background: #eff6ff;
     color: #2563eb;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 34px;
+    font-size: 30px;
     margin-bottom: 12px;
 }
 
@@ -632,7 +640,7 @@
 .loading-box {
     height: 58px;
     padding: 0 22px;
-    border-radius: 18px;
+    border-radius: var(--fleet-radius-standard);
     background: #ffffff;
     border: 1px solid #e2e8f0;
     box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16);
@@ -667,7 +675,7 @@
     align-items: center;
     gap: 12px;
     border: 1px solid #fed7aa;
-    border-radius: 16px;
+    border-radius: var(--fleet-radius-standard);
     background: #fff7ed;
     color: #9a3412;
     box-shadow: 0 10px 28px rgba(154, 52, 18, 0.06);
@@ -771,13 +779,12 @@
 
 :host-context([data-theme="dark"]) .data-logger-page {
     background:
-        radial-gradient(circle at 18% -8%, rgba(37, 99, 235, 0.13), transparent 29%),
-        linear-gradient(180deg, #000000 0%, #03050a 46%, #000000 100%) !important;
+        #0e0f12 !important;
     color: #f8fafc !important;
 }
 
 :host-context([data-theme="dark"]) .data-table-card, :host-context([data-theme="dark"]) .empty-state, :host-context([data-theme="dark"]) .loading-box{
-    background: linear-gradient(180deg, rgba(14, 20, 30, 0.985) 0%, rgba(6, 10, 16, 0.99) 100%) !important;
+    background: linear-gradient(180deg, rgba(26, 28, 32, 0.985) 0%, rgba(21, 24, 29, 0.99) 100%) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
     color: #f8fafc !important;
     box-shadow:
@@ -787,7 +794,7 @@
 
 :host-context([data-theme="dark"]) .table-topbar,
 :host-context([data-theme="dark"]) .table-footer {
-    background: #090e16 !important;
+    background: #15181d !important;
     border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
@@ -800,13 +807,13 @@
 }
 
 :host-context([data-theme="dark"]) .interval-select, :host-context([data-theme="dark"]) .clear-filter-btn, :host-context([data-theme="dark"]) .setting-btn, :host-context([data-theme="dark"]) .logger-auto-btn, :host-context([data-theme="dark"]) .logger-icon-btn, :host-context([data-theme="dark"]) .table-count-badge, :host-context([data-theme="dark"]) .rows-select, :host-context([data-theme="dark"]) .page-arrow, :host-context([data-theme="dark"]) .page-number, :host-context([data-theme="dark"]) .legend-item em{
-    background: linear-gradient(180deg, #101722 0%, #0a0f17 100%) !important;
+    background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
     color: #cbd5e1 !important;
 }
 
 :host-context([data-theme="dark"]) .clear-filter-btn:hover, :host-context([data-theme="dark"]) .setting-btn:hover, :host-context([data-theme="dark"]) .logger-auto-btn:hover, :host-context([data-theme="dark"]) .logger-icon-btn:hover, :host-context([data-theme="dark"]) .interval-select:hover, :host-context([data-theme="dark"]) .page-arrow:hover, :host-context([data-theme="dark"]) .page-number:hover{
-    background: #111c2a !important;
+    background: #1a1c20 !important;
     color: #93c5fd !important;
     border-color: rgba(96, 165, 250, 0.46) !important;
 }
@@ -822,7 +829,7 @@
 }
 
 :host-context([data-theme="dark"]) .logger-toggle-dot {
-    background: #334155;
+    background: #34383f;
 }
 
 :host-context([data-theme="dark"]) .logger-auto-btn.active .logger-toggle-dot {
@@ -849,31 +856,31 @@
 
 :host-context([data-theme="dark"]) .table-scroll {
     border-color: rgba(148, 163, 184, 0.18) !important;
-    background: #05080d !important;
+    background: #0e0f12 !important;
 }
 
 :host-context([data-theme="dark"]) .table-scroll::-webkit-scrollbar-track {
-    background: #070b12 !important;
+    background: #15181d !important;
 }
 
 :host-context([data-theme="dark"]) .table-scroll::-webkit-scrollbar-thumb {
-    background: #263445 !important;
+    background: #282b31 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table {
-    background: #060a10 !important;
+    background: #15181d !important;
     color: #e2e8f0 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table thead th,
 :host-context([data-theme="dark"]) .time-col {
-    background: linear-gradient(180deg, #111925 0%, #0c121b 100%) !important;
+    background: linear-gradient(180deg, #1a1c20 0%, #1a1c20 100%) !important;
     border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table thead tr.filter-row th,
 :host-context([data-theme="dark"]) .premium-table thead tr.filter-row .time-col {
-    background: #0a1018 !important;
+    background: #15181d !important;
     border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
@@ -886,7 +893,7 @@
 }
 
 :host-context([data-theme="dark"]) .column-filter {
-    background: #070c13 !important;
+    background: #15181d !important;
     border-color: rgba(148, 163, 184, 0.24) !important;
     color: #e2e8f0 !important;
 }
@@ -896,46 +903,46 @@
 }
 
 :host-context([data-theme="dark"]) .column-filter:focus {
-    background: #0d1420 !important;
+    background: #1a1c20 !important;
     border-color: #3b82f6 !important;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14) !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody td,
 :host-context([data-theme="dark"]) .time-cell {
-    background: #080d14 !important;
+    background: #15181d !important;
     color: #e2e8f0 !important;
     border-color: rgba(148, 163, 184, 0.14) !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody tr:nth-child(even) td,
 :host-context([data-theme="dark"]) .premium-table tbody tr:nth-child(even) .time-cell {
-    background: #0b111a !important;
+    background: #15181d !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody tr:hover td,
 :host-context([data-theme="dark"]) .premium-table tbody tr:hover .time-cell {
-    background: #101c2b !important;
+    background: #1a1c20 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody td.cell-normal {
-    color: #059669 !important;
+    color: #4ade80 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody td.cell-warning {
-    color: #f97316 !important;
+    color: #fbbf24 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody td.cell-alarm {
-    color: #ef4444 !important;
+    color: #ff8085 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody td.cell-nodata {
-    color: #94a3b8 !important;
+    color: #b9c5d3 !important;
 }
 
 :host-context([data-theme="dark"]) .table-empty-row {
-    background: #080d14 !important;
+    background: #15181d !important;
 }
 
 :host-context([data-theme="dark"]) .empty-icon {
@@ -970,21 +977,18 @@
     height: 12px;
 }
 
-.premium-table thead .time-col {
-    left: auto !important;
-    z-index: 10 !important;
-    box-shadow: none !important;
-}
-
+.premium-table thead .time-col,
 .premium-table thead tr.filter-row .time-col {
-    left: auto !important;
-    z-index: 9 !important;
+    position: sticky;
+    left: 0;
+    z-index: 30 !important;
     box-shadow: none !important;
 }
 
 .premium-table tbody .time-cell {
-    position: static !important;
-    left: auto !important;
+    position: sticky;
+    left: 0;
+    z-index: 5;
     box-shadow: none !important;
 }
 
@@ -1000,7 +1004,7 @@
     }
 
     .data-table-card {
-        border-radius: 13px;
+        border-radius: var(--fleet-radius-standard);
     }
 
     .table-scroll {
@@ -1039,12 +1043,11 @@
 
 :host-context([data-theme="dark"]) .data-logger-page {
     background:
-        radial-gradient(circle at 18% -8%, rgba(37, 99, 235, 0.13), transparent 29%),
-        linear-gradient(180deg, #000000 0%, #03050a 46%, #000000 100%) !important;
+        #0e0f12 !important;
 }
 
 :host-context([data-theme="dark"]) .data-table-card, :host-context([data-theme="dark"]) .empty-state, :host-context([data-theme="dark"]) .loading-box{
-    background: linear-gradient(180deg, rgba(14, 20, 30, 0.985) 0%, rgba(6, 10, 16, 0.99) 100%) !important;
+    background: linear-gradient(180deg, rgba(26, 28, 32, 0.985) 0%, rgba(21, 24, 29, 0.99) 100%) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
     color: #f8fafc !important;
     box-shadow:
@@ -1054,15 +1057,14 @@
 
 :host-context([data-theme="dark"]) .data-logger-page {
     background:
-        radial-gradient(circle at 18% -8%, rgba(37, 99, 235, 0.15), transparent 28%),
-        linear-gradient(180deg, #000000 0%, #03050a 45%, #000000 100%) !important;
+        #0e0f12 !important;
     color: #f8fafc !important;
 }
 
 :host-context([data-theme="dark"]) .data-table-card, :host-context([data-theme="dark"]) .empty-state, :host-context([data-theme="dark"]) .loading-box{
     background: linear-gradient(180deg,
-            rgba(18, 25, 37, 0.98) 0%,
-            rgba(8, 12, 18, 0.98) 100%) !important;
+            rgba(26, 28, 32, 0.98) 0%,
+            rgba(21, 24, 29, 0.98) 100%) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
     color: #f8fafc !important;
     box-shadow:
@@ -1077,76 +1079,76 @@
 }
 
 :host-context([data-theme="dark"]) .interval-select, :host-context([data-theme="dark"]) .clear-filter-btn, :host-context([data-theme="dark"]) .setting-btn, :host-context([data-theme="dark"]) .logger-auto-btn, :host-context([data-theme="dark"]) .logger-icon-btn, :host-context([data-theme="dark"]) .table-count-badge, :host-context([data-theme="dark"]) .rows-select, :host-context([data-theme="dark"]) .page-arrow, :host-context([data-theme="dark"]) .page-number, :host-context([data-theme="dark"]) .legend-item em{
-    background: linear-gradient(180deg, #0f151f 0%, #090e15 100%) !important;
+    background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
 }
 
 :host-context([data-theme="dark"]) .clear-filter-btn:hover, :host-context([data-theme="dark"]) .setting-btn:hover, :host-context([data-theme="dark"]) .logger-auto-btn:hover, :host-context([data-theme="dark"]) .logger-icon-btn:hover, :host-context([data-theme="dark"]) .interval-select:hover, :host-context([data-theme="dark"]) .page-arrow:hover, :host-context([data-theme="dark"]) .page-number:hover{
-    background: #121a27 !important;
+    background: #1a1c20 !important;
 }
 
 :host-context([data-theme="dark"]) .table-scroll {
-    background: #05080d !important;
+    background: #0e0f12 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table {
-    background: #05080d !important;
+    background: #0e0f12 !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table thead th,
 :host-context([data-theme="dark"]) .time-col {
-    background: linear-gradient(180deg, #121925 0%, #080c12 100%) !important;
+    background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
     border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table thead tr.filter-row th,
 :host-context([data-theme="dark"]) .premium-table thead tr.filter-row .time-col {
-    background: #080c12 !important;
+    background: #15181d !important;
 }
 
 :host-context([data-theme="dark"]) .column-filter {
-    background: #05080d !important;
+    background: #0e0f12 !important;
     border-color: rgba(148, 163, 184, 0.20) !important;
 }
 
 :host-context([data-theme="dark"]) .column-filter:focus {
-    background: #0b111a !important;
+    background: #15181d !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody td,
 :host-context([data-theme="dark"]) .time-cell,
 :host-context([data-theme="dark"]) .table-empty-row {
-    background: #070b11 !important;
+    background: #15181d !important;
     border-color: rgba(148, 163, 184, 0.14) !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody tr:nth-child(even) td,
 :host-context([data-theme="dark"]) .premium-table tbody tr:nth-child(even) .time-cell {
-    background: #090e15 !important;
+    background: #15181d !important;
 }
 
 :host-context([data-theme="dark"]) .premium-table tbody tr:hover td,
 :host-context([data-theme="dark"]) .premium-table tbody tr:hover .time-cell {
-    background: #101824 !important;
+    background: #1a1c20 !important;
 }/* =========================================================
    Balanced professional corners — Data Logger
    Main surfaces: 10px, controls: 7–8px.
    Avoid both pill-heavy styling and overly sharp corners.
    ========================================================= */
 .data-table-card, .empty-state, .loading-box{
-    border-radius: 10px;
+    border-radius: var(--fleet-radius-standard);
 }
 
 .interval-select, .clear-filter-btn, .setting-btn, .logger-auto-btn, .logger-icon-btn, .rows-select, .page-arrow, .page-number, .column-filter{
-    border-radius: 7px;
+    border-radius: var(--fleet-radius-standard);
 }
 
 .table-count-badge {
-    border-radius: 8px;
+    border-radius: var(--fleet-radius-standard);
 }
 
 .legend-item em {
-    border-radius: 7px;
+    border-radius: var(--fleet-radius-standard);
 }
 
 /* Keep switches/status markers circular or pill-like where functionally appropriate. */
@@ -1157,7 +1159,7 @@
 
 @media screen and (max-width: 768px) {
     .data-table-card, .empty-state, .loading-box{
-        border-radius: 10px;
+        border-radius: var(--fleet-radius-standard);
     }
 }
 
@@ -1166,7 +1168,7 @@
    Data Logger uses the same frame treatment as Chart/Past Track.
    ========================================================= */
 .data-logger-page {
-    --ui-frame-radius: 10px;
+    --ui-frame-radius: 4px;
     --ui-frame-border: rgba(148, 163, 184, 0.28);
     --ui-frame-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
 }
@@ -1189,6 +1191,7 @@
 .data-logger-page { width: 100%; min-width: 0; max-width: 100%; overflow-x: clip; }
 .data-logger-page .data-table-card { min-width: 0; max-width: 100%; }
 .data-logger-page .table-actions { min-width: 0; flex-wrap: wrap; }
+.data-logger-page .footer-right, .data-logger-page .legend-wrap { min-width: 0; }
 .data-logger-page .table-scroll { max-width: 100%; }
 .data-logger-page :is(button, input, select):focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
@@ -1200,3 +1203,12 @@
   .data-logger-page .table-scroll { min-height: 0; height: clamp(380px, 56dvh, 690px) !important; }
 }
 
+.empty-state { box-sizing: border-box; padding: 24px 16px; }
+.empty-state .empty-icon { flex-shrink: 0; }
+@media (max-width: 760px) { .empty-state { min-height: 300px; } }
+
+/* Long vessel/tag names may wrap without covering the filter row. */
+.premium-table thead tr:first-child th:not(.time-col):not(.next-col) { min-width: 148px; }
+.premium-table .sort-icon { margin-left: 0; }
+
+.table-scroll:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: -2px; }

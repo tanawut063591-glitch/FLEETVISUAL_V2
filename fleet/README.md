@@ -1,59 +1,40 @@
-# SolarisApp
+# Fleet Visual
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.5.
+Angular fleet monitoring application. Use the project root (`fleet`) as the working directory.
 
-## Development server
-
-To start a local development server, run:
+## Setup and run
 
 ```bash
-ng serve
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+For the office network:
 
 ```bash
-ng generate component component-name
+npm run start:office
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Home/office API routing uses `tools/proxy.home-public.cjs`, `tools/proxy.office.cjs`, `tools/proxy-factory.cjs` and `home-settings.example.json`. Optional machine-specific overrides belong in `home-settings.local.json` (gitignored). Private office APIs may require approved network access.
+
+## Verification
 
 ```bash
-ng generate --help
+npm run test:gateway
+npm run build
+npm test -- --watch=false --browsers=ChromeHeadless
 ```
 
-## Building
+The last two checks require installed Angular dependencies; ChromeHeadless additionally needs a compatible Chrome installation. Gateway integration test 6 also requires Angular's installed proxy loader. Tests do not establish connectivity to the live company backend.
 
-To build the project run:
+## Map
 
-```bash
-ng build
-```
+Leaflet / OpenStreetMap settings: `src/app/shared/map/map-provider.config.ts`; shared runtime: `src/app/shared/map/fleet-map.ts`; map theme: `src/styles/themes/leaflet-map.scss`. Keep visible attribution and follow the OpenStreetMap public tile usage policy. The public service is not an unlimited or guaranteed production service.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Cleanup (2026-11-30)
 
-## Running unit tests
+Removed the obsolete `src/angular.json` and `proxy.conf.json` (the root workspace uses the CJS proxy files), unused demo `public/test.json` and `public/sitelist.json`, and eight legacy images in `public/images/` with no matching public-image URL in the checked source. Current UI images under `src/assets/` were retained, including dynamically resolved vessel and flag images. If an external deployment or backend still links directly to one of those legacy public URLs, restore the required asset from the original archive.
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+Removed the broken `test:user-access` command and its dedicated config because all four referenced spec files were absent. This does not remove any existing test implementation, but dedicated user-access coverage must be restored in a future change. Existing `*.spec.ts` and gateway tests remain.
 
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+No application logic, active workspace build config, dependencies, or map attribution was modified by this cleanup.

@@ -1,0 +1,2549 @@
+@use '../settings-shared' as shared;
+
+/* Vessel form and engine editor */
+/*
+ * Section-specific Settings styles.
+ * Shared Settings rules are defined in _settings-shared.scss.
+ * Add overrides for this section here so future UI edits stay easy to find.
+ */
+
+.settings-section-scope {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* =====================================================================
+   SETTINGS V19 — Vessel / Engine professional workspace
+   Page-local overrides only. Keeps the shared Settings stylesheet stable.
+   ===================================================================== */
+
+/* Vessel Groups: one clear creation action only (Add Group in heading). */
+.vessel-group-empty-clean {
+  grid-template-columns: 34px minmax(0, 1fr);
+  min-height: 64px;
+  padding: 11px 12px;
+  border-style: dashed;
+  border-radius: var(--fleet-radius-standard);
+}
+
+.vessel-group-empty-clean b {
+  color: var(--set-primary);
+  font-weight: 900;
+}
+
+/* Engine workspace hierarchy */
+.engine-pro-workspace {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--set-border);
+}
+
+.engine-pro-header {
+  margin-bottom: 10px !important;
+  padding: 12px 13px;
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  background: linear-gradient(180deg, var(--set-surface), var(--set-surface-2));
+  box-shadow: 0 6px 18px rgba(27, 63, 108, 0.045);
+}
+
+.engine-pro-heading-copy {
+  min-width: 0;
+}
+
+.engine-pro-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: var(--set-primary);
+  font-size: 7.4px;
+  font-weight: 900;
+  letter-spacing: 0.105em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.engine-pro-kicker i {
+  font-size: 8px;
+}
+
+.professional-engine-setup .engine-pro-header h3 {
+  color: var(--set-text);
+  font-size: 12.4px;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+}
+
+.professional-engine-setup .engine-pro-header p {
+  max-width: 350px;
+  margin-top: 4px;
+  color: var(--set-muted);
+  font-size: 8.7px;
+  font-weight: 650;
+  line-height: 1.48;
+}
+
+.engine-pro-actions {
+  flex: 0 0 auto;
+}
+
+.professional-engine-setup .engine-pro-actions .engine-count-chip,
+.professional-engine-setup .engine-pro-actions .engine-import-btn,
+.professional-engine-setup .engine-pro-actions .engine-library-btn {
+  min-height: 31px;
+  margin: 0;
+  border-radius: var(--fleet-radius-standard);
+  box-shadow: none;
+  font-size: 8px;
+}
+
+.professional-engine-setup .engine-pro-actions .engine-count-chip {
+  padding-inline: 8px;
+  border-color: var(--set-border);
+  color: var(--set-text);
+  background: var(--set-surface);
+}
+
+.professional-engine-setup .engine-pro-actions .engine-count-chip i {
+  color: var(--set-primary);
+}
+
+.professional-engine-setup .engine-pro-actions .engine-count-chip.unassigned {
+  color: var(--set-muted);
+  background: var(--set-surface);
+}
+
+.professional-engine-setup .engine-pro-actions .engine-import-btn {
+  border-color: rgba(18, 100, 245, 0.2);
+  color: var(--set-primary);
+  background: var(--set-primary-soft);
+}
+
+.professional-engine-setup .engine-pro-actions .engine-library-btn {
+  grid-column: auto;
+  padding: 0 10px;
+  border: 1px solid var(--set-border);
+  color: var(--set-text);
+  background: var(--set-surface);
+}
+
+.professional-engine-setup .engine-pro-actions .engine-library-btn i {
+  color: var(--set-primary);
+}
+
+/* Add Engine: compact, strong hierarchy, no duplicated quantity field. */
+.engine-pro-composer {
+  position: relative;
+  margin-bottom: 10px;
+  padding: 12px 12px 10px;
+  overflow: hidden;
+  border: 1px solid rgba(18, 100, 245, 0.23);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+  box-shadow: 0 8px 20px rgba(24, 65, 117, 0.055);
+}
+
+.engine-pro-composer::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--set-primary);
+}
+
+.engine-pro-composer-heading {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.engine-pro-composer-heading .engine-quick-entry-icon {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(18, 100, 245, 0.17);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-primary);
+  background: var(--set-primary-soft);
+}
+
+.engine-pro-composer-heading .engine-quick-entry-icon i {
+  font-size: 10px;
+}
+
+.engine-pro-composer-heading strong {
+  font-size: 10.4px;
+  font-weight: 900;
+}
+
+.engine-pro-composer-heading small {
+  max-width: 330px;
+  font-size: 7.7px;
+  line-height: 1.42;
+}
+
+.engine-entry-rule {
+  min-height: 25px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(16, 163, 95, 0.16);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-green);
+  background: var(--set-green-soft);
+  font-size: 7.2px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.engine-pro-entry-grid {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) auto !important;
+  gap: 8px;
+}
+
+.engine-pro-entry-grid label > span {
+  margin-bottom: 5px;
+  color: var(--set-muted);
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.engine-pro-entry-grid input,
+.engine-pro-entry-grid select {
+  min-height: 39px;
+  padding: 8px 10px;
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+  font-size: 9.3px;
+}
+
+.engine-pro-add-btn {
+  min-width: 92px;
+  min-height: 39px;
+  border-radius: var(--fleet-radius-standard);
+  box-shadow: 0 7px 16px rgba(18, 100, 245, 0.16);
+  font-size: 8.5px;
+}
+
+.engine-pro-entry-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  justify-content: space-between !important;
+  border-top: 1px solid var(--set-border);
+  font-size: 7.2px;
+}
+
+.engine-pro-entry-footer > span {
+  white-space: normal !important;
+}
+
+.engine-profile-helper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--set-primary);
+  font-weight: 800;
+  text-align: right;
+}
+
+.engine-profile-helper i {
+  color: var(--set-primary) !important;
+}
+
+/* Realtime state is useful but visually secondary to the engine inventory. */
+.engine-pro-workspace .realtime-detection-preview,
+.engine-pro-workspace .engine-connection-summary {
+  border-radius: var(--fleet-radius-standard);
+  box-shadow: none;
+}
+
+.engine-pro-workspace .engine-connection-summary {
+  min-height: 50px;
+  padding: 8px 9px;
+}
+
+.engine-pro-workspace .engine-connection-icon {
+  width: 31px;
+  height: 31px;
+  border-radius: var(--fleet-radius-standard);
+}
+
+.engine-pro-workspace .engine-connection-copy strong {
+  font-size: 9.5px;
+}
+
+.engine-pro-workspace .engine-connection-copy small {
+  font-size: 7.7px;
+}
+
+/* Engine inventory cards */
+.engine-pro-workspace .compact-engine-list {
+  gap: 8px;
+}
+
+.engine-pro-workspace .compact-engine-card {
+  border-radius: var(--fleet-radius-standard);
+  box-shadow: 0 5px 16px rgba(28, 63, 107, 0.04);
+}
+
+.engine-pro-workspace .compact-engine-card.expanded {
+  box-shadow: 0 9px 22px rgba(18, 100, 245, 0.07);
+}
+
+.engine-pro-workspace .compact-engine-summary {
+  min-height: 58px;
+  padding: 8px 9px;
+}
+
+.engine-pro-workspace .compact-engine-index,
+.engine-pro-workspace .compact-engine-summary .engine-profile-icon,
+.engine-pro-workspace .engine-edit-toggle,
+.engine-pro-workspace .engine-setup-status {
+  border-radius: var(--fleet-radius-standard);
+}
+
+.engine-pro-workspace .compact-engine-identity strong {
+  font-size: 9.8px;
+}
+
+.engine-pro-workspace .compact-engine-identity small,
+.engine-pro-workspace .compact-engine-profile strong {
+  font-size: 7.8px;
+}
+
+.engine-pro-workspace .compact-engine-profile span {
+  font-size: 6.4px;
+}
+
+.engine-pro-workspace .compact-engine-editor {
+  padding: 10px;
+}
+
+.engine-pro-workspace .engine-editor-grid input,
+.engine-pro-workspace .engine-editor-grid select {
+  min-height: 38px;
+  border-radius: var(--fleet-radius-standard);
+}
+
+/* Empty inventory: communicate two valid workflows without another button. */
+.engine-pro-empty {
+  min-height: 64px;
+  margin-top: 8px;
+  padding: 10px 11px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 9px;
+  border: 1px dashed var(--set-border-strong);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface-2);
+}
+
+.engine-pro-empty-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(18, 100, 245, 0.14);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-primary);
+  background: var(--set-primary-soft);
+}
+
+.engine-pro-empty-copy strong,
+.engine-pro-empty-copy small {
+  display: block;
+}
+
+.engine-pro-empty-copy strong {
+  color: var(--set-text);
+  font-size: 9.3px;
+  font-weight: 900;
+}
+
+.engine-pro-empty-copy small {
+  margin-top: 3px;
+  color: var(--set-muted);
+  font-size: 7.6px;
+  line-height: 1.4;
+}
+
+/* Profile library — cleaner split between reusable profile and vessel engine. */
+.engine-library-panel {
+  background: var(--set-surface);
+}
+
+.engine-library-header {
+  min-height: 72px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--set-border);
+  background: linear-gradient(180deg, var(--set-surface), var(--set-surface-2));
+}
+
+.engine-library-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.engine-library-title-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  border: 1px solid rgba(18, 100, 245, 0.16);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-primary);
+  background: var(--set-primary-soft);
+}
+
+.engine-library-title > div {
+  min-width: 0;
+}
+
+.engine-library-header .engine-library-title strong {
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.engine-library-header .engine-library-title p {
+  max-width: 370px;
+  margin-top: 3px;
+  color: var(--set-muted);
+  font-size: 7.8px;
+  line-height: 1.42;
+}
+
+.engine-library-header > button {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--fleet-radius-standard);
+}
+
+.engine-library-tools {
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--set-border);
+  background: var(--set-surface);
+}
+
+.engine-library-tools .engine-profile-search input,
+.engine-library-tools .new-engine-profile-btn {
+  min-height: 37px;
+  border-radius: var(--fleet-radius-standard);
+}
+
+.engine-library-list {
+  max-height: 154px;
+  padding: 8px 10px;
+  background: var(--set-surface-2);
+}
+
+.engine-library-list article {
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+}
+
+.engine-library-empty {
+  min-height: 58px;
+  color: var(--set-muted);
+  font-size: 8px;
+  background: transparent;
+}
+
+.engine-profile-editor {
+  padding: 12px 14px 16px;
+}
+
+.engine-profile-editor-heading {
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--set-border);
+}
+
+.engine-profile-editor-heading strong {
+  font-size: 10.8px;
+  font-weight: 900;
+}
+
+.engine-profile-editor-heading p {
+  margin-top: 3px;
+  font-size: 7.6px;
+  line-height: 1.4;
+}
+
+.engine-profile-form-grid,
+.telemetry-mapping-grid {
+  gap: 9px 10px;
+}
+
+.engine-library-panel input,
+.engine-library-panel select {
+  min-height: 39px;
+  border-radius: var(--fleet-radius-standard);
+  font-size: 9.2px;
+}
+
+.engine-library-panel textarea {
+  border-radius: var(--fleet-radius-standard);
+  font-size: 9.2px;
+}
+
+.engine-profile-form-grid > label > span,
+.telemetry-mapping-grid > label > span {
+  margin-bottom: 5px;
+  font-size: 7.8px;
+  font-weight: 900;
+}
+
+.telemetry-toggle {
+  min-height: 42px;
+  margin-top: 11px;
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface-2);
+}
+
+.telemetry-toggle > span {
+  min-width: 0;
+}
+
+.telemetry-toggle small {
+  display: block;
+  margin-top: 2px;
+  font-size: 6.9px;
+  font-weight: 650;
+}
+
+.engine-profile-editor-actions {
+  gap: 8px;
+}
+
+.engine-profile-editor-actions button {
+  min-height: 40px;
+  border-radius: var(--fleet-radius-standard);
+}
+
+/* Drawer-width responsive behavior. The vessel drawer is itself a container. */
+@container (max-width: 620px) {
+  .engine-pro-header {
+    display: block;
+  }
+
+  .professional-engine-setup .engine-pro-header p {
+    max-width: none;
+  }
+
+  .engine-pro-actions {
+    width: 100%;
+    margin-top: 10px;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 6px;
+  }
+
+  .professional-engine-setup .engine-pro-actions > * {
+    width: 100%;
+  }
+
+  .engine-pro-entry-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  }
+
+  .engine-pro-add-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .engine-pro-entry-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .engine-profile-helper {
+    text-align: left;
+  }
+
+  .engine-pro-workspace .compact-engine-summary {
+    grid-template-columns: 22px 32px minmax(0, 1fr) auto;
+  }
+
+  .engine-pro-workspace .compact-engine-profile {
+    grid-column: 3 / -1;
+    padding: 7px 0 0;
+    border-top: 1px solid var(--set-border);
+    border-left: 0;
+  }
+
+  .engine-pro-workspace .engine-setup-status {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .engine-pro-workspace .engine-edit-toggle {
+    grid-column: 4;
+    grid-row: 2;
+  }
+}
+
+@container (max-width: 430px) {
+  .engine-pro-header,
+  .engine-pro-composer {
+    padding-inline: 10px;
+  }
+
+  .engine-pro-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .professional-engine-setup .engine-pro-actions .engine-count-chip {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .engine-pro-composer-heading {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .engine-entry-rule {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .engine-pro-entry-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .engine-pro-add-btn {
+    grid-column: 1;
+  }
+
+  .engine-library-title-icon {
+    display: none;
+  }
+
+  .engine-library-header {
+    padding-inline: 11px;
+  }
+
+  .engine-library-tools {
+    padding-inline: 9px;
+  }
+}
+
+:host-context([data-theme='dark']) .engine-pro-header,
+:host-context([data-theme='dark']) .engine-pro-composer,
+:host-context([data-theme='dark']) .engine-pro-workspace .compact-engine-card,
+:host-context([data-theme='dark']) .engine-library-list article {
+  background: #15181d;
+}
+
+:host-context([data-theme='dark']) .engine-pro-header,
+:host-context([data-theme='dark']) .engine-pro-composer {
+  border-color: rgba(112, 154, 216, 0.22);
+}
+
+:host-context([data-theme='dark']) .engine-pro-entry-grid input,
+:host-context([data-theme='dark']) .engine-pro-entry-grid select,
+:host-context([data-theme='dark']) .professional-engine-setup .engine-pro-actions .engine-count-chip,
+:host-context([data-theme='dark']) .professional-engine-setup .engine-pro-actions .engine-library-btn {
+  color: var(--set-text);
+  border-color: var(--set-border);
+  background: #15181d;
+}
+
+:host-context([data-theme='dark']) .engine-library-list {
+  background: #15181d;
+}
+
+/* =========================================================
+   V19 - Inline Engine Profile Studio
+   Keep profile management inside Add/Edit Vessel and remove
+   the full-drawer takeover. The library now behaves like a
+   first-class section of Engine Setup.
+   ========================================================= */
+.engine-library-panel.engine-library-inline {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  width: 100%;
+  margin: 10px 0 12px;
+  display: block;
+  overflow: hidden;
+  border: 1px solid rgba(18, 100, 245, 0.18);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+  box-shadow: 0 9px 24px rgba(15, 42, 78, 0.07);
+}
+
+.engine-library-inline .engine-library-header {
+  min-height: 62px;
+  padding: 11px 12px;
+}
+
+.engine-library-inline .engine-library-title-icon {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+}
+
+.engine-library-inline .engine-library-header .engine-library-title strong {
+  font-size: 10.8px;
+}
+
+.engine-library-inline .engine-library-header .engine-library-title p {
+  max-width: 460px;
+  font-size: 7.5px;
+}
+
+.engine-library-inline .engine-library-header > button {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+}
+
+.engine-library-inline .engine-library-tools {
+  padding: 8px 10px;
+}
+
+.engine-library-inline .engine-library-list {
+  width: 100%;
+  max-height: 150px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--set-border);
+}
+
+.engine-library-inline .engine-profile-editor {
+  width: 100%;
+  min-height: auto;
+  overflow: visible;
+  padding: 11px 12px 12px;
+}
+
+.engine-library-inline .engine-profile-editor-actions {
+  position: static;
+  margin: 11px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--set-border);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.engine-library-inline .engine-profile-form-grid {
+  gap: 9px 10px;
+}
+
+.engine-library-inline .engine-type-field > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.engine-library-inline .engine-type-field > span small {
+  padding: 2px 5px;
+  border: 1px solid rgba(18, 100, 245, 0.14);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-primary);
+  background: var(--set-primary-soft);
+  font-size: 6.4px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.engine-library-inline .field-help {
+  display: block;
+  margin-top: 4px;
+  color: var(--set-muted);
+  font-size: 6.8px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.professional-engine-setup .engine-library-btn.active {
+  border-color: rgba(18, 100, 245, 0.42);
+  color: #fff;
+  background: linear-gradient(145deg, #2478f6, #0b58e7);
+  box-shadow: 0 6px 14px rgba(18, 100, 245, 0.18);
+}
+
+:host-context([data-theme='dark']) .engine-library-panel.engine-library-inline {
+  border-color: rgba(112, 154, 216, 0.24);
+  background: #15181d;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+@container (max-width: 620px) {
+  .engine-library-inline .engine-profile-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .engine-library-inline .engine-profile-form-grid label.full {
+    grid-column: auto;
+  }
+}
+
+@container (max-width: 430px) {
+  .engine-library-inline .engine-library-tools {
+    grid-template-columns: 1fr;
+  }
+
+  .engine-library-inline .new-engine-profile-btn {
+    width: 100%;
+  }
+}
+
+/* Reusable engine telemetry configuration: Settings only, not Realtime. */
+.engine-reuse-config { margin: 14px 0 4px; padding: 14px; border: 1px solid var(--line, #dbe4f0); border-radius: var(--fleet-radius-standard); background: var(--card-bg, rgba(125,150,180,.055)); min-width: 0; }
+.engine-reuse-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 12px; }
+.engine-reuse-heading i { color: var(--set-primary); }
+.engine-reuse-heading small { color: var(--engine-muted); flex-basis: 100%; }
+.engine-reuse-fields, .engine-tag-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; min-width: 0; }
+.engine-reuse-fields label, .engine-tag-fields label { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
+.engine-reuse-fields label span, .engine-tag-fields label span { font-size: 11px; font-weight: 700; opacity: .85; }
+.engine-reuse-fields input, .engine-reuse-fields select, .engine-tag-fields input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--engine-line); border-radius: var(--fleet-radius-standard); padding: 9px 10px; background: var(--input-bg, #fff); color: inherit; font-size: 12px; }
+.engine-tag-details { border-top: 1px solid var(--engine-line); margin-top: 12px; padding-top: 11px; min-width: 0; }
+.engine-tag-details summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.engine-tag-details p { font-size: 11px; line-height: 1.5; opacity: .75; margin: 8px 0 12px; }
+.engine-profile-tag-details { margin-bottom: 14px; }
+@media(max-width: 640px) { .engine-reuse-fields, .engine-tag-fields { grid-template-columns: minmax(0,1fr); } }
+
+:host-context([data-theme='dark']) .engine-reuse-config { background: var(--engine-surface-muted); border-color: var(--engine-line); color: var(--engine-text); }
+:host-context([data-theme='dark']) .engine-reuse-heading small { color: var(--engine-muted); }
+:host-context([data-theme='dark']) .engine-tag-details { border-color: var(--engine-line); }
+:host-context([data-theme='dark']) .engine-reuse-fields input,
+:host-context([data-theme='dark']) .engine-reuse-fields select,
+:host-context([data-theme='dark']) .engine-tag-fields input { background: #202327; border-color: var(--engine-line); color: #f1f5fb; }
+
+
+/* ADD VESSEL — reuse engine setup without introducing another Realtime config UI.
+   Uses the same card editor shared by Add and Edit; no layout changes on Realtime. */
+.engine-layout-reuse {
+  margin: 0 0 11px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+}
+.engine-layout-reuse-title { display: flex; align-items: center; gap: 9px; min-width: 0; margin-bottom: 11px; }
+.engine-layout-reuse-icon {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 34px;
+  width: 34px; height: 34px; border: 1px solid var(--set-border); border-radius: var(--fleet-radius-standard);
+  background: var(--set-primary-soft); color: var(--set-primary);
+}
+.engine-layout-reuse-title > div { min-width: 0; }
+.engine-layout-reuse-title strong { display: block; color: var(--set-text); font-size: 11px; font-weight: 850; line-height: 1.35; }
+.engine-layout-reuse-title small { display: block; margin-top: 3px; color: var(--set-muted); font-size: 9px; line-height: 1.45; }
+.engine-layout-reuse-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; min-width: 0; }
+.engine-layout-reuse-grid label { display: block; min-width: 0; margin: 0; }
+.engine-layout-reuse-grid label > span { display: block; margin-bottom: 6px; color: var(--set-muted); font-size: 9px; font-weight: 800; }
+.engine-layout-reuse-grid select {
+  display: block; width: 100%; min-width: 0; min-height: 40px; padding: 8px 11px;
+  border: 1px solid var(--set-border); border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface); color: var(--set-text); font-size: 10px;
+}
+.engine-layout-reuse-grid select:focus-visible,
+.engine-layout-reuse-apply:focus-visible { outline: 2px solid var(--set-primary); outline-offset: 2px; }
+.engine-layout-reuse-apply {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; padding: 0 13px; border: 1px solid var(--set-primary);
+  border-radius: var(--fleet-radius-standard); color: #fff; background: var(--set-primary);
+  cursor: pointer; font-size: 10px; font-weight: 800; white-space: nowrap;
+}
+.engine-layout-reuse-apply:disabled { opacity: .52; cursor: not-allowed; }
+.engine-layout-reuse-hint {
+  margin: 10px 0 0; color: var(--set-muted); font-size: 9px; line-height: 1.55;
+}
+.engine-layout-reuse-hint i { margin-right: 5px; color: var(--set-primary); }
+.engine-layout-reuse-hint strong { color: var(--set-text); font-weight: 800; }
+.engine-setup-feedback {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px;
+  padding: 10px 11px; border: 1px solid var(--set-border); border-radius: var(--fleet-radius-standard);
+  background: var(--set-primary-soft); color: var(--set-text);
+  font-size: 9px; line-height: 1.55; overflow-wrap: anywhere;
+}
+.engine-setup-feedback i { margin-top: 2px; color: var(--set-primary); }
+@container (max-width: 430px) {
+  .engine-layout-reuse { padding: 10px; }
+  .engine-layout-reuse-grid { grid-template-columns: minmax(0, 1fr); }
+  .engine-layout-reuse-apply { width: 100%; white-space: normal; }
+}
+:host-context([data-theme='dark']) .engine-layout-reuse { background: var(--set-surface); border-color: var(--set-border); }
+:host-context([data-theme='dark']) .engine-layout-reuse-grid select {
+  color: var(--set-text); background: var(--set-surface); border-color: var(--set-border);
+}
+
+
+/* Engine horizontal sections editor: compact, themed and accessible. */
+.engine-display-details .engine-horizontal-sections { display: grid; gap: 8px; padding: 8px 2px; }
+.engine-display-details .engine-horizontal-section { border: 1px solid var(--border-color, #dfe7f3); border-radius: var(--fleet-radius-standard); padding: 9px 12px; min-width: 0; }
+.engine-display-details .engine-section-toggle { display: flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 600; }
+.engine-display-details .engine-section-parameters { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 0 0 24px; }
+.engine-display-details .engine-section-parameters label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; font-weight: 400; overflow-wrap: anywhere; }
+.engine-display-details input[type="checkbox"] { accent-color: #2464e8; width: 15px; height: 15px; flex: 0 0 auto; }
+
+
+/* ==========================================================================
+   REALTIME CONNECTION — MATCH THE ACTIVE LIGHT / DARK SETTINGS THEME
+   Scoped to Add/Edit Vessel engine cards, with no Realtime dashboard changes.
+   UI inputs use an accessible navy surface in Dark Mode, never pure black.
+   ========================================================================== */
+.settings-section-scope .engine-reuse-config {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface-2);
+  color: var(--set-text);
+}
+.settings-section-scope .engine-reuse-config .engine-reuse-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  color: var(--set-text);
+}
+.settings-section-scope .engine-reuse-config .engine-reuse-heading > i { color: var(--set-primary); }
+.settings-section-scope .engine-reuse-config .engine-reuse-heading > small {
+  flex-basis: 100%;
+  color: var(--set-muted);
+  font-weight: 500;
+  opacity: 1;
+}
+.settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input:not([type='checkbox']), select),
+.settings-section-scope .engine-reuse-config .engine-tag-fields input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 41px;
+  padding: 9px 11px;
+  box-sizing: border-box;
+  border: 1px solid var(--set-border-strong);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-text);
+  background: var(--set-surface);
+  opacity: 1;
+  font-size: 11px;
+  line-height: 1.4;
+  box-shadow: none;
+  color-scheme: light;
+}
+.settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input, select)::placeholder,
+.settings-section-scope .engine-reuse-config .engine-tag-fields input::placeholder { color: #72839b; opacity: 1; }
+.settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input, select):focus-visible,
+.settings-section-scope .engine-reuse-config .engine-tag-fields input:focus-visible {
+  border-color: var(--set-primary);
+  outline: 2px solid var(--set-primary);
+  outline-offset: 1px;
+}
+.settings-section-scope .engine-reuse-config .engine-tag-details {
+  border-top: 1px solid var(--set-border);
+}
+.settings-section-scope .engine-reuse-config .engine-tag-details > summary {
+  border-radius: var(--fleet-radius-standard);
+  padding: 7px 2px;
+  color: var(--set-text);
+  line-height: 1.45;
+}
+.settings-section-scope .engine-reuse-config .engine-tag-details > summary:hover { color: var(--set-primary); }
+.settings-section-scope .engine-reuse-config .engine-tag-details p { color: var(--set-muted); opacity: 1; }
+.settings-section-scope .engine-reuse-config .engine-horizontal-section {
+  border-color: var(--set-border);
+  background: var(--set-surface);
+  color: var(--set-text);
+}
+.settings-section-scope .engine-reuse-config .engine-section-parameters label { color: var(--set-muted); }
+
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config {
+  background: var(--engine-surface-muted);
+  border-color: var(--engine-line);
+  color: var(--engine-text);
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-heading,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-fields label > span,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-fields label > span {
+  color: var(--engine-text);
+  opacity: 1;
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-heading > small,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-details p { color: var(--engine-muted); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input:not([type='checkbox']), select),
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-fields input {
+  color-scheme: dark;
+  color: var(--engine-text) !important;
+  background: var(--engine-input) !important;
+  border-color: var(--engine-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.02);
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-fields select option {
+  color: var(--engine-text);
+  background: var(--engine-input);
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-fields input::placeholder,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-fields input::placeholder {
+  color: var(--engine-placeholder) !important;
+  opacity: 1;
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-details {
+  border-color: var(--engine-line);
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-details > summary {
+  color: var(--engine-text);
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-horizontal-section {
+  background: var(--engine-surface);
+  border-color: var(--engine-line);
+  color: var(--engine-text);
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-section-parameters label { color: var(--engine-muted); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input, select):focus-visible,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-fields input:focus-visible {
+  border-color: var(--engine-focus) !important;
+  outline-color: var(--engine-focus) !important;
+}
+@media (max-width: 680px) {
+  .settings-section-scope .engine-reuse-config { padding: 11px; }
+  .settings-section-scope .engine-reuse-config .engine-reuse-fields,
+  .settings-section-scope .engine-reuse-config .engine-tag-fields { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Shared Engine Profile selector above the Realtime connection panel. */
+.settings-section-scope .compact-engine-editor .engine-editor-grid :is(input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--set-border-strong);
+  border-radius: var(--fleet-radius-standard);
+  color: var(--set-text);
+  background: var(--set-surface);
+  box-shadow: none;
+}
+:host-context([data-theme='dark']) .settings-section-scope .compact-engine-editor .engine-editor-grid :is(input, select) {
+  color-scheme: dark;
+  border-color: var(--engine-line) !important;
+  background: var(--engine-input) !important;
+  color: var(--engine-text) !important;
+}
+:host-context([data-theme='dark']) .settings-section-scope .compact-engine-editor .engine-editor-grid select option {
+  background: var(--engine-input);
+  color: var(--engine-text);
+}
+:host-context([data-theme='dark']) .settings-section-scope .compact-engine-editor .engine-editor-grid label > span {
+  color: var(--engine-text);
+}
+
+/* Full-width vessel preview and dashboard position selectors. */
+.settings-section-scope .image-upload img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+}
+.settings-section-scope .vessel-image-path-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+  margin-bottom: 11px;
+}
+.settings-section-scope .vessel-image-path-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  display: block;
+  color: var(--set-text);
+  font-size: 11px;
+  font-weight: 800;
+}
+.settings-section-scope .vessel-image-path-field input { width: 100%; min-width: 0; }
+.settings-section-scope .vessel-image-remove {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.settings-section-scope .engine-dashboard-position {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.settings-section-scope .engine-position-label {
+  font-size: var(--engine-font-label, 12px);
+  font-weight: 800;
+  color: var(--engine-text, var(--set-text));
+}
+.settings-section-scope .engine-position-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.settings-section-scope .engine-position-error {
+  color: var(--set-danger, #b91c1c);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.settings-section-scope .engine-position-inputs input[aria-invalid='true'] { border-color: #dc2626 !important; }
+.settings-section-scope .engine-position-inputs input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.settings-section-scope .engine-editor-footer { justify-content: flex-end; }
+.settings-section-scope .vessel-drawer > footer .vessel-save-notice {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--set-text);
+  background: var(--set-surface-2);
+  border-color: var(--set-border);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  .settings-section-scope .engine-position-inputs { grid-template-columns: minmax(0, 1fr); }
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-position-error { color: #fca5a5; }
+
+@include shared.premium;
+
+/* Vessel table and drawer layout */
+/*
+ * Vessel Management table fix — separate Engine and Group into stable columns.
+ * Main table keeps EVERY field, uses measured column widths, and scrolls on
+ * smaller desktop/tablet screens instead of letting badges overlap neighbors.
+ */
+.settings-section-scope .vessel-panel { padding: 0 clamp(14px, 1.6vw, 22px) 22px; }
+.settings-section-scope .vessel-panel-heading { min-height: 77px; }
+.settings-section-scope .vessel-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+.settings-section-scope .vessel-summary-cards article {
+  min-height: 78px;
+  gap: 10px;
+  padding: 12px;
+}
+.settings-section-scope .vessel-summary-cards article > div { min-width: 0; flex: 1 1 auto; }
+.settings-section-scope .vessel-summary-cards small {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-summary-cards p {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-tools { padding: 16px 0 13px; }
+.settings-section-scope .vessel-tools .table-search { width: min(410px, 50%); }
+.settings-section-scope .vessel-tools .tool-actions { flex: 0 0 auto; }
+.settings-section-scope .vessel-scroll-hint {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 7px;
+  color: var(--set-muted);
+  font-size: 11px;
+}
+.settings-section-scope .vessel-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.settings-section-scope .vessel-table {
+  width: 100%;
+  min-width: 1090px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+/* Only ten rows per page: regular rendering avoids row layout jumps from
+   content-visibility/contain-intrinsic-size on table rows. */
+.settings-section-scope .vessel-table tbody tr {
+  content-visibility: visible;
+  contain-intrinsic-size: auto;
+}
+/* Allocate real space to group names while keeping 11 data columns intact. */
+.settings-section-scope .vessel-table .vessel-col-id { width: 6.5%; }
+.settings-section-scope .vessel-table .vessel-col-image { width: 6%; }
+.settings-section-scope .vessel-table .vessel-col-name { width: 15.5%; }
+.settings-section-scope .vessel-table .vessel-col-prefix { width: 10%; }
+.settings-section-scope .vessel-table .vessel-col-nationality { width: 8%; }
+.settings-section-scope .vessel-table .vessel-col-customer { width: 7%; }
+.settings-section-scope .vessel-table .vessel-col-owner { width: 7%; }
+.settings-section-scope .vessel-table .vessel-col-agency { width: 6.5%; }
+.settings-section-scope .vessel-table .vessel-col-engine { width: 10%; }
+.settings-section-scope .vessel-table .vessel-col-group { width: 16%; }
+.settings-section-scope .vessel-table .vessel-col-action { width: 7.5%; }
+/* Undo hard-coded nth-child widths that originally squeezed Engine to 72px. */
+.settings-section-scope .vessel-table th,
+.settings-section-scope .vessel-table td {
+  box-sizing: border-box;
+  min-width: 0;
+  width: auto;
+  padding: 11px 8px;
+  overflow: hidden;
+  text-align: left;
+  vertical-align: middle;
+}
+.settings-section-scope .vessel-table th { padding-block: 13px; }
+.settings-section-scope .vessel-table td { height: 59px; font-size: 11.5px; }
+.settings-section-scope .vessel-table td:nth-child(9),
+.settings-section-scope .vessel-table th:nth-child(9) { text-align: left; }
+.settings-section-scope .vessel-table td:nth-child(10),
+.settings-section-scope .vessel-table th:nth-child(10) { text-align: left; }
+.settings-section-scope .vessel-table td:nth-child(11) { overflow: visible; }
+.settings-section-scope .vessel-table th:nth-child(11) { text-align: center; }
+.settings-section-scope .vessel-table td strong {
+  font-size: 12px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-table .vessel-meta-text {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--set-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-table .prefix-chip { max-width: 100%; }
+.settings-section-scope .vessel-table .vessel-thumb { border-radius: var(--fleet-radius-standard); width: 45px; height: 34px; }
+.settings-section-scope .vessel-table .status-pill { border-radius: 4px; }
+
+/* Engine badge and group count are independent elements, not adjacent pills. */
+.settings-section-scope .vessel-engine-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 7px;
+  border: 1px solid rgba(24, 104, 223, .15);
+  border-radius: 4px;
+  color: #245fba;
+  background: rgba(35, 114, 235, .07);
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-engine-number {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 3px;
+  border-radius: var(--fleet-radius-standard);
+  color: #fff;
+  background: #216bce;
+  font-size: 11px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.settings-section-scope .vessel-engine-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-engine-cell.unassigned {
+  color: var(--set-muted);
+  background: var(--set-soft);
+  border-color: var(--set-border);
+}
+.settings-section-scope .vessel-engine-cell.unassigned .vessel-engine-number {
+  color: var(--set-muted);
+  background: var(--set-border);
+}
+/* Real group-name chips, allowed to wrap instead of hiding information. */
+.settings-section-scope .vessel-group-cell,
+.settings-section-scope .vessel-mobile-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+.settings-section-scope .vessel-group-tag {
+  display: inline-block;
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 5px 7px;
+  border: 1px solid rgba(43, 105, 202, .16);
+  border-radius: 4px;
+  color: #245eaa;
+  background: rgba(46, 115, 214, .075);
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.settings-section-scope .vessel-group-empty {
+  color: var(--set-muted);
+  background: var(--set-soft);
+  border: 1px dashed var(--set-border);
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 10px;
+  font-weight: 650;
+}
+.settings-section-scope .vessel-table td:nth-child(10) { overflow: visible; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-group-tag {
+  color: #bbd6fc;
+  border-color: rgba(129, 166, 224, .24);
+  background: rgba(53, 117, 207, .2);
+}
+.settings-section-scope .vessel-table .row-actions { justify-content: center; gap: 4px; }
+.settings-section-scope .vessel-table .row-actions button { flex: 0 0 29px; min-width: 29px; }
+.settings-section-scope .vessel-table-wrap:focus-visible {
+  outline: 2px solid var(--set-primary);
+  outline-offset: 2px;
+}
+.settings-section-scope .table-footer { padding-top: 15px; }
+
+:host-context([data-theme='dark']) .settings-section-scope .vessel-engine-cell {
+  border-color: rgba(106, 155, 241, .24);
+  color: #abd0ff;
+  background: rgba(54, 115, 218, .13);
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-engine-number { background: #276bd1; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-engine-cell.unassigned {
+  color: var(--set-muted);
+  background: var(--set-soft);
+  border-color: var(--set-border);
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-engine-cell.unassigned .vessel-engine-number {
+  color: var(--set-muted);
+  background: #282b31;
+}
+
+@media (max-width: 1450px) {
+  .settings-section-scope .vessel-scroll-hint { display: inline-flex; }
+}
+@media (max-width: 1180px) {
+  .settings-section-scope .vessel-summary-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .settings-section-scope .vessel-tools .table-search { flex: 1 1 auto; width: auto; }
+}
+@media (max-width: 820px) {
+  .settings-section-scope .vessel-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-section-scope .vessel-tools { flex-direction: column; align-items: stretch; }
+  .settings-section-scope .vessel-tools .tool-actions { justify-content: space-between; }
+}
+@media (max-width: 680px) {
+  /* The existing card view takes over; don't leak desktop table styles into it. */
+  .settings-section-scope .vessel-table-wrap, .settings-section-scope .vessel-scroll-hint { display: none; }
+  .settings-section-scope .vessel-summary-cards { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .settings-section-scope .vessel-summary-cards article { min-height: 72px; padding: 10px; }
+  .settings-section-scope .vessel-summary-cards .summary-icon { width: 32px; height: 32px; flex-basis: 32px; }
+  .settings-section-scope .vessel-summary-cards p { display: none; }
+  .settings-section-scope .vessel-summary-cards strong { font-size: 21px; }
+  .settings-section-scope .vessel-tools .tool-actions { width: 100%; flex-direction: column; }
+  .settings-section-scope .vessel-tools .tool-actions > * { width: 100%; }
+  .settings-section-scope .vessel-tools .table-search { width: 100%; }
+}
+
+/*
+ * Fleet Visual — Vessel Management Enterprise UI
+ * Visual reference: user's 2026-11-23 Settings screenshot.
+ * No sample rows are injected: vessel, engine, group and nationality data
+ * still use the existing live bindings and persistence logic.
+ * This stylesheet deliberately runs last to override legacy sizing rules.
+ */
+.settings-section-scope .vessel-panel {
+  padding: 0 clamp(13px, 1.5vw, 21px) 18px;
+  border-radius: var(--fleet-radius-standard);
+  overflow: hidden;
+  box-shadow: 0 7px 22px rgba(30, 64, 108, .055);
+}
+.settings-section-scope .vessel-panel-heading {
+  min-height: 82px;
+  gap: 15px;
+  padding: 16px 0 13px;
+  border-bottom: 0;
+}
+.settings-section-scope .vessel-heading-copy {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 13px;
+}
+.settings-section-scope .vessel-heading-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--fleet-radius-standard);
+  color: #355779;
+  background: #f0f5fb;
+  font-size: 18px;
+}
+.settings-section-scope .vessel-panel-heading h2 {
+  margin: 0;
+  color: var(--set-text);
+  font-size: clamp(18px, 1.35vw, 21px);
+  letter-spacing: -.025em;
+}
+.settings-section-scope .vessel-panel-heading p {
+  margin: 3px 0 0;
+  font-size: 11.7px;
+}
+.settings-section-scope .vessel-panel-heading .primary-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--fleet-radius-standard) !important;
+  background: #145fe1;
+  border-color: #145fe1;
+  font-weight: 750;
+  font-size: 12px;
+}
+
+/* Summary strip, five equal cards, aligned with the reference screenshot. */
+.settings-section-scope .vessel-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 1px 0 4px;
+  gap: 11px;
+}
+.settings-section-scope .vessel-summary-cards article {
+  min-width: 0;
+  min-height: 87px;
+  gap: 11px;
+  padding: 12px 13px;
+  border-radius: var(--fleet-radius-standard);
+  border: 1px solid #dce5f1;
+  box-shadow: none;
+  background: var(--set-surface);
+}
+.settings-section-scope .vessel-summary-cards article > div { min-width: 0; }
+.settings-section-scope .vessel-summary-cards .summary-icon {
+  width: 45px;
+  height: 45px;
+  flex: 0 0 45px;
+  border-radius: var(--fleet-radius-standard);
+  font-size: 17px;
+}
+.settings-section-scope .vessel-summary-cards small {
+  font-size: 10.6px;
+  color: #4b6383;
+  font-weight: 650;
+}
+.settings-section-scope .vessel-summary-cards strong {
+  margin-top: 1px;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--set-text);
+}
+.settings-section-scope .vessel-summary-cards p {
+  margin-top: 1px;
+  font-size: 9.7px;
+  color: var(--set-muted);
+}
+.settings-section-scope .vessel-summary-cards .summary-icon.idle {
+  color: #de9012;
+  background: #fff5e4;
+}
+.settings-section-scope .vessel-summary-cards .summary-icon.offline {
+  color: #e54858;
+  background: #fff0f2;
+}
+
+.settings-section-scope .vessel-tools {
+  min-height: 74px;
+  gap: 16px;
+  padding: 13px 0 14px;
+}
+.settings-section-scope .vessel-tools .table-search {
+  width: min(455px, 48%);
+}
+.settings-section-scope .vessel-tools .table-search input {
+  height: 42px;
+  min-height: 42px;
+  border-radius: var(--fleet-radius-standard) !important;
+  font-size: 12px;
+}
+.settings-section-scope .vessel-tools .filter-select,
+.settings-section-scope .vessel-tools .ghost-btn {
+  min-height: 42px;
+  border-radius: var(--fleet-radius-standard);
+}
+.settings-section-scope .vessel-tools .filter-select { min-width: 198px; }
+.settings-section-scope .vessel-tools .ghost-btn { min-width: 99px; }
+
+/* Desktop: the entire 11-column table fits the workspace; smaller screens
+   retain a keyboard-accessible horizontal scroll region. */
+.settings-section-scope .vessel-scroll-hint { display: none; }
+.settings-section-scope .vessel-table-wrap {
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--fleet-radius-standard);
+  border: 1px solid #d9e3ef;
+  background: var(--set-surface);
+  overflow-x: auto;
+  overflow-y: auto;
+}
+.settings-section-scope .vessel-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.settings-section-scope .vessel-table .vessel-col-id { width: 6%; }
+.settings-section-scope .vessel-table .vessel-col-image { width: 6%; }
+.settings-section-scope .vessel-table .vessel-col-name { width: 14.5%; }
+.settings-section-scope .vessel-table .vessel-col-prefix { width: 10%; }
+.settings-section-scope .vessel-table .vessel-col-nationality { width: 9%; }
+.settings-section-scope .vessel-table .vessel-col-customer { width: 6.5%; }
+.settings-section-scope .vessel-table .vessel-col-owner { width: 6.5%; }
+.settings-section-scope .vessel-table .vessel-col-agency { width: 6.5%; }
+.settings-section-scope .vessel-table .vessel-col-engine { width: 10.5%; }
+.settings-section-scope .vessel-table .vessel-col-group { width: 16.5%; }
+.settings-section-scope .vessel-table .vessel-col-action { width: 8%; }
+.settings-section-scope .vessel-table th,
+.settings-section-scope .vessel-table td {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 7px;
+  text-align: left;
+  vertical-align: middle;
+}
+.settings-section-scope .vessel-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 40px;
+  padding-block: 9px;
+  color: #3e5777;
+  background: #eaf1fa;
+  border-bottom: 1px solid #d8e2f0;
+  font-size: 9.4px;
+  font-weight: 800;
+  letter-spacing: .012em;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-table td {
+  height: 54px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--set-border);
+  color: #4b617d;
+  font-size: 11px;
+  overflow: hidden;
+}
+.settings-section-scope .vessel-table tbody tr:nth-child(even) { background: rgba(244, 248, 253, .45); }
+.settings-section-scope .vessel-table tbody tr:hover { background: rgba(35, 105, 222, .065); }
+.settings-section-scope .vessel-table td strong {
+  display: block;
+  max-width: 100%;
+  color: var(--set-text);
+  font-size: 11.4px;
+  line-height: 1.25;
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.settings-section-scope .vessel-table .vessel-thumb {
+  width: 49px;
+  height: 36px;
+  border-radius: var(--fleet-radius-standard);
+}
+.settings-section-scope .vessel-table .vessel-thumb img { object-fit: cover; }
+.settings-section-scope .vessel-table .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 19px;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: var(--fleet-radius-standard);
+  font-size: 9.1px;
+  line-height: 1.2;
+}
+.settings-section-scope .vessel-table .prefix-chip {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 3px 7px;
+  border-radius: var(--fleet-radius-standard);
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.settings-section-scope .vessel-nationality {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--set-text);
+  font-size: 10.5px;
+}
+.settings-section-scope .vessel-nationality-flag { flex: 0 0 auto; font-size: 14px; line-height: 1.1; }
+.settings-section-scope .vessel-nationality-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.settings-section-scope .vessel-table .vessel-meta-text {
+  color: var(--set-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Engine display is an inventory count, never a realtime source badge. */
+.settings-section-scope .vessel-table .vessel-engine-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--fleet-radius-standard);
+  background: #edf3fc;
+  color: #183b75;
+  white-space: nowrap;
+}
+.settings-section-scope .vessel-table .vessel-engine-cell .vessel-engine-icon {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #43648b;
+}
+.settings-section-scope .vessel-table .vessel-engine-type {
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #24436e;
+}
+.settings-section-scope .vessel-table .vessel-engine-type strong {
+  display: inline;
+  font-size: 11px;
+  color: #153666;
+  font-weight: 850;
+}
+.settings-section-scope .vessel-table .vessel-engine-cell.unassigned {
+  color: var(--set-muted);
+  background: var(--set-soft);
+}
+.settings-section-scope .vessel-table .vessel-group-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.settings-section-scope .vessel-table .vessel-group-tag,
+.settings-section-scope .vessel-table .vessel-group-more {
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--fleet-radius-standard);
+  background: #e7f0ff;
+  color: #1158bf;
+  font-size: 9.6px;
+  font-weight: 750;
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.settings-section-scope .vessel-table .vessel-group-more {
+  flex: 0 0 auto;
+  color: #456388;
+  background: #edf2f8;
+}
+.settings-section-scope .vessel-table td:nth-child(10) { overflow: hidden; }
+.settings-section-scope .vessel-table .row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.settings-section-scope .vessel-table .row-actions button {
+  flex: 0 0 29px;
+  width: 29px;
+  min-width: 29px;
+  height: 29px;
+  border-radius: var(--fleet-radius-standard) !important;
+  box-shadow: none;
+}
+.settings-section-scope .vessel-table td:last-child,
+.settings-section-scope .vessel-table th:last-child { text-align: center; }
+
+.settings-section-scope .table-footer {
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) auto minmax(170px, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 0;
+  color: #516783;
+  font-size: 11.5px;
+}
+.settings-section-scope .table-footer .pagination { gap: 5px; }
+.settings-section-scope .table-footer .pagination button {
+  width: 31px;
+  min-width: 31px;
+  height: 31px;
+  border-radius: var(--fleet-radius-standard);
+}
+.settings-section-scope .table-footer .vessel-page-size {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  color: var(--set-text);
+  white-space: nowrap;
+}
+.settings-section-scope .table-footer .vessel-page-size select {
+  width: 67px;
+  height: 33px;
+  padding: 0 23px 0 11px;
+  border-radius: var(--fleet-radius-standard);
+}
+/* Preserve unclipped focus indicators without the original always-on blue frame. */
+.settings-section-scope .vessel-table-wrap:focus:not(:focus-visible) { outline: none; }
+.settings-section-scope .vessel-table-wrap:focus-visible {
+  outline: 2px solid var(--set-primary);
+  outline-offset: 2px;
+}
+
+/* Dark Mode: same information hierarchy with meaningful contrast. */
+:host-context([data-theme='dark']) .settings-section-scope .vessel-panel {
+  background: #202327;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-heading-icon {
+  color: #b6d0f0;
+  background: #282b31;
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-summary-cards article {
+  background: #202327;
+  border-color: #484d56;
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-summary-cards small { color: #bdcde2; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-summary-cards .summary-icon.idle { background: #473624; color: #f1b05a; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-summary-cards .summary-icon.offline { background: #482a36; color: #fc7887; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table-wrap { border-color: #484d56; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table th {
+  background: #282b31;
+  color: #c2d2e8;
+  border-color: #344964;
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table td { color: #bccde2; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table tbody tr:nth-child(even) { background: #202327; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table tbody tr:hover { background: #282b31; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-nationality { color: #dfebfa; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-engine-cell {
+  background: #34383f;
+  color: #c7dfff;
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-engine-icon,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-engine-type,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-engine-type strong { color: #c7dfff; }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-group-tag {
+  background: #263f65;
+  color: #bdd7ff;
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-group-more {
+  background: #282b31;
+  color: #b7c9e0;
+}
+:host-context([data-theme='dark']) .settings-section-scope .table-footer { color: #c1d0e2; }
+
+@media (max-width: 1270px) {
+  .settings-section-scope .vessel-table { min-width: 1020px; }
+  .settings-section-scope .vessel-scroll-hint { display: inline-flex; margin-bottom: 7px; }
+  .settings-section-scope .vessel-summary-cards article { padding-inline: 10px; gap: 8px; }
+  .settings-section-scope .vessel-summary-cards .summary-icon {
+    width: 37px; height: 37px; flex-basis: 37px;
+  }
+}
+@media (max-width: 1130px) {
+  .settings-section-scope .vessel-summary-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .settings-section-scope .vessel-tools .table-search { flex: 1 1 auto; width: 100%; }
+  .settings-section-scope .vessel-tools .tool-actions { width: 100%; }
+  .settings-section-scope .vessel-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-section-scope .table-footer { grid-template-columns: 1fr auto; row-gap: 10px; }
+  .settings-section-scope .table-footer .pagination { grid-column: 2; grid-row: 1; }
+  .settings-section-scope .table-footer .vessel-page-size { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 680px) {
+  .settings-section-scope .vessel-table-wrap,
+  .settings-section-scope .vessel-scroll-hint { display: none; }
+  .settings-section-scope .vessel-panel-heading { align-items: flex-start; flex-direction: column; }
+  .settings-section-scope .vessel-panel-heading .heading-actions { width: 100%; }
+  .settings-section-scope .vessel-panel-heading .primary-btn { width: 100%; }
+  .settings-section-scope .vessel-summary-cards article { min-height: 75px; }
+  .settings-section-scope .vessel-summary-cards p { display: none; }
+  .settings-section-scope .vessel-summary-cards small { white-space: normal; }
+  .settings-section-scope .vessel-tools .tool-actions { flex-direction: column; }
+  .settings-section-scope .vessel-tools .filter-select,
+  .settings-section-scope .vessel-tools .ghost-btn { width: 100%; }
+  .settings-section-scope .table-footer { grid-template-columns: 1fr; text-align: center; }
+  .settings-section-scope .table-footer .pagination,
+  .settings-section-scope .table-footer .vessel-page-size {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: center;
+  }
+}
+
+/* Fleet Visual / Settings > Vessels / UI refinements (Nov 2026)
+ * Dedicated last-loaded stylesheet. Existing theme, API, and CRUD stay intact.
+ * The list is 20 vessels per page by default; scroll the page vertically.
+ */
+.settings-section-scope .vessel-table-wrap {
+  height: auto;
+  max-height: none;
+  overflow-y: visible;
+  box-shadow: 0 1px 2px rgba(21, 50, 91, .035);
+}
+.settings-section-scope .vessel-table {
+  height: auto;
+}
+.settings-section-scope .vessel-table th {
+  padding-block: 12px;
+}
+.settings-section-scope .vessel-table td {
+  height: 60px;
+  padding-block: 10px;
+}
+.settings-section-scope .vessel-table tbody tr {
+  transition: background-color 140ms ease;
+}
+.settings-section-scope .vessel-table .vessel-nationality {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.4;
+}
+.settings-section-scope .vessel-nationality-flag {
+  display: block;
+  width: 25px;
+  height: 17px;
+  flex: 0 0 25px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(13, 29, 52, .18));
+}
+.settings-section-scope .vessel-table .vessel-nationality-name {
+  min-width: 0;
+  font-weight: 620;
+}
+.settings-section-scope .vessel-mobile-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-section-scope .vessel-mobile-country img {
+  width: 25px;
+  height: 17px;
+  flex: 0 0 25px;
+  object-fit: contain;
+}
+.settings-section-scope .vessel-table tbody td:first-child {
+  font-variant-numeric: tabular-nums;
+}
+.settings-section-scope .table-footer {
+  margin-top: 5px;
+  padding-top: 13px;
+  border-top: 1px solid var(--set-border);
+}
+.settings-section-scope .vessel-page-size select {
+  width: 76px !important;
+  min-width: 76px;
+  font-weight: 700;
+}
+.settings-section-scope .vessel-panel-heading .primary-btn,
+.settings-section-scope .vessel-tools .ghost-btn,
+.settings-section-scope .vessel-table .row-actions button {
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.settings-section-scope .vessel-table .row-actions button:focus-visible,
+.settings-section-scope .vessel-page-size select:focus-visible {
+  outline: 2px solid var(--set-primary);
+  outline-offset: 2px;
+}
+/* Premium but restrained dropdown with actual local PNG flags in every option.
+ * Native <select> cannot reliably show image flags inside options on Windows.
+ */
+.settings-section-scope .nationality-editor-field {
+  display: block;
+  min-width: 0;
+  position: relative;
+}
+.settings-section-scope .nationality-editor-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--set-text);
+}
+.settings-section-scope .nationality-editor-title small {
+  color: var(--set-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.settings-section-scope .nationality-combobox {
+  position: relative;
+  min-width: 0;
+}
+.settings-section-scope .nationality-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  background: var(--set-surface);
+  color: var(--set-text);
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+/* The clear action is an independent, keyboard-accessible button, not nested
+   inside the trigger. It never opens the dropdown or submits the form. */
+.settings-section-scope .nationality-trigger:has(+ .nationality-clear-button) {
+  padding-right: 67px;
+}
+.settings-section-scope .nationality-clear-button {
+  position: absolute;
+  z-index: 2;
+  right: 31px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--fleet-radius-standard);
+  background: transparent;
+  color: var(--set-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.settings-section-scope .nationality-clear-button:hover,
+.settings-section-scope .nationality-clear-button:focus-visible {
+  outline: none;
+  border-color: var(--set-border);
+  background: var(--set-soft);
+  color: var(--set-text);
+}
+.settings-section-scope .nationality-clear-button:focus-visible {
+  box-shadow: 0 0 0 2px rgba(38, 111, 226, .15);
+}
+.settings-section-scope .nationality-clear-button:disabled { opacity: .45; cursor: not-allowed; }
+.settings-section-scope .nationality-trigger:hover { border-color: #82a9e4; }
+.settings-section-scope .nationality-trigger.is-open,
+.settings-section-scope .nationality-trigger:focus-visible {
+  outline: none;
+  border-color: var(--set-primary);
+  box-shadow: 0 0 0 3px rgba(38, 111, 226, .12);
+}
+.settings-section-scope .nationality-trigger-flag,
+.settings-section-scope .nationality-option-flag {
+  display: block;
+  width: 27px;
+  height: 19px;
+  object-fit: contain;
+  flex: 0 0 27px;
+  filter: drop-shadow(0 1px 1px rgba(15, 27, 45, .16));
+}
+.settings-section-scope .nationality-trigger-placeholder {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 19px;
+  flex: 0 0 27px;
+  border-radius: var(--fleet-radius-standard);
+  border: 1px solid var(--set-border);
+  color: var(--set-muted);
+  background: var(--set-soft);
+}
+.settings-section-scope .nationality-trigger-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+}
+.settings-section-scope .nationality-trigger-value.is-placeholder {
+  color: var(--set-muted);
+  font-weight: 500;
+}
+.settings-section-scope .nationality-trigger-chevron { color: var(--set-muted); font-size: 11px; }
+.settings-section-scope .nationality-options {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  max-height: min(355px, 55vh);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+  background: var(--set-surface);
+  box-shadow: 0 14px 35px rgba(13, 39, 77, .16);
+  scrollbar-width: thin;
+}
+.settings-section-scope .nationality-option {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: var(--fleet-radius-standard);
+  padding: 7px 9px;
+  background: transparent;
+  color: var(--set-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-section-scope .nationality-option-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--set-border);
+}
+.settings-section-scope .nationality-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 19px;
+  flex: 0 0 27px;
+  color: var(--set-muted);
+  background: var(--set-soft);
+  border: 1px dashed var(--set-border);
+  border-radius: var(--fleet-radius-standard);
+}
+.settings-section-scope .nationality-option:hover,
+.settings-section-scope .nationality-option:focus-visible {
+  background: var(--set-soft);
+  outline: none;
+  border-color: var(--set-border);
+}
+.settings-section-scope .nationality-option.is-selected {
+  background: rgba(34, 111, 225, .11);
+  color: var(--set-primary);
+  font-weight: 750;
+}
+.settings-section-scope .nationality-option > span:first-of-type {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.settings-section-scope .nationality-option-code {
+  color: var(--set-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.settings-section-scope .nationality-option-check {
+  width: 15px;
+  color: var(--set-primary);
+  opacity: 0;
+}
+.settings-section-scope .nationality-option.is-selected .nationality-option-check { opacity: 1; }
+.settings-section-scope .nationality-editor-help,
+.settings-section-scope .nationality-legacy-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--set-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.settings-section-scope .nationality-legacy-hint { color: #a15b16; }
+/* The only new group ornament is a quiet ship icon; labels are always from API. */
+.settings-section-scope .vessel-table .vessel-group-tag,
+.settings-section-scope .vessel-mobile-groups .vessel-group-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid rgba(39, 103, 205, .15);
+  border-radius: var(--fleet-radius-standard);
+  background: #eaf2ff;
+  color: #1c5db8;
+}
+.settings-section-scope .vessel-group-tag .fa-ship {
+  flex: 0 0 auto;
+  font-size: 10px;
+  opacity: .83;
+}
+:host-context([data-theme='dark']) .settings-section-scope .nationality-trigger,
+:host-context([data-theme='dark']) .settings-section-scope .nationality-options {
+  background: #202327;
+  color: #edf4ff;
+  border-color: #344761;
+}
+:host-context([data-theme='dark']) .settings-section-scope .nationality-option {
+  color: #edf4ff;
+}
+:host-context([data-theme='dark']) .settings-section-scope .nationality-option:hover,
+:host-context([data-theme='dark']) .settings-section-scope .nationality-option:focus-visible {
+  background: #34383f;
+  border-color: #405d82;
+}
+:host-context([data-theme='dark']) .settings-section-scope .nationality-option.is-selected {
+  background: #254471;
+  color: #d9e9ff;
+}
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table .vessel-group-tag,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-mobile-groups .vessel-group-tag {
+  background: #263f65;
+  border-color: #41638c;
+  color: #d7e6ff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-section-scope .nationality-trigger { transition: none; }
+}
+@media (max-width: 680px) {
+  .settings-section-scope .vessel-table-wrap { display: none; }
+  .settings-section-scope .vessel-table { display: none; }
+  .settings-section-scope .table-footer { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-section-scope .vessel-table tbody tr,
+  .settings-section-scope .vessel-panel-heading .primary-btn,
+  .settings-section-scope .vessel-tools .ghost-btn,
+  .settings-section-scope .vessel-table .row-actions button {
+    transition: none;
+  }
+}
+
+@include shared.section-unified;
+
+/* Engine and Today Summary appearance */
+/*
+ * FLEET VISUAL / SETTINGS > VESSELS / ENGINE SETUP
+ * Light/Dark appearance with typography matching User Access Management.
+ * Inherit the single Settings UI font from the shared Settings mixin / .settings-page.
+ * Only visual rules; no tag mapping, profile, assignment or API changes.
+ */
+.settings-section-scope {
+  /* Palette originates in report/styles/_settings-vessel-engine-theme.scss.
+     The variables deliberately match Settings > Users and the global theme. */
+  --engine-surface: var(--fv-engine-surface, var(--set-surface, #ffffff));
+  --engine-surface-muted: var(--fv-engine-surface-muted, var(--set-surface-2, #f8fbff));
+  --engine-surface-raised: var(--fv-engine-surface-raised, var(--set-soft, #eef4fb));
+  --engine-line: var(--fv-engine-border, var(--set-border, #dbe5f1));
+  --engine-text: var(--fv-engine-text, var(--set-text, #0f172a));
+  --engine-muted: var(--fv-engine-muted, var(--set-muted, #64748b));
+  --engine-input: var(--fv-engine-input, var(--set-surface, #ffffff));
+  --engine-placeholder: var(--fv-engine-placeholder, #71839a);
+  --engine-focus: var(--fv-engine-focus, var(--set-primary, #2563eb));
+  /* Typography reference: Create User (Settings > Users). Edit these sizes only. */
+  --engine-font-title: 14px;   /* section title */
+  --engine-font-name: 12px;    /* engine names, subheadings */
+  --engine-font-label: 10.5px; /* form labels */
+  --engine-font-input: 12px;   /* input and dropdown values */
+  --engine-font-hint: 10px;    /* descriptions and metadata */
+  --engine-font-chip: 9.5px;  /* statuses / small actions */
+  /* Same Segoe UI Variable stack as Settings > Users; no vessel-only font. */
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* DRAWER CHROME: match the rest of Settings, in both themes. */
+.settings-section-scope .vessel-drawer {
+  color: var(--engine-text);
+  border-color: var(--engine-line);
+  background: var(--engine-surface);
+  font-family: inherit;
+}
+.settings-section-scope .vessel-drawer > header,
+.settings-section-scope .vessel-drawer > footer {
+  color: var(--engine-text);
+  border-color: var(--engine-line);
+  background: var(--engine-surface);
+}
+.settings-section-scope .vessel-drawer > header h2 { font-size: 20px; font-weight: 900; letter-spacing: -.025em; line-height: 1.25; }
+.settings-section-scope .vessel-drawer > header p { color: var(--engine-muted); font-size: 11px; line-height: 1.45; }
+.settings-section-scope .vessel-drawer .drawer-content {
+  font-family: inherit;
+  color: var(--engine-text);
+  scrollbar-color: var(--engine-line) transparent;
+}
+.settings-section-scope .vessel-drawer .drawer-content > h3,
+.settings-section-scope .vessel-drawer .vessel-subsection-heading h3 {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--engine-text);
+  letter-spacing: .04em;
+}
+.settings-section-scope .vessel-drawer :is(.drawer-content>label,.form-grid>label) {
+  color: var(--engine-text);
+  font-size: var(--engine-font-label);
+  font-weight: 800;
+}
+/* ENGINE TYPE SCALE — same sizes as Create User. One source of truth above. */
+.settings-section-scope .professional-engine-setup .engine-pro-kicker {
+  font-size: var(--engine-font-chip); letter-spacing: .08em;
+}
+.settings-section-scope .professional-engine-setup .engine-pro-header h3 {
+  font-size: var(--engine-font-title); font-weight: 850; letter-spacing: -.015em;
+}
+.settings-section-scope .professional-engine-setup .engine-pro-header p,
+.settings-section-scope .engine-pro-composer-heading small,
+.settings-section-scope .engine-library-inline .engine-library-header .engine-library-title p,
+.settings-section-scope .engine-library-inline .engine-profile-editor-heading p,
+.settings-section-scope .engine-pro-empty-copy small {
+  font-size: var(--engine-font-hint); line-height: 1.45; color: var(--engine-muted);
+}
+.settings-section-scope .professional-engine-setup .engine-pro-actions :is(.engine-count-chip,.engine-import-btn,.engine-library-btn) {
+  min-height: 32px; font-size: var(--engine-font-chip);
+}
+.settings-section-scope .engine-pro-composer-heading strong,
+.settings-section-scope .engine-library-inline .engine-library-header .engine-library-title strong,
+.settings-section-scope .engine-library-inline .engine-profile-editor-heading strong {
+  font-size: var(--engine-font-title); font-weight: 850;
+}
+.settings-section-scope .engine-entry-rule,
+.settings-section-scope .engine-pro-entry-footer,
+.settings-section-scope .engine-library-inline .field-help,
+.settings-section-scope .engine-layout-reuse-title small,
+.settings-section-scope .engine-layout-reuse-hint,
+.settings-section-scope .engine-setup-feedback,
+.settings-section-scope .engine-library-inline .engine-library-empty,
+.settings-section-scope .engine-pro-workspace .engine-connection-copy small {
+  font-size: var(--engine-font-hint); line-height: 1.45;
+}
+.settings-section-scope .engine-pro-entry-grid label>span,
+.settings-section-scope .engine-profile-form-grid label>span,
+.settings-section-scope .engine-editor-grid label>span,
+.settings-section-scope .engine-layout-reuse-grid label>span {
+  color: var(--engine-muted); font-size: var(--engine-font-label); font-weight: 800;
+}
+.settings-section-scope .engine-pro-entry-grid :is(input,select),
+.settings-section-scope .engine-library-panel :is(input,select,textarea),
+.settings-section-scope .engine-pro-workspace .engine-editor-grid :is(input,select),
+.settings-section-scope .engine-layout-reuse-grid select {
+  font-size: var(--engine-font-input); line-height: 1.4;
+}
+.settings-section-scope .engine-pro-add-btn,
+.settings-section-scope .engine-layout-reuse-apply,
+.settings-section-scope .engine-profile-editor-actions button {
+  font-size: var(--engine-font-input);
+}
+.settings-section-scope .engine-pro-workspace .compact-engine-identity strong,
+.settings-section-scope .engine-pro-empty-copy strong,
+.settings-section-scope .engine-layout-reuse-title strong {
+  font-size: var(--engine-font-name); font-weight: 850;
+}
+.settings-section-scope .engine-pro-workspace .compact-engine-identity small,
+.settings-section-scope .engine-pro-workspace .compact-engine-profile strong,
+.settings-section-scope .engine-pro-workspace .engine-profile-context :is(strong,small) {
+  font-size: var(--engine-font-hint); line-height: 1.45;
+}
+.settings-section-scope .engine-pro-workspace .compact-engine-profile span,
+.settings-section-scope .engine-pro-workspace :is(.engine-setup-status,.engine-edit-toggle) {
+  font-size: var(--engine-font-chip);
+}
+.settings-section-scope .engine-pro-workspace .engine-connection-copy strong {
+  font-size: var(--engine-font-name);
+}
+
+/* Shared Settings UI font for engine setup form controls (icons keep their icon font). */
+.settings-section-scope .professional-engine-setup :is(input, select, textarea, button),
+.settings-section-scope .engine-library-inline :is(input, select, textarea, button),
+.settings-section-scope .engine-reuse-config :is(input, select, textarea, button) {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+/* ENGINE CARD: one surface palette, no black-on-blue patchwork. */
+.settings-section-scope .engine-pro-header,
+.settings-section-scope .engine-pro-composer,
+.settings-section-scope .engine-layout-reuse,
+.settings-section-scope .engine-library-panel.engine-library-inline,
+.settings-section-scope .engine-pro-workspace .compact-engine-card {
+  background: var(--engine-surface);
+  color: var(--engine-text);
+  border-color: var(--engine-line);
+}
+.settings-section-scope .engine-pro-workspace .compact-engine-editor {
+  background: var(--engine-surface-muted);
+  color: var(--engine-text);
+  border-color: var(--engine-line);
+}
+.settings-section-scope .engine-pro-workspace .engine-editor-grid label { color: var(--engine-muted); }
+.settings-section-scope .engine-reuse-config {
+  background: var(--engine-surface-muted);
+  border-color: var(--engine-line);
+  color: var(--engine-text);
+  padding: 13px;
+}
+.settings-section-scope .engine-reuse-config .engine-reuse-heading { margin-bottom: 10px; gap: 6px 9px; }
+.settings-section-scope .engine-reuse-config .engine-reuse-heading strong { font-size: var(--engine-font-name); line-height: 1.4; font-weight: 850; color: var(--engine-text); }
+.settings-section-scope .engine-reuse-config .engine-reuse-heading > small { font-size: var(--engine-font-hint); line-height: 1.45; color: var(--engine-muted); }
+.settings-section-scope .engine-reuse-config .engine-reuse-fields,
+.settings-section-scope .engine-reuse-config .engine-tag-fields { gap: 10px 11px; }
+.settings-section-scope .engine-reuse-config .engine-reuse-fields label,
+.settings-section-scope .engine-reuse-config .engine-tag-fields label { gap: 6px; }
+.settings-section-scope .engine-reuse-config .engine-reuse-fields label > span,
+.settings-section-scope .engine-reuse-config .engine-tag-fields label > span { font-size: var(--engine-font-label); font-weight: 800; line-height: 1.45; color: var(--engine-text); opacity: 1; }
+.settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input:not([type='checkbox']),select),
+.settings-section-scope .engine-reuse-config .engine-tag-fields input,
+.settings-section-scope .engine-pro-workspace .engine-editor-grid :is(input,select),
+.settings-section-scope .engine-layout-reuse-grid select {
+  min-height: 41px;
+  padding: 9px 11px;
+  font-size: var(--engine-font-input);
+  line-height: 1.4;
+  color: var(--engine-text);
+  background: var(--engine-input);
+  border: 1px solid var(--engine-line);
+  border-radius: var(--fleet-radius-standard);
+  box-shadow: none;
+  color-scheme: light;
+}
+.settings-section-scope .engine-reuse-config :is(input,select)::placeholder,
+.settings-section-scope .engine-pro-workspace input::placeholder { color: var(--engine-placeholder); opacity: 1; }
+.settings-section-scope .engine-reuse-config .engine-tag-details { border-color: var(--engine-line); margin-top: 17px; padding-top: 13px; }
+.settings-section-scope .engine-reuse-config .engine-tag-details > summary { font-size: var(--engine-font-name); line-height: 1.45; padding: 5px 0; color: var(--engine-text); font-weight: 700; }
+.settings-section-scope .engine-reuse-config .engine-tag-details > p { font-size: var(--engine-font-hint); color: var(--engine-muted); opacity: 1; line-height: 1.45; }
+.settings-section-scope .engine-reuse-config .engine-horizontal-sections { gap: 9px; padding: 8px 0 1px; }
+.settings-section-scope .engine-reuse-config .engine-horizontal-section {
+  background: var(--engine-surface);
+  border: 1px solid var(--engine-line);
+  border-radius: var(--fleet-radius-standard);
+  padding: 10px 11px;
+  color: var(--engine-text);
+}
+/* Section heading: centre checkbox and title on the SAME text row. */
+.settings-section-scope .engine-reuse-config .engine-section-toggle {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 9px;
+  min-height: 30px;
+  margin: 0;
+  cursor: pointer;
+  color: var(--engine-text);
+  font-size: var(--engine-font-name);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.settings-section-scope .engine-reuse-config .engine-section-toggle > span,
+.settings-section-scope .engine-reuse-config .engine-parameter-option > span {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings-section-scope .engine-reuse-config .engine-section-parameters {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 7px 10px;
+  margin-top: 8px;
+  padding: 8px 0 0 0;
+  border-top: 1px solid var(--engine-line);
+}
+/* Align each reading checkbox with the CENTRE of its label (not the top line).
+   A 2-column group remains readable on 560px drawers; one column on mobile. */
+.settings-section-scope .engine-reuse-config .engine-section-parameters .engine-parameter-option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 3px 0;
+  cursor: pointer;
+  color: var(--engine-muted);
+  font-size: var(--engine-font-label);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.settings-section-scope .engine-reuse-config .engine-section-toggle > input[type='checkbox'],
+.settings-section-scope .engine-reuse-config .engine-parameter-option > input[type='checkbox'] {
+  position: static;
+  display: block;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  flex: none;
+  align-self: center;
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--engine-focus);
+  vertical-align: middle;
+}
+.settings-section-scope .engine-reuse-config .engine-section-toggle:has(input:disabled),
+.settings-section-scope .engine-reuse-config .engine-parameter-option:has(input:disabled) {
+  cursor: not-allowed;
+}
+.settings-section-scope .engine-reuse-config :is(input,select,summary):focus-visible { outline: 2px solid var(--engine-focus); outline-offset: 2px; }
+
+/* DARK: all fields use the same navy input, not browser-native black. */
+:host-context([data-theme='dark']) .settings-section-scope .vessel-drawer,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-drawer > header,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-drawer > footer { color: var(--engine-text); background: var(--engine-surface); border-color: var(--engine-line); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-pro-header,
+:host-context([data-theme='dark']) .settings-section-scope .engine-pro-composer,
+:host-context([data-theme='dark']) .settings-section-scope .engine-layout-reuse,
+:host-context([data-theme='dark']) .settings-section-scope .engine-pro-workspace .compact-engine-card { background: var(--engine-surface); border-color: var(--engine-line); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config { background: var(--engine-surface-muted); color: var(--engine-text); border-color: var(--engine-line); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-horizontal-section { background: var(--engine-surface); color: var(--engine-text); border-color: var(--engine-line); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-section-parameters label,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-details p,
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-heading small { color: var(--engine-muted); }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-reuse-fields :is(input:not([type='checkbox']),select),
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config .engine-tag-fields input,
+:host-context([data-theme='dark']) .settings-section-scope .engine-pro-workspace .engine-editor-grid :is(input,select),
+:host-context([data-theme='dark']) .settings-section-scope .engine-layout-reuse-grid select {
+  background: var(--engine-input) !important;
+  color: var(--engine-text) !important;
+  border-color: var(--engine-line) !important;
+  color-scheme: dark;
+}
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config :is(input,select)::placeholder,
+:host-context([data-theme='dark']) .settings-section-scope .engine-pro-workspace input::placeholder { color: var(--engine-placeholder) !important; opacity: 1; }
+:host-context([data-theme='dark']) .settings-section-scope .engine-reuse-config select option,
+:host-context([data-theme='dark']) .settings-section-scope .engine-pro-workspace select option { background: var(--engine-input); color: var(--engine-text); }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-panel,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-summary-cards article,
+:host-context([data-theme='dark']) .settings-section-scope .vessel-table-wrap { border-color: var(--engine-line); }
+:host-context([data-theme='dark']) .settings-section-scope .vessel-heading-icon { color: var(--engine-text); background: var(--engine-surface-raised); border: 1px solid var(--engine-line); }
+
+@media (max-width: 640px) {
+  .settings-section-scope .engine-reuse-config .engine-reuse-fields,
+  .settings-section-scope .engine-reuse-config .engine-tag-fields { grid-template-columns: 1fr; }
+  .settings-section-scope .engine-reuse-config .engine-section-parameters { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-section-scope .vessel-drawer { transition: none; }
+}
+
+
+/* Today Summary: compact display preferences, independent of engine cards. */
+.settings-section-scope .today-summary-settings .professional-engine-heading {
+  margin-bottom: 6px;
+}
+.settings-section-scope .today-summary-settings .engine-display-details {
+  margin-top: 0;
+  padding-top: 6px;
+  border-color: var(--engine-line);
+}
+.settings-section-scope .today-summary-settings .engine-display-details > summary {
+  padding: 4px 0;
+  font: inherit;
+  font-size: var(--engine-font-name);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--engine-text);
+}
+.settings-section-scope .today-summary-settings .engine-horizontal-sections {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 4px 12px;
+  padding: 6px 10px;
+  margin-top: 4px;
+  border: 1px solid var(--engine-line);
+  border-radius: var(--fleet-radius-standard, 4px);
+  background: var(--engine-surface);
+}
+.settings-section-scope .today-summary-settings .today-summary-option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 3px 0;
+  margin: 0;
+  font: inherit;
+  font-size: var(--engine-font-name);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--engine-text);
+  cursor: pointer;
+}
+.settings-section-scope .today-summary-settings .today-summary-option > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings-section-scope .today-summary-settings .today-summary-option > input[type='checkbox'] {
+  position: static;
+  display: block;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  align-self: center;
+  accent-color: var(--engine-focus);
+}
+.settings-section-scope .today-summary-settings .today-summary-option:has(input:disabled) {
+  cursor: not-allowed;
+}
+.settings-section-scope .today-summary-settings :is(input, summary):focus-visible {
+  outline: 2px solid var(--engine-focus);
+  outline-offset: 2px;
+}
+
+/* Mobile controls must remain usable even in a narrow editor drawer. */
+@media (max-width: 680px) and (pointer: coarse) {
+  .settings-section-scope .vessel-mobile-actions button,
+  .settings-section-scope .vessel-drawer :is(.primary-btn, .ghost-btn, .close-btn) {
+    min-height: 44px;
+  }
+  .settings-section-scope .vessel-drawer input:not([type='checkbox']):not([type='radio']),
+  .settings-section-scope .vessel-drawer select,
+  .settings-section-scope .vessel-drawer textarea { font-size: 16px; }
+  .settings-section-scope .today-summary-settings .today-summary-option { min-height: 44px; }
+}

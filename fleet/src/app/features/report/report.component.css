@@ -14,7 +14,7 @@
 }
 
 .daily-report-section--all-modes {
-  border-radius: 6px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 .daily-report-section--all-modes .report-table-panel__header {
@@ -32,12 +32,6 @@
   }
 }
 
-/* Monthly benchmark status - intentionally inherits original report theme. */
-.monthly-reference-notice { display:flex; align-items:flex-start; gap:12px; padding:12px 16px; margin:12px 0; border:1px solid var(--fv-border, rgba(125,150,170,.25)); border-radius:12px; background:var(--fv-surface, rgba(125,150,170,.07)); font-size:12px; }
-.monthly-reference-notice > i { font-size:17px; margin-top:2px; opacity:.85; }
-.monthly-reference-notice div { display:flex; flex-direction:column; gap:4px; min-width:0; }
-.monthly-reference-notice strong { font-size:12px; font-weight:700; }
-.monthly-reference-notice span { opacity:.75; line-height:1.55; overflow-wrap:anywhere; }
 
 /* Daily and monthly executive KPI cards share the same ring-based layout.
    Do not override the global light/dark semantic ring colors here. */
@@ -51,3 +45,63 @@
   overflow-wrap: anywhere;
 }
 
+
+/* Period availability replaces numeric report content; toolbar stays usable. */
+.report-availability-panel {
+  background: var(--fv-surface, var(--report-card-bg, #fff));
+  color: var(--fv-text, var(--report-text, #172033));
+  border: 1px solid var(--fv-border, #dbe4ef);
+  border-radius: 4px;
+  padding: clamp(22px, 3vw, 36px);
+  min-width: 0;
+}
+.report-availability-heading { display: flex; align-items: flex-start; gap: 16px; }
+.report-availability-icon {
+  display: grid; place-items: center; flex: 0 0 48px; height: 48px;
+  border-radius: 4px; background: rgba(217, 119, 6, .12); color: #b45309;
+  font-size: 21px;
+}
+.report-availability-heading h2 { font-size: 20px; line-height: 1.3; margin: 0 0 6px; }
+.report-availability-heading p { font-size: 13px; line-height: 1.55; margin: 0; color: var(--fv-muted, #52657e); }
+.report-availability-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 0; margin: 24px 0 0; border: 1px solid var(--fv-border, #dbe4ef); border-radius: 4px;
+  background: var(--fv-subtle-surface, #f6f8fb);
+}
+.report-availability-facts > div { padding: 14px 16px; min-width: 0; }
+.report-availability-facts dt { color: var(--fv-muted, #52657e); font-size: 11px; font-weight: 700; margin-bottom: 7px; }
+.report-availability-facts dd { margin: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.report-availability-status { display: inline-flex; align-items: center; gap: 6px; }
+.report-availability-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.report-availability-status.is-offline { color: #b91c1c; }
+.report-availability-status.is-idle { color: #b45309; }
+.report-availability-status.is-online { color: #15803d; }
+:host-context(html[data-theme='dark']) .report-availability-icon,
+:host-context(html[data-theme='dark']) .report-availability-status.is-idle,
+:host-context(html[data-theme='dark']) .report-availability-status.is-offline { color: #ff8085; }
+:host-context(html[data-theme='dark']) .report-availability-status.is-online { color: #4ade80; }
+
+
+/* Optional PDF source details: no page-wide banner or new dashboard card. */
+
+/* Single-category fuel rings use theme colors without a gradient. */
+.daily-overview-donut.daily-overview-donut--aux-only {
+  background-color: var(--report-fuel-auxiliary, #14b8a6);
+}
+.daily-overview-donut.daily-overview-donut--main-only {
+  background-color: var(--report-fuel-main, #2563eb);
+}
+
+/* Preserve the approved ring layout. Avoid clipping large numbers on touch screens. */
+.daily-overview-donut strong,
+.daily-util-ring strong,
+.daily-quality-ring strong,
+.daily-overview-legend strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .daily-overview-card__header > div { min-width: 0; }
+  .daily-overview-card__header h3 { overflow-wrap: anywhere; }
+  .daily-overview-legend strong { white-space: normal; overflow-wrap: anywhere; }
+  .report-availability-panel { padding: 16px; }
+  .report-availability-heading { gap: 10px; }
+  .report-availability-heading h2 { font-size: 16px; }
+}

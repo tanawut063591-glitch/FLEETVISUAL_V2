@@ -61,7 +61,7 @@
   justify-content: flex-start;
 
   background: #ffffff;
-  border-right: 1px solid #e5edf8;
+  border-right: none;
   text-decoration: none;
   overflow: hidden;
 }
@@ -254,7 +254,7 @@
   height: 18px;
   padding: 0 5px;
 
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   background: #ef4444;
   color: #ffffff;
 
@@ -310,7 +310,7 @@
   align-items: center;
   gap: 12px;
 
-  border-left: 1px solid #eef2f7;
+  border-left: none;
   background: #ffffff;
 }
 
@@ -335,7 +335,7 @@
   height: 48px;
 
   border: 1px solid #d8e7ff;
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
   background: #ffffff;
   color: #334155;
 
@@ -393,7 +393,7 @@
   width: 330px;
   padding: 12px;
 
-  border-radius: 20px;
+  border-radius: var(--fleet-radius-standard);
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid #e2e8f0;
 
@@ -454,7 +454,7 @@
   padding: 10px;
 
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--fleet-radius-standard);
   background: transparent;
   color: #0f172a;
   text-decoration: none;
@@ -500,7 +500,7 @@
 .dropdown-icon {
   width: 42px;
   height: 42px;
-  border-radius: 15px;
+  border-radius: var(--fleet-radius-standard);
 
   display: flex;
   align-items: center;
@@ -540,7 +540,7 @@
   padding: 4px 16px 4px 7px;
 
   border: 1px solid #d8e7ff;
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   background: #ffffff;
   color: #0f172a;
 
@@ -626,7 +626,7 @@
   height: 46px;
   padding: 4px 15px 4px 5px;
 
-  border-radius: 999px;
+  border-radius: var(--fleet-radius-standard);
   background: #ffffff;
   border: 1px solid #d8e7ff;
 
@@ -755,7 +755,7 @@
   height: 40px;
 
   border: 1px solid #dbe7f6;
-  border-radius: 12px;
+  border-radius: var(--fleet-radius-standard);
   background: #ffffff;
   cursor: pointer;
   appearance: none;
@@ -1000,7 +1000,7 @@
     height: 58px;
     padding: 8px 14px;
     border: 1px solid rgba(148, 163, 184, 0.24);
-    border-radius: 15px;
+    border-radius: var(--fleet-radius-standard);
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
     justify-content: stretch;
@@ -1019,7 +1019,7 @@
   .nav-icon {
     width: 36px;
     height: 36px;
-    border-radius: 11px;
+    border-radius: var(--fleet-radius-standard);
     background: #eff6ff;
     color: #2563eb;
   }
@@ -1076,7 +1076,7 @@
     margin: 0;
     padding: 4px;
     border: 1px solid rgba(148, 163, 184, 0.24);
-    border-radius: 14px;
+    border-radius: var(--fleet-radius-standard);
     justify-content: center;
     background: #ffffff;
     box-shadow: 0 7px 18px rgba(30, 64, 108, 0.055);
@@ -1089,7 +1089,7 @@
     margin: 0;
     padding: 4px;
     border: 0;
-    border-radius: 13px;
+    border-radius: var(--fleet-radius-standard);
     justify-content: center;
     background: transparent;
     box-shadow: none;
@@ -1151,7 +1151,7 @@
 
 
 :host-context([data-theme='dark']) .fleet-header {
-  background: linear-gradient(180deg, #080b11 0%, #05070b 100%);
+  background: #15181d;
   border-bottom-color: rgba(148, 163, 184, 0.16);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46);
 }
@@ -1181,7 +1181,7 @@
 :host-context([data-theme='dark']) .settings-action-btn,
 :host-context([data-theme='dark']) .dark-mode-pill,
 :host-context([data-theme='dark']) .user-profile-pill {
-  background: #0b0d12;
+  background: #15181d;
   border-color: rgba(148, 163, 184, 0.18);
   color: #f8fafc;
   box-shadow: none;
@@ -1193,13 +1193,13 @@
 }
 
 :host-context([data-theme='dark']) .settings-dropdown {
-  background: #080b11;
+  background: #15181d;
   border-color: rgba(148, 163, 184, 0.18);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.64);
 }
 
 :host-context([data-theme='dark']) .dropdown-item:hover {
-  background: #111827;
+  background: #1a1c20;
 }
 
 
@@ -1210,7 +1210,7 @@
 :host-context([data-theme='dark']) .brand-box,
 :host-context([data-theme='dark']) .main-menu,
 :host-context([data-theme='dark']) .right-menu {
-  background: linear-gradient(180deg, #03050a 0%, #000000 100%) !important;
+  background: #15181d !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
@@ -1232,7 +1232,7 @@
 :host-context([data-theme='dark']) .dark-mode-pill,
 :host-context([data-theme='dark']) .user-profile-pill,
 :host-context([data-theme='dark']) .logout-item {
-  background: linear-gradient(180deg, #0d121b 0%, #080c12 100%) !important;
+  background: linear-gradient(180deg, #1a1c20 0%, #15181d 100%) !important;
   border-color: rgba(148, 163, 184, 0.24) !important;
   color: #ffffff !important;
 }
@@ -1265,7 +1265,7 @@
 
 @media screen and (max-width: 1100px) {
   :host-context([data-theme='dark']) .fleet-header {
-    background: #03050a !important;
+    background: #0e0f12 !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
@@ -1273,7 +1273,7 @@
   :host-context([data-theme='dark']) .mobile-nav-shell {
     background:
       radial-gradient(circle at 0 0, rgba(37, 99, 235, 0.18), transparent 34%),
-      linear-gradient(180deg, #0a1019 0%, #05080d 100%) !important;
+      linear-gradient(180deg, #15181d 0%, #0e0f12 100%) !important;
     border-right-color: rgba(148, 163, 184, 0.18);
     box-shadow: 22px 0 58px rgba(0, 0, 0, 0.58);
   }
@@ -1283,7 +1283,7 @@
   }
 
   :host-context([data-theme='dark']) .right-menu {
-    background: rgba(5, 8, 13, 0.99) !important;
+    background: rgba(14, 15, 18, 0.99) !important;
     border-top-color: rgba(148, 163, 184, 0.18) !important;
     box-shadow: 0 -14px 38px rgba(0, 0, 0, 0.44);
   }
@@ -1298,7 +1298,7 @@
   :host-context([data-theme='dark']) .mobile-menu-backdrop {
     background:
       radial-gradient(circle at 18% 8%, rgba(37, 99, 235, 0.16), transparent 34%),
-      rgba(2, 6, 23, 0.78) !important;
+      rgba(14, 15, 18, 0.78) !important;
     -webkit-backdrop-filter: blur(8px) saturate(0.88) !important;
     backdrop-filter: blur(8px) saturate(0.88) !important;
   }
@@ -1307,7 +1307,7 @@
     background:
       radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.2), transparent 31%),
       radial-gradient(circle at 100% 62%, rgba(14, 165, 233, 0.08), transparent 34%),
-      linear-gradient(165deg, #0a1322 0%, #050b14 48%, #02060c 100%) !important;
+      linear-gradient(165deg, #1a1c20 0%, #15181d 48%, #0e0f12 100%) !important;
     border-right: 1px solid rgba(96, 165, 250, 0.2) !important;
     box-shadow:
       26px 0 72px rgba(0, 0, 0, 0.72),
@@ -1336,9 +1336,9 @@
     padding: 8px 13px !important;
     color: #d7e3f4 !important;
     border: 1px solid rgba(148, 163, 184, 0.16) !important;
-    border-radius: 16px !important;
+    border-radius: var(--fleet-radius-standard) !important;
     background:
-      linear-gradient(145deg, rgba(20, 31, 50, 0.96) 0%, rgba(9, 16, 28, 0.98) 100%) !important;
+      linear-gradient(145deg, rgba(32, 35, 39, 0.96) 0%, rgba(21, 24, 29, 0.98) 100%) !important;
     box-shadow:
       0 10px 24px rgba(0, 0, 0, 0.22),
       inset 0 1px 0 rgba(255, 255, 255, 0.055),
@@ -1369,9 +1369,9 @@
     height: 38px;
     color: #8ec5ff !important;
     border: 1px solid rgba(96, 165, 250, 0.2);
-    border-radius: 12px;
+    border-radius: var(--fleet-radius-standard);
     background:
-      linear-gradient(145deg, rgba(30, 58, 104, 0.76), rgba(12, 25, 47, 0.9)) !important;
+      linear-gradient(145deg, rgba(30, 58, 104, 0.76), rgba(26, 28, 32, 0.9)) !important;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 7px 16px rgba(0, 0, 0, 0.2);
@@ -1395,7 +1395,7 @@
     color: #ffffff !important;
     border-color: rgba(96, 165, 250, 0.36) !important;
     background:
-      linear-gradient(145deg, rgba(26, 45, 76, 0.98), rgba(11, 22, 39, 0.99)) !important;
+      linear-gradient(145deg, rgba(40, 43, 49, 0.98), rgba(26, 28, 32, 0.99)) !important;
     box-shadow:
       0 12px 28px rgba(0, 0, 0, 0.28),
       inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
@@ -1417,7 +1417,7 @@
     border-color: rgba(96, 165, 250, 0.58) !important;
     background:
       radial-gradient(circle at 12% 0%, rgba(96, 165, 250, 0.24), transparent 42%),
-      linear-gradient(135deg, #15366f 0%, #0b2248 58%, #07152d 100%) !important;
+      linear-gradient(135deg, #15366f 0%, #0b2248 58%, #1a1c20 100%) !important;
     box-shadow:
       0 14px 34px rgba(0, 0, 0, 0.34),
       0 0 0 1px rgba(37, 99, 235, 0.12),
@@ -1464,29 +1464,8 @@
     background: linear-gradient(145deg, #ef4444, #be123c) !important;
   }
 
-  :host-context([data-theme='dark']) .nav-item.is-log .nav-icon {
-    color: #c4b5fd !important;
-    border-color: rgba(167, 139, 250, 0.2);
-    background: linear-gradient(145deg, rgba(70, 38, 122, 0.7), rgba(31, 20, 58, 0.84)) !important;
-  }
-
-  :host-context([data-theme='dark']) .nav-item.is-log:hover,
-  :host-context([data-theme='dark']) .nav-item.is-log.active {
-    border-color: rgba(167, 139, 250, 0.5) !important;
-    background:
-      radial-gradient(circle at 12% 0%, rgba(167, 139, 250, 0.18), transparent 42%),
-      linear-gradient(135deg, #382164 0%, #1d1237 100%) !important;
-  }
-
-  :host-context([data-theme='dark']) .nav-item.is-log.active::before {
-    background: linear-gradient(180deg, #a78bfa, #7c3aed) !important;
-    box-shadow: 3px 0 16px rgba(124, 58, 237, 0.48);
-  }
-
-  :host-context([data-theme='dark']) .nav-item.is-log.active .nav-icon {
-    color: #ffffff !important;
-    border-color: rgba(196, 181, 253, 0.5);
-    background: linear-gradient(145deg, #8b5cf6, #6d28d9) !important;
+  :host-context([data-theme='dark']) .nav-item.is-log:hover .nav-icon {
+    color: #bfdbfe !important;
   }
 
   :host-context([data-theme='dark']) .alert-count {
@@ -1499,7 +1478,7 @@
 
   :host-context([data-theme='dark']) .right-menu {
     background:
-      linear-gradient(180deg, rgba(9, 16, 28, 0.98), rgba(4, 9, 17, 0.99)) !important;
+      #15181d !important;
     border-top: 1px solid rgba(96, 165, 250, 0.16) !important;
     box-shadow:
       0 -14px 38px rgba(0, 0, 0, 0.46),
@@ -1512,7 +1491,7 @@
   :host-context([data-theme='dark']) .logout-item {
     border-color: rgba(148, 163, 184, 0.18) !important;
     background:
-      linear-gradient(145deg, rgba(20, 31, 50, 0.98), rgba(8, 15, 27, 0.99)) !important;
+      linear-gradient(145deg, rgba(32, 35, 39, 0.98), rgba(21, 24, 29, 0.99)) !important;
     box-shadow:
       0 8px 20px rgba(0, 0, 0, 0.24),
       inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
@@ -1527,13 +1506,13 @@
   :host-context([data-theme='dark']) .dark-mode-pill.active {
     border-color: rgba(96, 165, 250, 0.46) !important;
     background:
-      linear-gradient(145deg, rgba(29, 78, 216, 0.36), rgba(12, 28, 56, 0.96)) !important;
+      linear-gradient(145deg, rgba(29, 78, 216, 0.36), rgba(26, 28, 32, 0.96)) !important;
   }
 
   :host-context([data-theme='dark']) .mobile-toggler {
     border-color: rgba(96, 165, 250, 0.34);
     background:
-      linear-gradient(145deg, rgba(22, 38, 64, 0.98), rgba(7, 14, 25, 0.99));
+      linear-gradient(145deg, rgba(32, 35, 39, 0.98), rgba(21, 24, 29, 0.99));
     box-shadow:
       0 8px 20px rgba(0, 0, 0, 0.32),
       inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -1559,7 +1538,7 @@
   :host-context([data-theme='dark']) .nav-item {
     min-height: 56px;
     height: 56px;
-    border-radius: 15px !important;
+    border-radius: var(--fleet-radius-standard) !important;
   }
 
   :host-context([data-theme='dark']) .nav-icon {
@@ -1606,7 +1585,7 @@
     min-height: 66px !important;
     padding: 0 !important;
     border: 0 !important;
-    border-radius: 16px !important;
+    border-radius: var(--fleet-radius-standard) !important;
     background: transparent !important;
     box-shadow: none !important;
   }
@@ -1621,7 +1600,7 @@
     min-height: 66px !important;
     margin: 0 !important;
     padding: 7px 5px 6px !important;
-    border-radius: 16px !important;
+    border-radius: var(--fleet-radius-standard) !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -1676,7 +1655,7 @@
     min-width: 32px !important;
     height: 32px !important;
     margin: 0 !important;
-    border-radius: 11px !important;
+    border-radius: var(--fleet-radius-standard) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1776,7 +1755,7 @@
 
   .settings-dropdown {
     bottom: calc(100px + max(10px, env(safe-area-inset-bottom))) !important;
-    border-radius: 18px !important;
+    border-radius: var(--fleet-radius-standard) !important;
     box-shadow:
       0 24px 58px rgba(15, 23, 42, 0.23),
       0 0 0 1px rgba(255, 255, 255, 0.55) !important;
@@ -1797,7 +1776,7 @@
   .settings-action-wrap {
     height: 62px !important;
     min-height: 62px !important;
-    border-radius: 14px !important;
+    border-radius: var(--fleet-radius-standard) !important;
   }
 
   .mobile-action-label {
@@ -1809,7 +1788,7 @@
 @media screen and (max-width: 1100px) {
   :host-context([data-theme='dark']) .right-menu {
     background:
-      linear-gradient(180deg, rgba(8, 15, 27, 0.99), rgba(3, 8, 16, 0.995)) !important;
+      #15181d !important;
     border-top-color: rgba(96, 165, 250, 0.17) !important;
     box-shadow:
       0 -16px 40px rgba(0, 0, 0, 0.5),
@@ -1820,7 +1799,7 @@
     border-color: rgba(96, 165, 250, 0.42) !important;
     background:
       radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.26), transparent 58%),
-      linear-gradient(145deg, #122645 0%, #091529 100%) !important;
+      linear-gradient(145deg, #202327 0%, #1a1c20 100%) !important;
     box-shadow:
       0 10px 24px rgba(0, 0, 0, 0.3),
       0 0 0 1px rgba(37, 99, 235, 0.08),
@@ -1841,7 +1820,7 @@
   :host-context([data-theme='dark']) .logout-item {
     border-color: rgba(148, 163, 184, 0.18) !important;
     background:
-      linear-gradient(145deg, rgba(19, 31, 50, 0.98), rgba(7, 14, 25, 0.99)) !important;
+      linear-gradient(145deg, rgba(32, 35, 39, 0.98), rgba(21, 24, 29, 0.99)) !important;
     box-shadow:
       0 9px 22px rgba(0, 0, 0, 0.26),
       inset 0 1px 0 rgba(255, 255, 255, 0.045) !important;
@@ -1858,7 +1837,7 @@
   :host-context([data-theme='dark']) .dark-mode-pill .dark-icon {
     color: #93c5fd !important;
     border-color: rgba(96, 165, 250, 0.24) !important;
-    background: rgba(15, 30, 54, 0.92) !important;
+    background: rgba(32, 35, 39, 0.92) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   }
 
@@ -2002,8 +1981,8 @@
   :host-context([data-theme='dark']) .settings-action-btn {
     border-color: rgba(148, 163, 184, 0.18) !important;
     background: linear-gradient(145deg,
-        rgba(19, 31, 50, 0.98),
-        rgba(7, 14, 25, 0.99)) !important;
+        rgba(32, 35, 39, 0.98),
+        rgba(21, 24, 29, 0.99)) !important;
     color: #aebed4 !important;
     box-shadow:
       0 9px 22px rgba(0, 0, 0, 0.26),
@@ -2013,7 +1992,7 @@
   :host-context([data-theme='dark']) .settings-action-btn .mobile-action-icon {
     color: #93c5fd !important;
     border-color: rgba(96, 165, 250, 0.24) !important;
-    background: rgba(15, 30, 54, 0.92) !important;
+    background: rgba(32, 35, 39, 0.92) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   }
 
@@ -2023,7 +2002,7 @@
 
   :host-context([data-theme='dark']) .settings-action-wrap.open .settings-action-btn {
     border-color: rgba(96, 165, 250, 0.56) !important;
-    background: linear-gradient(145deg, #16325f 0%, #0a1d3b 100%) !important;
+    background: linear-gradient(145deg, #16325f 0%, #1a1c20 100%) !important;
     color: #dbeafe !important;
     box-shadow:
       0 11px 26px rgba(0, 0, 0, 0.34),
@@ -2181,19 +2160,19 @@
    Applies to the Settings gear/dropdown on every module.
    ========================================================= */
 .settings-action-btn {
-  border-radius: 8px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 .settings-dropdown {
-  border-radius: 8px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 .settings-dropdown .dropdown-item {
-  border-radius: 6px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 .settings-dropdown .dropdown-icon {
-  border-radius: 6px !important;
+  border-radius: var(--fleet-radius-standard) !important;
 }
 
 /* =========================================================
@@ -2202,10 +2181,11 @@
    square Settings control while preserving the round icon/avatar.
    ========================================================= */
 @media screen and (min-width: 1101px) {
+
   .dark-mode-pill,
   .user-profile-pill {
     height: 48px !important;
-    border-radius: 10px !important;
+    border-radius: var(--fleet-radius-standard) !important;
   }
 
   .dark-mode-pill {
@@ -2232,9 +2212,92 @@
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .fleet-header *, .fleet-header *::before, .fleet-header *::after {
+
+  .fleet-header *,
+  .fleet-header *::before,
+  .fleet-header *::after {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* Desktop vessel toggle stays available when the brand and sidebar are collapsed. */
+.desktop-vessel-toggle {
+  display: none;
+}
+
+@media (min-width: 1101px) {
+  .fleet-header.has-vessel-toggle .brand-box {
+    padding-inline-end: 45px;
+  }
+
+  .desktop-vessel-toggle {
+    position: absolute;
+    inset-block-start: calc((var(--header-height) - 28px) / 2);
+    inset-inline-start: calc(var(--sidebar-width) - 38px);
+    z-index: 2;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #dbe4f0;
+    border-radius: var(--fleet-radius-standard, 4px);
+    background: #f8fafc;
+    color: #315b8d;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .desktop-vessel-toggle:hover {
+    background: #eaf2ff;
+    color: #2563eb;
+  }
+
+  :host-context([data-theme='dark']) .desktop-vessel-toggle {
+    background: #1a1c20;
+    border-color: #34383f;
+    color: #93c5fd;
+  }
+
+  :host-context([data-theme='dark']) .desktop-vessel-toggle:hover {
+    background: #1c304b;
+    border-color: #60a5fa;
+  }
+
+  .desktop-vessel-toggle:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+  }
+
+  .fleet-header.sidebar-collapsed {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .fleet-header.sidebar-collapsed .brand-box {
+    display: none;
+  }
+
+  .fleet-header.sidebar-collapsed .desktop-vessel-toggle {
+    position: relative;
+    inset: auto;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+  }
+
+  .fleet-header.sidebar-collapsed .main-menu {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .fleet-header.sidebar-collapsed .right-menu {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
 }
